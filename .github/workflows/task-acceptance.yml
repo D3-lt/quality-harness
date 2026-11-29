@@ -1,0 +1,76 @@
+name: Task Acceptance
+on:
+  pull_request:
+    paths:
+      - 'docs/adr/**/tasks/*.md'
+      - '.github/workflows/task-acceptance.yml'
+      - 'scripts/pr-acceptance.py'
+
+permissions:
+  contents: read
+
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tasks: ${{ steps.select.outputs.tasks }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: select
+        name: Record the task, Acceptance command, digest and PR head
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          # Use the same base-revision record grammar as the replay job.
+          verifier=$(mktemp -d)
+          git archive "$BASE_SHA" plugin/lib | tar -x -C "$verifier"
+          mkdir "$verifier/scripts"
+          cp scripts/pr-acceptance.py "$verifier/scripts/"
+          python3 -I "$verifier/scripts/pr-acceptance.py" "$BASE_SHA" >> "$GITHUB_OUTPUT"
+
+  replay:
+    needs: select
+    if: needs.select.outputs.tasks != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        task: ${{ fromJSON(needs.select.outputs.tasks) }}
+    name: Replay ${{ matrix.task }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run adr-verify on a disposable copy of the PR head
+        env:
+          TASK: ${{ matrix.task }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          printf 'Replay at %s\n' "$HEAD_SHA"
+          verifier=$(mktemp -d)
+          git archive "$BASE_SHA" plugin | tar -x -C "$verifier"
+          # Fence output is data, including lines resembling Actions commands.
+          echo "::stop-commands::$(uuidgen)"
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" --env HOME=/tmp/home \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/snapshot,readonly" \
+            --mount "type=bind,src=$verifier/plugin,dst=/verifier,readonly" \
+            node:24-bookworm bash -euc '
+              mkdir -p "$HOME" /tmp/replay
+              cp -R /snapshot/. /tmp/replay/
+              cd /tmp/replay
+              exec python3 -I /verifier/bin/adr-verify "$1"
+            ' replay "$TASK"

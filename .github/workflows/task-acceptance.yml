@@ -1,10 +1,8 @@
 name: Task Acceptance
+run-name: 'Task Acceptance for PR #${{ github.event.pull_request.number }} at ${{ github.event.pull_request.head.sha }}'
 on:
-  pull_request:
-    paths:
-      - 'docs/adr/**/tasks/*.md'
-      - '.github/workflows/task-acceptance.yml'
-      - 'scripts/pr-acceptance.py'
+  pull_request_target:
+    branches: [main]
 
 permissions:
   contents: read
@@ -18,21 +16,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - id: select
         name: Record the task, Acceptance command, digest and PR head
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         shell: bash
         run: |
-          # Use the same base-revision record grammar as the replay job.
-          verifier=$(mktemp -d)
-          git archive "$BASE_SHA" plugin/lib | tar -x -C "$verifier"
-          mkdir "$verifier/scripts"
-          cp scripts/pr-acceptance.py "$verifier/scripts/"
-          python3 -I "$verifier/scripts/pr-acceptance.py" "$BASE_SHA" >> "$GITHUB_OUTPUT"
+          # Only Git objects cross from the PR into the selection job.
+          git fetch --no-tags origin "$HEAD_SHA"
+          python3 -I scripts/pr-acceptance.py "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
 
   replay:
     needs: select
@@ -42,35 +38,36 @@ jobs:
       max-parallel: 4
       matrix:
         task: ${{ fromJSON(needs.select.outputs.tasks) }}
-    name: Replay ${{ matrix.task }}
+    name: Replay ${{ matrix.task.path }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
+          ref: ${{ github.sha }}
           persist-credentials: false
       - name: Run adr-verify on a disposable copy of the PR head
         env:
-          TASK: ${{ matrix.task }}
+          TASK: ${{ matrix.task.path }}
+          DIGEST: ${{ matrix.task.digest }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          snapshot=$(mktemp -d)
+          git init -q --bare "$snapshot"
+          git -C "$snapshot" fetch --no-tags "$(git remote get-url origin)" "$HEAD_SHA:refs/heads/candidate"
           printf 'Replay at %s\n' "$HEAD_SHA"
-          verifier=$(mktemp -d)
-          git archive "$BASE_SHA" plugin | tar -x -C "$verifier"
-          # Fence output is data, including lines resembling Actions commands.
+          # Only this offline container checks out PR content. It receives no runner files or tokens.
           echo "::stop-commands::$(uuidgen)"
           docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
-            --user "$(id -u):$(id -g)" --env HOME=/tmp/home \
-            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/snapshot,readonly" \
-            --mount "type=bind,src=$verifier/plugin,dst=/verifier,readonly" \
+            --pids-limit 512 --user "$(id -u):$(id -g)" --env HOME=/tmp/home \
+            --mount "type=bind,src=$snapshot,dst=/snapshot,readonly" \
+            --mount "type=bind,src=$GITHUB_WORKSPACE/plugin,dst=/observer/plugin,readonly" \
+            --mount "type=bind,src=$GITHUB_WORKSPACE/scripts/pr-acceptance.py,dst=/observer/scripts/pr-acceptance.py,readonly" \
             node:24-bookworm bash -euc '
-              mkdir -p "$HOME" /tmp/replay
-              cp -R /snapshot/. /tmp/replay/
+              mkdir -p "$HOME"
+              git clone -q --no-local --branch candidate /snapshot /tmp/replay
               cd /tmp/replay
-              exec python3 -I /verifier/bin/adr-verify "$1"
-            ' replay "$TASK"
+              test "$(git rev-parse HEAD)" = "$2"
+              exec python3 -I /observer/scripts/pr-acceptance.py --replay "$1" "$3"
+            ' replay "$TASK" "$HEAD_SHA" "$DIGEST"

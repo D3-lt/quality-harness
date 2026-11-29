@@ -175,11 +175,12 @@ plugin; `sync-standalone.mjs --link --apply` replaces them with forwarders.
 - A bare gate name on `PATH` runs the installed release. Name the working-tree path to test an edit.
 - A marketplace added from a local path also copies ignored files, so it is larger than a
   published install.
-- For a PR changing a live ADR task, open **Checks → Task Acceptance**. The run summary lists the PR head,
-  command and Acceptance digest. Each runnable task gets a separate Linux job using the base revision's
-  `adr-verify`, with Bash, Git, Python and Node available and the network disabled. The job log contains
-  the fresh result. A human-only Acceptance is listed as UNRUN. This checks the command at the PR head;
-  the authorship of earlier Verification Log entries remains a separate question.
+- For a PR to `main` changing a live ADR task, open **Actions → Task Acceptance** and find the run
+  named for the PR number and head commit. The workflow and verifier come from the protected default
+  branch. The summary lists each task, its command and Acceptance digest, or UNRUN with a reason.
+  Each runnable task gets a fresh offline Linux container with Bash, Git, Python and Node.
+  Its job log records the result at the requested commit. Earlier Verification Log rows keep their
+  original provenance.
 
 This repository gates itself with the same tools, and [docs/BACKLOG.md](docs/BACKLOG.md)
 records each time its own checks were wrong.

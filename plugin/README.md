@@ -57,18 +57,8 @@ It starts at most one cached `git rev-parse`, and never prints an error.
 non-zero on a failing finding so CI can read it. `node "$(qh-root)/scripts/qh-doctor.mjs"` shows
 which findings fail and which only advise.
 
-The sanctioned refusals are the ones listed here:
+Project checks are optional (ADR-130). The session hooks enforce these guards:
 
-- **An unchecked publish (ADR-061).** A `git commit` or `git push` on a working tree no `qh-check`
-  has passed on is refused, however it is launched (`bash -c`, `pwsh -Command`, an argv list).
-  - A command that only mentions either word is warned about, never refused.
-  - A torn session log, an unordered check, or a check that could not look only warns.
-  - `"publish": "warn"` in `.quality-harness.json` turns the refusal into a warning.
-
-  Where git runs config-based hooks (2.54 or later), git refuses it at the event itself
-  (ADR-066). This holds in any repository or linked worktree the session commits into, and for
-  `--no-verify` commits too. The plugin offers the hook through `CLAUDE_ENV_FILE` and writes
-  nothing into your repository.
 - **The reviewer guard (ADR-060).** A role spawned read-only, such as `qh-scope-reviewer`, may not
   edit, commit or push.
 - **The ledger guard (ADR-117).** A write into the repository's state directory, where `qh-check`
@@ -85,14 +75,13 @@ The evidence chain rests on two gates:
 
 No model writes those logs. If a row says `exit 0`, a process exited 0.
 
-At the end of a turn with unchecked work, writes git could not see, or a finding about a record, the agent is told in its own
+At the end of a turn with writes git could not see or a finding about a record, the agent is told in its own
 context and its turn continues once so it can act; you are shown the same text (ADR-096). `"turnEnd": "notify"` in
 `.quality-harness.json` keeps those findings on your screen only.
 
-Run your project's check through `qh-check`. It runs the command declared as `check` in
-`.quality-harness.json` (or one inferred from a manifest), records the result with the machine load
-at start and end, and is what the commit and completion advisories read. A check run any other way
-is not recorded.
+Run `qh-check` when you want a recorded result for your project's check. It runs the command declared
+as `check` in `.quality-harness.json` (or one inferred from a manifest) and records the machine load
+at the start and end of the run.
 `qh-check --commit -F -` (or `-m <message>`) checks the staged tree and commits it in one call, and
 only on a pass; it refuses a working tree that differs from the index, and a pathspec.
 

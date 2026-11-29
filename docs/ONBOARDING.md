@@ -110,16 +110,8 @@ This is a design rule, not an oversight. A tool that stops you without explainin
 leaves you worse off than no tool. If something here ever blocks you without
 saying what to do next, that is a bug worth reporting.
 
-**The sanctioned refusals, said plainly; they are the ones listed here.** The first is the publish
-refusal (ADR-061, since 2.102.0): once your project has a check — declared
-as `check` in `.quality-harness.json` or inferred from a manifest — a Bash command that runs
-`git commit` or `git push`, directly or through `bash -c`, `pwsh -Command` or an argv list, is
-refused while no `qh-check` has passed on the current tree. Run `qh-check` (it runs your check and
-records the result) and the commit goes through. A command that only mentions the words, such as a
-`grep -c` for them, or quoted text and a heredoc that name them (`echo "x; git push"`), is warned
-about and not refused: since 3.1.0 the command is read as the shell splits it (ADR-067).
-`"publish": "warn"` turns the refusal back into a warning. Every could-not-look — a torn
-log, a check that timed out — warns and never refuses.
+Project checks are optional (ADR-130). Run `qh-check` when you want a recorded result, or
+`qh-check --commit` to commit after a passing check. Your repository can require checks through its own CI.
 
 **The reviewer guard (ADR-060):** a role you spawned read-only may not edit, commit or push.
 

@@ -14,7 +14,7 @@ run here, it says so.
 
 | | Required | What is actually tested |
 |---|---|---|
-| Claude Code | 2.1.224 or newer for archive-based plugin installation, according to Claude Code's marketplace reference. | Archive installation must be checked against the deployed host; CI tests the packaged files and launchers. |
+| Claude Code | 2.1.224 or newer for the marketplace archive used by QH v3.8.82. [Archive source requirements](https://code.claude.com/docs/en/plugins/marketplace-reference#archive-plugin-source) | CI tests the packaged files and launchers. Check the installation on your host with the commands below. |
 | Python | 3.9 or newer, by syntax: the gates use `list[str]`-style annotations under `from __future__ import annotations` and no `match` statement. | **3.12** — the only version CI runs, on all three operating systems. |
 | Node.js | Any current release. | **24**, in CI. |
 | Bash | Any. On Windows: Git for Windows (Git Bash). The hook runner finds it from `CLAUDE_CODE_GIT_BASH_PATH`, then `PATH` (skipping the System32 WSL stub), then the per-user and system Git for Windows installs. | Windows CI runs the whole suite through it. |
@@ -93,23 +93,9 @@ carried went stale (the hook-event count was three short within a month).
 - **Skills**, namespaced: `/quality-harness:work`, `/quality-harness:adr-write`, and the rest. The
   namespace is deliberate; it says which copy answered.
 - **Agents**, namespaced `qh-`, so they cannot shadow a role you or your host defines.
-- **Hooks**, always on while the plugin is enabled — there is no per-hook switch, only uninstall.
-  `plugin/hooks/hooks.json` is the list; today it wires `SessionStart`, `UserPromptSubmit`,
-  `SubagentStart`, `SubagentStop`, `TaskCompleted`, `Stop`, `PreToolUse`, `PostToolUse`,
-  `PreCompact` and `SessionEnd`. Each Edit/Write starts one Node process before and three after;
-  each Bash call and each prompt starts one. They advise, except for the sanctioned refusals, which
-  are the ones listed here:
-  - **The publish refusal (ADR-061, since 2.102.0).** A Bash command that invokes `git commit` or
-    `git push` — through `bash -c`, `pwsh -Command` or an argv list too — on a tree no `qh-check`
-    has passed on, is refused until you run `qh-check`, and the refusal names the invocation it saw.
-    A command that merely mentions either word — a grep, a heredoc, a file name — is warned about,
-    never refused, and gets none of the publish-time artifact checks (since 2.106.0; before that it
-    was refused, and BACKLOG §269 says what that taught). Since 3.1.0 (ADR-067) the command is read
-    as the shell splits it, so quoted text, a heredoc body, a comment and a shell's `-c` written as
-    data (`echo 'bash -c "git push"'`) are data and not refused, while a brace-built
-    `git {-c,x=y} push` and text piped into a shell are read as the invocations the shell runs.
-    Before 3.1.0 `echo "x; git push"` was refused, and before 2.110.1 `grep -c "git push"` was too.
-    `"publish": "warn"` in `.quality-harness.json` turns it back into a warning.
+- **Hooks** run while the plugin is enabled. `plugin/hooks/hooks.json` lists the registered events.
+  Project checks are optional. Run `qh-check` to record a check or `qh-check --commit` to commit after it passes.
+  The hooks enforce these guards:
   - **The reviewer guard (ADR-060).** A role you spawned read-only may not edit, commit or push.
   - **The ledger guard (ADR-117).** A write into the repository's state directory, where `qh-check`
     and `adr-verify` keep their evidence, is refused when the hook can see it: an Edit, Write or mrw

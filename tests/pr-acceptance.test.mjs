@@ -54,7 +54,7 @@ test('a PR replays the changed command even when the task already claims success
     git('checkout', '--detach', head)
     assert.equal(selected.status, 0, selected.stderr)
     assert.deepEqual(JSON.parse(selected.stdout.trim().slice('tasks='.length)), [{ path: task, digest: digest(command) }])
-    const summary = readFileSync(report, 'utf8')
+    const summary = readFileSync(report, 'utf8').replaceAll('\r\n', '\n')
     assert.ok(summary.includes('T3-comment.md"\n    UNRUN: no runnable Acceptance'))
     assert.ok(summary.includes('T4-unreadable.md"\n    UNRUN: task is not UTF-8'))
     assert.ok(summary.includes('T5-symlink.md"\n    UNRUN: not a regular task file'))

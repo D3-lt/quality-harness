@@ -159,7 +159,7 @@ plugin; `sync-standalone.mjs --link --apply` replaces them with forwarders.
 
 ## Requirements
 
-- Claude Code 2.1.154 or newer. On Pro, enable dynamic workflows in `/config`.
+- Claude Code 2.1.224 or newer to install the marketplace archive. On Pro, enable dynamic workflows in `/config`.
 - Python 3.9 or newer; CI tests 3.12.
 - Node.js; CI runs 24.
 - Bash (Git Bash on Windows) and Git.

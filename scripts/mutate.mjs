@@ -31,7 +31,7 @@
 //       1 = a mutation left its suite GREEN, or no longer describes the code
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { chmodSync, copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -385,6 +385,7 @@ async function isolate({ selected, argv, paths, loadAtStart, held }) {
     }
   }
   const args = [thisScript, '--in-place', '--root', tree, '--selected', selectedFile]
+  if (argv.includes('--require-red')) args.push('--require-red')
   if (argv.includes('--no-cache') || (!caching && !argv.includes('--cache'))) args.push('--no-cache')
   // The shard's label rides along for the cache file it writes; the child never re-slices.
   if (argv.includes('--shard')) args.push('--shard', argv[argv.indexOf('--shard') + 1])
@@ -666,6 +667,14 @@ export function childEnv(base = process.env, scratch = mkdtempSync(path.join(tmp
   // which run campaigns — would otherwise skip the in-place checks (Codex review of ADR-075).
   // Nor does a test the campaign runs read the machine's leases, or wait its turn (ADR-077).
   const { NODE_TEST_CONTEXT: _inherited, FORCE_COLOR: _colour, [CAMPAIGN_CHILD]: _child, [CAMPAIGN_OWNER]: _owner, QUALITY_HARNESS_WAIT: _wait, ...rest } = base
+  // Test processes neither publish workflow commands nor need the identity of
+  // the Actions run. Remove these from the actual child as well as its digest.
+  if (rest.GITHUB_ACTIONS === 'true') {
+    for (const name of Object.keys(rest)) {
+      if (/^(?:ACTIONS_|GITHUB_RUN_)/.test(name) ||
+          ['GITHUB_ENV', 'GITHUB_OUTPUT', 'GITHUB_PATH', 'GITHUB_STATE', 'GITHUB_STEP_SUMMARY', 'RUNNER_TRACKING_ID', 'INVOCATION_ID', 'SYSTEMD_EXEC_PID'].includes(name)) delete rest[name]
+    }
+  }
   const tokens = (rest.NODE_OPTIONS ?? '').split(/\s+/).filter(Boolean)
   const kept = tokens.filter((token, i, all) => !/^--test-reporter(?:-destination)?(?:=|$)/.test(token)
     && !(i > 0 && /^--test-reporter(?:-destination)?$/.test(all[i - 1])))
@@ -806,12 +815,9 @@ export function applyMutation(source, entry) {
 /**
  * The content key a verdict rests on, or null when any input is unreadable.
  *
- * ADR-023. A mutant is (file, from, to, tests) and its verdict is a pure
- * function of those plus the bytes they name. Hash all of it: if every input is
- * byte-identical, re-running is recomputation and cannot produce a different
- * answer. That is what makes reuse honest here and dishonest for a recorded
- * claim (ADR-010) — a claim and its subject are separate things that drift, and
- * a content key makes that drift unrepresentable rather than merely unlikely.
+ * This key identifies the direct inputs for timing and cache lookup. A test can
+ * also import helpers, read fixtures and launch other programs in this checkout.
+ * Verdict reuse additionally requires the campaign's observed repository inputs.
  *
  * ⚠ CONTENT, never a timestamp, a run id or a commit range. A range is history:
  * a rebase, a force-push, a cherry-pick or a revert all produce one that
@@ -839,6 +845,44 @@ export function cacheKey(mutation, readFile) {
     hash.update(name); hash.update('\0'); hash.update(bytes); hash.update('\0')
   }
   return hash.digest('hex')
+}
+
+// Hash the bytes a test can open, including ignored and untracked helpers and
+// fixtures in a directory with no Git metadata. Unknown inputs cost a fresh run.
+function campaignInputs(paths, cacheFile) {
+  const bookkeeping = new Set([paths.lock, paths.journal, paths.cache, path.resolve(cacheFile), path.join(root, '.git')])
+  const hash = createHash('sha256')
+  const directories = ['.']
+  let bytes = 0
+  try {
+    while (directories.length) {
+      const directory = directories.pop()
+      for (const name of readdirSync(path.join(root, directory)).sort()) {
+        const relative = path.join(directory, name)
+        const file = path.join(root, relative)
+        if (bookkeeping.has(file)) continue
+        if (name.includes('\uFFFD') || name === '.git') return null
+        const stat = lstatSync(file)
+        hash.update(relative).update('\0').update(String(stat.mode)).update('\0')
+        if (stat.isDirectory()) directories.push(relative)
+        else {
+          bytes += stat.size
+          // Do not read devices, follow external links or hash a large dependency
+          // installation just to attempt a cache hit.
+          if (!stat.isFile() || bytes > 128 * 1024 * 1024) return null
+          hash.update(createHash('sha256').update(readFileSync(file)).digest())
+        }
+      }
+    }
+    return hash.digest('hex')
+  } catch { return null }
+}
+
+function campaignRuntime() {
+  const env = childEnv(process.env, '<campaign-scratch>')
+  const hash = createHash('sha256').update(JSON.stringify([process.platform, process.arch, process.version]))
+  for (const name of Object.keys(env).sort()) hash.update(name).update('\0').update(env[name]).update('\0')
+  return hash.update(readFileSync(thisScript)).digest('hex')
 }
 
 /**
@@ -1431,11 +1475,12 @@ export function main(argv) {
   // `--filter 'sync:'` — the flag is `--case` — selected nothing, so the filter
   // stayed null and all 181 mutations ran for twenty minutes while the caller
   // waited on three. Every gate in this project names the offending option.
-  const KNOWN = new Set(['--write', '--case', '--list', '--force', '--shard', '--no-cache', '--cache', '--stale', '--changed', '--repoint', '--reanchor', '--since', '--root', '--narrow', '--in-place', '--selected', '--wait'])
+  const KNOWN = new Set(['--write', '--case', '--list', '--force', '--shard', '--no-cache', '--require-red', '--cache', '--stale', '--changed', '--repoint', '--reanchor', '--since', '--root', '--narrow', '--in-place', '--selected', '--wait'])
+  if (argv.includes('--require-red') && !argv.includes('--no-cache')) argv = [...argv, '--no-cache']
   const unknown = argv.filter(argument => argument.startsWith('--') && !KNOWN.has(argument))
   if (unknown.length) {
     process.stderr.write(`mutate: unknown option: ${unknown[0]}\n`
-      + 'usage: mutate.mjs [--case <substring>] [--changed <ref>] [--shard i/n] [--list] [--stale] [--repoint [--reanchor] [--since <ref>] [--write]] [--narrow [--write]] [--root <dir>] [--force] [--no-cache] [--cache <path>] [--in-place] [--wait]\n')
+      + 'usage: mutate.mjs [--case <substring>] [--changed <ref>] [--shard i/n] [--list] [--stale] [--repoint [--reanchor] [--since <ref>] [--write]] [--narrow [--write]] [--root <dir>] [--force] [--no-cache] [--require-red] [--cache <path>] [--in-place] [--wait]\n')
     return 2
   }
   // ADR-075: `--selected` is the isolated child's, handed to it by its parent; nothing else passes it.
@@ -1605,17 +1650,20 @@ export function main(argv) {
       catalogue = { mutations: loaded.mutations }
     }
     // ADR-072 T4: an entry is found again by its label; loadCatalogue has refused a repeated one.
-    const records = loadCache(argv.includes('--cache') ? argv[argv.indexOf('--cache') + 1] : paths.cache)
+    const cacheFile = argv.includes('--cache') ? argv[argv.indexOf('--cache') + 1] : paths.cache
+    const records = loadCache(cacheFile)
     const texts = new Map()
     const readSource = file => {
       if (!texts.has(file)) texts.set(file, (() => { try { return readFileSync(path.join(root, file), 'utf8') } catch { return null } })())
       return texts.get(file)
     }
     const proposals = []
+    const inputs = campaignInputs(paths, cacheFile)
     const refusals = new Map()
     for (const entry of catalogue.mutations) {
       const key = cacheKey(entry, readSource)
-      const answer = narrowEntry(entry, key ? records[key] : null, readSource)
+      const record = key && inputs && records[key]?.inputs === inputs ? records[key] : null
+      const answer = narrowEntry(entry, record, readSource)
       if (answer.verdict === 'narrowed') {
         proposals.push({ entry, only: answer.only })
         console.log(`NARROW   ${entry.label}\n  only ${answer.only}`)
@@ -1799,6 +1847,8 @@ export function main(argv) {
     ? argv[argv.indexOf('--cache') + 1]
     : paths.cache
   const cache = argv.includes('--no-cache') ? {} : loadCache(cacheFile)
+  const inputs = argv.includes('--no-cache') ? null : campaignInputs(paths, cacheFile)
+  const runtime = inputs && campaignRuntime()
   const readForKey = name => {
     try { return readFileSync(path.join(root, name), 'utf8') } catch { return null }
   }
@@ -1808,7 +1858,9 @@ export function main(argv) {
   // key says nothing about the run that decides whether to write it.
   if (!argv.includes('--no-cache') && !narrowed) {
     for (const m of selected) {
-      const hit = reusable(m, cache, keys.get(m.label))
+      const record = reusable(m, cache, keys.get(m.label))
+      const cached = runtime && record?.runtime === runtime ? record : null
+      const hit = inputs && cached?.inputs === inputs ? cached : null
       // ADR-072: a RED record from before killers were recorded cannot narrow an entry,
       // so it is measured again. `reusable` is unchanged, and so are the tests that lock it.
       if (hit && Array.isArray(hit.killers)) reuse.set(m.label, hit)
@@ -1909,7 +1961,7 @@ export function main(argv) {
       // measurement from the campaign's own last run, never a table beside it.
       if (result.verdict === 'RED') {
         // ADR-072: the killers ride along too, so a narrowing is read from this record.
-        entries[key] = { verdict: 'RED', sha, label: result.label, ms: result.elapsedMs, killers: result.killers ?? [] }
+        entries[key] = { verdict: 'RED', sha, inputs, runtime, label: result.label, ms: result.elapsedMs, killers: result.killers ?? [] }
       }
       else delete entries[key]
     }
@@ -1923,8 +1975,8 @@ export function main(argv) {
   console.log(`\n${counts.noticed}/${counts.total} mutations were noticed.`)
   if (counts.reused) {
     console.log(`${counts.measured} measured this run; ${counts.reused} reused a RED verdict `
-      + 'whose mutated file and test files are byte-identical to the run that took it (ADR-023). '
-      + 'That key does not hold everything a verdict depends on (docs/BACKLOG.md §476), so no release rests on a reused one. '
+      + 'whose mutated file and test files are byte-identical, with matching checkout inputs and runtime. '
+      + 'The key does not hold everything a verdict depends on, so no release rests on a reused one. '
       + 'Pass --no-cache to measure everything.')
   }
   if (counts.unproven) {
@@ -1969,6 +2021,10 @@ export function main(argv) {
         + 'matches the file, or its narrowed pattern no longer runs every test it names, so no '
         + 'mutation was applied. Re-read the subject and its tests, and fix the catalogue entry.'
       : 'A test that stays green with its mechanism broken is asserting something else.')
+    return 1
+  }
+  if (argv.includes('--require-red') && results.some(result => result.verdict !== 'RED')) {
+    console.error('A fresh RED verdict is required for every selected mutation.')
     return 1
   }
   return 0

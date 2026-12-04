@@ -7,6 +7,11 @@ on:
 permissions:
   contents: read
 
+# Only the latest head of each PR needs an acceptance replay.
+concurrency:
+  group: task-acceptance-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   select:
     runs-on: ubuntu-latest

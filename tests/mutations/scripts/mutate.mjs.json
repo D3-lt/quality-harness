@@ -372,8 +372,8 @@
       "tests": [
         "tests/mutate-runner.test.mjs"
       ],
-      "from": "  const KNOWN = new Set(['--write', '--case', '--list', '--force', '--shard', '--no-cache', '--cache', '--stale', '--changed', '--repoint', '--reanchor', '--since', '--root', '--narrow', '--in-place', '--selected', '--wait'])",
-      "to": "  const KNOWN = new Set(['--write', '--case', '--list', '--force', '--shard', '--no-cache', '--cache', '--stale', '--changed', '--reanchor', '--since', '--root', '--narrow', '--in-place', '--selected', '--wait'])",
+      "from": "'--changed', '--repoint', '--reanchor'",
+      "to": "'--changed', '--reanchor'",
       "only": "mutate --repoint reads a scratch repository"
     },
     {
@@ -595,6 +595,14 @@
       "from": "ms: result.elapsedMs, killers: result.killers ?? [] }",
       "to": "ms: result.elapsedMs }",
       "only": "the campaign cache records"
+    },
+    {
+      "label": "a changed assertion helper invalidates the mutation verdict",
+      "file": "scripts/mutate.mjs",
+      "tests": ["tests/ci-proof-cost.test.mjs"],
+      "from": "const hit = inputs && cached?.inputs === inputs ? cached : null",
+      "to": "const hit = cached",
+      "only": "^a cached kill is measured again when only the imported assertion changes$"
     },
     {
       "label": "ADR-072 T1: a record without killers is measured again",

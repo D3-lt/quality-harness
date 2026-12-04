@@ -21,12 +21,14 @@ ROOT="$REPO/plugin"
 # Neither floor moves; with no surface named, both are measured, as before.
 MODE=
 SURFACE=both
+SELFTEST=0
 for arg in "$@"; do
   case "$arg" in
     --report) MODE=--report ;;
     --js) SURFACE=js ;;
     --python) SURFACE=python ;;
-    *) printf 'usage: coverage.sh [--report] [--js | --python]\n' >&2; exit 2 ;;
+    --python-selftest) SURFACE=python; SELFTEST=1 ;;
+    *) printf 'usage: coverage.sh [--report] [--js | --python | --python-selftest]\n' >&2; exit 2 ;;
   esac
 done
 # ADR-126 T3: the suite's own observe budget, as scripts/selftest.sh sets it (CLAUDE.md §7).
@@ -65,11 +67,13 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 # CLI compatibility tests use this checkout's core, shared by the coverage workers.
-QUALITY_HARNESS_QH_BIN="$WORK/qh"
-case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) QUALITY_HARNESS_QH_BIN="$QUALITY_HARNESS_QH_BIN.exe" ;; esac
-node "$REPO/scripts/build-core.mjs" --native "$QUALITY_HARNESS_QH_BIN"
-case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) QUALITY_HARNESS_QH_BIN=$(cygpath -w "$QUALITY_HARNESS_QH_BIN") ;; esac
-export QUALITY_HARNESS_QH_BIN
+if [ "$SELFTEST" = 0 ]; then
+  QUALITY_HARNESS_QH_BIN="$WORK/qh"
+  case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) QUALITY_HARNESS_QH_BIN="$QUALITY_HARNESS_QH_BIN.exe" ;; esac
+  node "$REPO/scripts/build-core.mjs" --native "$QUALITY_HARNESS_QH_BIN"
+  case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) QUALITY_HARNESS_QH_BIN=$(cygpath -w "$QUALITY_HARNESS_QH_BIN") ;; esac
+  export QUALITY_HARNESS_QH_BIN
+fi
 # The floor measures the PLUGIN, not the tools that test it. mutate.mjs is a test
 # runner: it rewrites source and restores it, so importing it to exercise its
 # functions would run a mutation campaign inside the coverage run. Its own guards
@@ -138,7 +142,7 @@ printf '\n== Python gates (bin/) ==\n'
 if ! python3 -c 'import inspect, coverage; assert "read_only" in inspect.signature(coverage.CoverageData.__init__).parameters' >/dev/null 2>&1; then
   printf 'SKIPPED — coverage.py 7.17.1 or later is not importable by python3 (its data files are read read-only).\n'
   printf '  Install it (pip install "coverage>=7.17.1") to measure the gates in bin/.\n'
-  if [ "$STRICT" = "1" ]; then
+  if [ "$STRICT" = "1" ] || [ "$SELFTEST" = 1 ]; then
     printf 'FAIL — QUALITY_HARNESS_COVERAGE_STRICT=1 and the gates could not be measured.\n'
     exit 1
   fi
@@ -166,6 +170,11 @@ source =
     $ROOT/lib
 CFG
 
+if [ "$SELFTEST" = 1 ]; then
+  # Only the test-runner children contribute. Other selftest gates would
+  # inflate this comparison by measuring work outside the reference suite.
+  QH_SUITE_COVERAGE_CONFIG="$WORK/coverage.cfg" QH_SUITE_COVERAGE_HOOK="$WORK/hook" bash "$REPO/scripts/selftest.sh"
+else
 (
   cd "$REPO"
   PYTHONPATH="$WORK/hook${PYTHONPATH:+:$PYTHONPATH}" \
@@ -183,6 +192,7 @@ CFG
   fi
   exit 1
 }
+fi
 
 # BACKLOG §461: every data file is read by coverage.py first (scripts/coverage-data-check.py). A file a killed process left with
 # tables and no row recorded nothing and is left out, said; any other unreadable file fails here, named, instead of crashing the
@@ -195,6 +205,9 @@ fi
 if ! combined=$(python3 -m coverage combine --rcfile="$WORK/coverage.cfg" 2>&1); then
   printf 'FAIL — coverage combine failed, so the floor was not judged:\n%s\n' "$combined"
   exit 1
+fi
+if [ -n "${QH_COVERAGE_JSON:-}" ]; then
+  python3 -m coverage json --rcfile="$WORK/coverage.cfg" -o "$QH_COVERAGE_JSON"
 fi
 if [ "$MODE" = "--report" ]; then
   python3 -m coverage report --rcfile="$WORK/coverage.cfg" --sort=cover

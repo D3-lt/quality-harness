@@ -13,9 +13,10 @@
 // It prints one line, appends `skip=1` or `skip=0` to the file GITHUB_OUTPUT names, and exits 0 whatever it found: the
 // answer is the output, and a campaign that runs needlessly costs minutes while a job that fails here would skip it.
 import { spawnSync } from 'node:child_process'
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
 import { isMainModule } from '../plugin/scripts/main-module.mjs'
 
+const GUIDES = new Set(['README.md', 'plugin/README.md', 'docs/INSTALL.md', 'docs/ONBOARDING.md'])
 const PIN_DIR = '.claude-plugin'
 const PIN_FILE = 'marketplace.json'
 const PLUGIN = 'quality-harness'
@@ -189,8 +190,46 @@ export function readRelease(cwd, spawn = spawnSync) {
   return { version, tags: listed?.endsWith('\n') ? listed.slice(0, -1).split('\n') : null }
 }
 
+// Checkout on pull_request is the merge GitHub tested. Compare it to the base
+// recorded in the event, including both sides of renames and all submodules.
+export function changedGuides(cwd, env) {
+  if (env.GITHUB_EVENT_NAME !== 'pull_request' || !SHA.test(env.GITHUB_SHA ?? '')) return null
+  let pr
+  try { pr = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8')).pull_request } catch { return null }
+  const parents = [env.GITHUB_SHA, pr?.base?.sha, pr?.head?.sha]
+  if (!parents.every(id => typeof id === 'string' && SHA.test(id))) return null
+  const git = args => {
+    const child = spawnSync('git', args, { cwd, encoding: 'latin1', timeout: CHILD_TIMEOUT_MS })
+    return child.status === 0 && !child.error ? child.stdout : null
+  }
+  if (git(['show', '-s', '--format=%H %P', 'HEAD']) !== parents.join(' ') + '\n') return null
+  const raw = git(['diff', '--raw', '--no-renames', '--ignore-submodules=none', '-z', pr.base.sha, 'HEAD', '--'])
+  if (!raw?.endsWith('\0')) return null
+  const fields = raw.slice(0, -1).split('\0')
+  const guides = []
+  for (let i = 0; i < fields.length; i += 2) {
+    if (!/^:100644 100644 [0-9a-f]+ [0-9a-f]+ M$/.test(fields[i]) || !GUIDES.has(fields[i + 1])) return null
+    guides.push(fields[i + 1])
+  }
+  return guides
+}
+
 if (isMainModule(import.meta.url)) {
-  const answer = landingClass({ ...readFacts(process.env, process.cwd()), ...readRelease(process.cwd()) })
+  const guides = changedGuides(process.cwd(), process.env)
+  let answer
+  if (guides) {
+    const { loadCatalogue } = await import('./mutate.mjs')
+    const catalogue = loadCatalogue(process.cwd())
+    if (catalogue.error) throw new Error(catalogue.error)
+    const entries = catalogue.mutations.filter(entry => guides.includes(entry.file) || entry.tests.some(test => guides.includes(test)))
+    for (const entry of entries) {
+      const measured = spawnSync(process.execPath, ['scripts/mutate.mjs', '--case', entry.label, '--require-red', '--in-place'], { stdio: 'inherit', timeout: 10 * 60_000 })
+      if (measured.status !== 0) process.exit(measured.status ?? 1)
+    }
+    answer = { skip: true, reason: `guide-only PR; measured ${entries.length} directly catalogued mutations for ${guides.join(', ')}` }
+  } else {
+    answer = landingClass({ ...readFacts(process.env, process.cwd()), ...readRelease(process.cwd()) })
+  }
   console.log(`landing-class: ${answer.skip ? 'skip' : 'run'} the mutation campaign: ${answer.reason}`)
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `skip=${answer.skip ? 1 : 0}\n`)
 }

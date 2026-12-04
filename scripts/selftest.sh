@@ -214,7 +214,11 @@ fi
 tests_status=0
 # QH_TEST_SHARDED=1: a file cut into slices (tests/helpers/shard.mjs) runs each slice as its own process; the glob holds every
 # shard file, so no slice goes unrun.
-(cd "$REPO" && QH_TEST_SHARDED=1 QH_SELFTEST_ROOT="$REPO" QH_SELFTEST_CONCURRENCY_SAID="$concurrency" QH_SELFTEST_LOAD_SAID="$load" \
+(cd "$REPO" || exit 1
+ if [ -n "${QH_SUITE_COVERAGE_CONFIG:-}" ]; then
+   export COVERAGE_PROCESS_START="$QH_SUITE_COVERAGE_CONFIG" PYTHONPATH="$QH_SUITE_COVERAGE_HOOK${PYTHONPATH:+:$PYTHONPATH}"
+ fi
+ QH_TEST_SHARDED=1 QH_SELFTEST_ROOT="$REPO" QH_SELFTEST_CONCURRENCY_SAID="$concurrency" QH_SELFTEST_LOAD_SAID="$load" \
   node scripts/run-tests.mjs ${runner_args[@]+"${runner_args[@]}"} -- "${test_files[@]}") || tests_status=$?
 if [ -n "$timing_rows" ] && [ -n "$timing_ledger" ]; then
   if [ -s "$timing_rows" ] && mkdir -p "$(dirname "$timing_ledger")" && cat "$timing_rows" >>"$timing_ledger"; then :

@@ -76,9 +76,25 @@ jobs:
       - name: Install the Claude Code CLI
         run: npm install -g @anthropic-ai/claude-code@"$CLAUDE_CODE_VERSION"
       - name: Run the project's own check
+        if: matrix.os != 'ubuntu-latest' || !contains(github.event.pull_request.body, '[compare-python-coverage]')
         env:
           QUALITY_HARNESS_REQUIRE_CLI: '1'
         run: bash scripts/selftest.sh
+      - name: Measure Python coverage in the Linux selftest suite
+        if: matrix.os == 'ubuntu-latest' && contains(github.event.pull_request.body, '[compare-python-coverage]')
+        env:
+          QUALITY_HARNESS_REQUIRE_CLI: '1'
+          QUALITY_HARNESS_COVERAGE_STRICT: '1'
+          QH_COVERAGE_JSON: ${{ runner.temp }}/candidate.json
+        run: |
+          python3 -m pip install "coverage>=7.17.1"
+          bash scripts/coverage.sh --python-selftest
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' && contains(github.event.pull_request.body, '[compare-python-coverage]') }}
+        with:
+          name: python-coverage-candidate
+          path: ${{ runner.temp }}/candidate.json
+          if-no-files-found: error
 
   coverage:
     name: coverage floor
@@ -139,7 +155,14 @@ jobs:
       - name: Hold the Python gates' coverage floor
         env:
           QUALITY_HARNESS_COVERAGE_STRICT: '1'
+          QH_COVERAGE_JSON: ${{ contains(github.event.pull_request.body, '[compare-python-coverage]') && format('{0}/reference.json', runner.temp) || '' }}
         run: bash scripts/coverage.sh --python
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && contains(github.event.pull_request.body, '[compare-python-coverage]') }}
+        with:
+          name: python-coverage-reference
+          path: ${{ runner.temp }}/reference.json
+          if-no-files-found: error
 
   windows:
     name: windows
@@ -179,8 +202,11 @@ jobs:
           python-version: '3.12'
       - name: Install the ruff scripts/unused-names.sh pins
         run: python3 -m pip install ruff==0.15.6
+      - name: Install the Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code@"$CLAUDE_CODE_VERSION"
       - name: Run the project's own check under Git Bash
         env:
+          QUALITY_HARNESS_REQUIRE_CLI: '1'
           # BACKLOG §49: a Windows run failed once naming no subtest at all. The
           # TAP transcript names each subtest as it completes, so the next
           # occurrence says how far the file got. Uploaded below, on failure.
@@ -196,6 +222,7 @@ jobs:
 
   mutation-cache-seed:
     name: mutation cache seed
+    needs: plugin-validate
     runs-on: ubuntu-latest
     # ADR-146, ADR-147: the last step asks whether this landing only re-pins the catalogue, or is of a plugin version
     # already tagged on the forge, which no release is cut from. `skip` is `1` only on one of those positive answers; the

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { measure, operatorsOn, parseHunks, renderTable, verdictOf, waitForLoad } from '../scripts/inverse-hunks.mjs'
+import { remove } from './helpers/remove.mjs'
 
 // ADR-109 T1. The script reverts one landed hunk at a time against the tests of its commit. Every fixture here is a repository
 // this file creates; nothing below spawns git anywhere else (CLAUDE.md §9).
@@ -142,6 +143,29 @@ test('verdictOf: a pass is unnoticed, a failure noticed, and a run that says not
   assert.equal(verdictOf({ baseline, files, run: { status: 1, signal: null, stdout: 'SyntaxError\n' } }).verdict, 'inconclusive', 'a file that did not load has no leaf results')
   assert.equal(verdictOf({ baseline, files, run: { status: null, signal: 'SIGTERM', stdout: '' } }).verdict, 'inconclusive', 'a timeout is could-not-look')
   assert.equal(verdictOf({ baseline: { state: 'fail' }, files, run: { status: 1, signal: null, stdout: spec('✖', 1) } }).verdict, 'inconclusive')
+})
+
+test('a module load failure before any test runs is inconclusive', t => {
+  const dir = mkdtempSync(path.join(realpathSync(tmpdir()), 'qh-inverse-load-'))
+  t.after(() => remove(dir))
+  git(dir, 'init', '-q')
+  put(dir, 'plugin/state.mjs', "throw new Error('module unavailable')\n")
+  const base = commit(dir, 'module fails to load')
+
+  put(dir, 'plugin/state.mjs', "export const state = 'ready'\n")
+  put(dir, 'tests/state.test.mjs', `import assert from 'node:assert/strict'
+import test from 'node:test'
+import * as feature from '../plugin/state.mjs'
+test('reports readiness', () => assert.equal(feature.state, 'ready'))
+`)
+  const head = commit(dir, 'load the module and check its state')
+
+  const result = measure({ repo: dir, range: `${base}..${head}`, timeoutMs: 120000 })
+  assert.equal(result.baselineRuns, 1)
+  assert.equal(result.runs.inverse, 1)
+  assert.deepEqual(result.commits[0].hunks.map(h => h.kinds.inverse), [
+    { verdict: 'inconclusive', detail: 'the run had no leaf results' },
+  ])
 })
 
 test('operators apply where they match and say nothing where they do not', () => {

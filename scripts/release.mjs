@@ -73,7 +73,7 @@ export const tagPush = (sha, tag) => ['push', 'origin', `${sha}^{commit}:refs/ta
  * clock. Pure of everything else, so a test drives every branch with a fake git and gh (tests/release.test.mjs).
  */
 export function release({ exec, log = console.log, now = Date.now, sleep, waitMaxMinutes = 90, notesFile = null, load = () => sampleLoad(), protection, passes = checkedPasses() }) {
-  const ran = (cmd, args, stream = false) => exec(cmd, args, { stream, timeout: CHILD_TIMEOUT_MS })
+  const ran = (cmd, args, stream = false, env) => exec(cmd, args, { stream, timeout: CHILD_TIMEOUT_MS, env })
   const text = (cmd, args) => {
     const answer = ran(cmd, args)
     return answer.status === 0 ? String(answer.stdout ?? '').trim() : null
@@ -221,7 +221,9 @@ export function release({ exec, log = console.log, now = Date.now, sleep, waitMa
   }
   const fullCheck = () => {
     const start = load()
-    const status = ran('node', ['plugin/scripts/qh-check.mjs', '--again'], true).status
+    // A developer selftest can exit zero as PARTIAL when Claude is absent. A release needs the manifest check too.
+    const env = { ...process.env, QUALITY_HARNESS_REQUIRE_CLI: '1', QH_SELFTEST_DRY: '0' }
+    const status = ran('node', ['plugin/scripts/qh-check.mjs', '--again'], true, env).status
     // A start that cannot be read leaves the pair unjudged, which is not contended, as it was before ADR-115: a settle sample
     // alone is half of a pair (the Codex review of 0c137b89).
     const atStart = contention(start.load, start.load, start.cores)
@@ -244,12 +246,12 @@ export function release({ exec, log = console.log, now = Date.now, sleep, waitMa
   if (check.status !== 0) { log(`release: qh-check exited ${check.status} ${at}; nothing was pushed`); return 1 }
   const scan = landedAlready ? 0 : ran('bash', ['scripts/dead-code-scan.sh'], true).status
   if (scan !== 0) { log(`release: the dead-code scan exited ${scan}${scan === 3 ? ' (a scanner could not run: UNPROVEN)' : ''} ${at}; nothing was pushed`); return 1 }
-  if (!landedAlready) passes.add(sha)
 
   // ADR-118: main takes only a sha its required checks passed at, so the sha lands through land/<sha> first. Whether main
   // already has it is land's question, asked once: a second copy here left the first one untested.
-  const landed = land({ exec, log, now, sleep, deadline: now() + waitMaxMinutes * 60_000, protection })
+  const landed = land({ exec, log, now, sleep, deadline: now() + waitMaxMinutes * 60_000, protection, expectedSha: sha })
   if (landed !== 0) { log(`release: land exited ${landed} ${at}; nothing was dispatched`); return landed }
+  if (!landedAlready) passes.add(sha)
 
   // ADR-126 T5: the landing's own push to land/<sha> is the release's run, and the workflow runs it as the full campaign
   // (a release lands a version with no tag yet, and more than a catalogue pin: the two landings ADR-147 and ADR-146 run
@@ -354,8 +356,8 @@ if (isMainModule(import.meta.url)) {
     process.exit(argv.includes('--help') ? 0 : 2)
   }
   const minutes = Number(option(argv, '--wait-max') ?? 90)
-  const exec = (cmd, args, { stream, timeout }) => {
-    const run = spawnSync(cmd, args, { encoding: 'utf8', stdio: stream ? 'inherit' : ['ignore', 'pipe', 'pipe'], timeout, windowsHide: true })
+  const exec = (cmd, args, { stream, timeout, env }) => {
+    const run = spawnSync(cmd, args, { encoding: 'utf8', stdio: stream ? 'inherit' : ['ignore', 'pipe', 'pipe'], env, timeout, windowsHide: true })
     return { status: run.error ? 1 : run.status ?? 1, stdout: run.stdout ?? '', stderr: run.stderr ?? '' }
   }
   const pause = new Int32Array(new SharedArrayBuffer(4))

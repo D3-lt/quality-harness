@@ -1,6 +1,7 @@
-# ADR-100: A procedure the agent repeats is one command
+# ADR-100: Check-and-commit is optional under ADR-130
 
 **Status:** Accepted
+**Current scope:** [ADR-130](ADR-130-checks-are-optional-tools.md) amended “A procedure the agent repeats is one command”. Explicit check-and-commit retains its staged-tree preconditions. Review recording and this repository’s release workflow keep their own requirements. The original decision and its execution history follow.
 **Date:** 2026-10-13
 **Owner:** the owner (repository maintainer)
 **Spec:** None — no spec stage; phase 2 of the redesign plan the owner set on 2026-10-12, and the owner's three choices of 2026-10-13 (Context)

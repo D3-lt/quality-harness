@@ -708,7 +708,8 @@
       "label": "ADR-072 T4: a RED verdict cached at a narrowed key is reused instead of measured",
       "file": "scripts/mutate.mjs",
       "tests": [
-        "tests/mutate-runner.test.mjs"
+        "tests/mutate-runner.test.mjs",
+        "tests/ci-proof-cost.test.mjs"
       ],
       "from": "if (!argv.includes('--no-cache') && !narrowed) {",
       "to": "if (!argv.includes('--no-cache')) {",

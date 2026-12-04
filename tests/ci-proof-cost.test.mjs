@@ -7,47 +7,71 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { changedGuides } from '../scripts/landing-class.mjs'
+import { cacheKey } from '../scripts/mutate.mjs'
 const runner = fileURLToPath(new URL('../scripts/mutate.mjs', import.meta.url))
 
-test('a cached kill is measured again when only the imported assertion changes', () => {
+function campaignFixture(t, extraTest = '') {
   const cwd = mkdtempSync(path.join(tmpdir(), 'qh-cache-input-'))
-  try {
-    mkdirSync(path.join(cwd, 'tests'))
-    const write = (file, contents) => writeFileSync(path.join(cwd, file), contents)
-    write('subject.mjs', 'export const value = 1\n')
-    const assertion = "import assert from 'node:assert/strict'\nexport const check = value => assert.equal(value, 1)\n"
-    write('tests/helper.mjs', assertion)
-    write('tests/value.test.mjs', "import test from 'node:test'\nimport { check } from './helper.mjs'\nimport { value } from '../subject.mjs'\ntest('expected value', () => check(value))\n")
-    write('tests/mutations.json', JSON.stringify({ mutations: [
-      { label: 'wrong value', file: 'subject.mjs', from: 'value = 1', to: 'value = 2', tests: ['tests/value.test.mjs'] },
-    ] }))
-    for (const args of [['init', '-q'], ['add', '.'], ['commit', '-qm', 'fixture', '--no-verify']]) {
-      const git = spawnSync('git', ['-c', 'user.name=QH', '-c', 'user.email=test@example.invalid', ...args], { cwd, encoding: 'utf8', timeout: 30_000 })
-      assert.equal(git.status, 0, git.stderr)
-    }
-    const campaign = (args = [], env = {}) => spawnSync(process.execPath, [runner, '--root', cwd, ...args], {
-      cwd, encoding: 'utf8', timeout: 60_000, env: { ...process.env, QUALITY_HARNESS_MUTATE_LOCK: '', GITHUB_ACTIONS: 'true', ...env },
-    })
-    const first = campaign([], { GITHUB_RUN_ID: '101', GITHUB_RUN_ATTEMPT: '1' })
-    assert.equal(first.status, 0, first.stderr)
-    assert.match(first.stdout, /^RED\s+wrong value/m)
-    const second = campaign([], { GITHUB_RUN_ID: '202', GITHUB_RUN_ATTEMPT: '2' })
-    assert.equal(second.status, 0, second.stderr)
-    assert.match(second.stdout, /^REUSED\s+wrong value/m)
-    write('tests/helper.mjs', 'export const check = () => {}\n')
-    const third = campaign()
-    assert.equal(third.status, 1, third.stdout + third.stderr)
-    assert.match(third.stdout, /^GREEN\s+wrong value/m)
-    write('tests/helper.mjs', assertion)
-    assert.match(campaign().stdout, /^RED\s+wrong value/m)
-    const ignored = campaign([], { NODE_OPTIONS: '--test-skip-pattern=expected' })
-    assert.doesNotMatch(ignored.stdout, /^REUSED\s/m)
-    assert.match(ignored.stdout, /UNPROVEN|STALE/)
-    write('tests/helper.mjs', "export const check = () => { throw Error('failed baseline') }\n")
-    const unproven = campaign(['--require-red'])
-    assert.equal(unproven.status, 1, unproven.stdout + unproven.stderr)
-    assert.match(unproven.stdout, /^UNPROVEN\s+wrong value/m)
-  } finally { rmSync(cwd, { recursive: true, force: true }) }
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  mkdirSync(path.join(cwd, 'tests'))
+  const write = (file, contents) => writeFileSync(path.join(cwd, file), contents)
+  const read = file => readFileSync(path.join(cwd, file), 'utf8')
+  write('subject.mjs', 'export const value = 1\n')
+  const assertion = "import assert from 'node:assert/strict'\nexport const check = value => assert.equal(value, 1)\n"
+  write('tests/helper.mjs', assertion)
+  write('tests/value.test.mjs', "import test from 'node:test'\nimport { check } from './helper.mjs'\nimport { value } from '../subject.mjs'\ntest('expected value', () => check(value))\n" + extraTest)
+  const entry = { label: 'wrong value', file: 'subject.mjs', from: 'value = 1', to: 'value = 2', tests: ['tests/value.test.mjs'] }
+  write('tests/mutations.json', JSON.stringify({ mutations: [entry] }))
+  for (const args of [['init', '-q'], ['add', '.'], ['commit', '-qm', 'fixture', '--no-verify']]) {
+    const git = spawnSync('git', ['-c', 'user.name=QH', '-c', 'user.email=test@example.invalid', ...args], { cwd, encoding: 'utf8', timeout: 30_000 })
+    assert.equal(git.status, 0, git.stderr)
+  }
+  const campaign = (args = [], env = {}) => spawnSync(process.execPath, [runner, '--root', cwd, ...args], {
+    cwd, encoding: 'utf8', timeout: 60_000, env: { ...process.env, QUALITY_HARNESS_MUTATE_LOCK: '', GITHUB_ACTIONS: 'true', ...env },
+  })
+  return { write, read, entry, assertion, campaign }
+}
+
+test('a cached kill is measured again when only the imported assertion changes', t => {
+  const { write, assertion, campaign } = campaignFixture(t)
+  const first = campaign([], { GITHUB_RUN_ID: '101', GITHUB_RUN_ATTEMPT: '1' })
+  assert.equal(first.status, 0, first.stderr)
+  assert.match(first.stdout, /^RED\s+wrong value/m)
+  const second = campaign([], { GITHUB_RUN_ID: '202', GITHUB_RUN_ATTEMPT: '2' })
+  assert.equal(second.status, 0, second.stderr)
+  assert.match(second.stdout, /^REUSED\s+wrong value/m)
+  write('tests/helper.mjs', 'export const check = () => {}\n')
+  const third = campaign()
+  assert.equal(third.status, 1, third.stdout + third.stderr)
+  assert.match(third.stdout, /^GREEN\s+wrong value/m)
+  write('tests/helper.mjs', assertion)
+  assert.match(campaign().stdout, /^RED\s+wrong value/m)
+  const ignored = campaign([], { NODE_OPTIONS: '--test-skip-pattern=expected' })
+  assert.doesNotMatch(ignored.stdout, /^REUSED\s/m)
+  assert.match(ignored.stdout, /UNPROVEN|STALE/)
+  write('tests/helper.mjs', "export const check = () => { throw Error('failed baseline') }\n")
+  const unproven = campaign(['--require-red'])
+  assert.equal(unproven.status, 1, unproven.stdout + unproven.stderr)
+  assert.match(unproven.stdout, /^UNPROVEN\s+wrong value/m)
+})
+
+test('the runner measures only what it narrowed, fresh, with a matching cache record', t => {
+  const { read, write, entry, campaign } = campaignFixture(t, "test('value is a number', () => check(typeof value === 'number' ? 1 : 0))\n")
+  const first = campaign(['--in-place'])
+  assert.equal(first.status, 0, first.stderr)
+  const cache = JSON.parse(read('.mutation-cache.json'))
+  const record = cache.entries[cacheKey(entry, read)]
+  assert.deepEqual(record.killers, ['expected value'])
+  // Keep the measured checkout and runtime intact. This proposed test passes
+  // with either value, so only a new measurement can justify writing the pattern.
+  record.killers = ['value is a number']
+  const proposed = { ...entry, only: '^(?:value is a number)$' }
+  cache.entries[cacheKey(proposed, read)] = { ...record }
+  write('.mutation-cache.json', JSON.stringify(cache))
+  const narrowed = campaign(['--narrow', '--write'])
+  assert.equal(narrowed.status, 1, narrowed.stdout + narrowed.stderr)
+  assert.match(narrowed.stdout, /^UNDONE\s+wrong value/m)
+  assert.deepEqual(JSON.parse(read('tests/mutations.json')).mutations, [entry])
 })
 
 test('Windows requires the pinned CLI and validation precedes the mutation matrix', () => {

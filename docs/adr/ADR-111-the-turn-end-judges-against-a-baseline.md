@@ -1,6 +1,7 @@
-# ADR-111: The turn end judges the work against a baseline taken at session start
+# ADR-111: Turn-end evidence after ADR-130 retired automatic baselines and check demands
 
 **Status:** Accepted
+**Current scope:** [ADR-130](ADR-130-checks-are-optional-tools.md) amended “The turn end judges the work against a baseline taken at session start”. A baseline can be requested explicitly. Turn-end evidence, claim reports and independent guards remain available. The original decision and its execution history follow.
 **Date:** 2026-10-18
 **Owner:** Zy
 **Spec:** None — no spec stage; the owner, 2026-10-18, after ADR-106's verdict: "so, the plugin in essence does not help … the specific which must have been the core does not trigger and not work", then, on the recommendation to prove one rule changes outcomes before porting more to Go, "go all"

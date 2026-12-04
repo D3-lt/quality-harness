@@ -189,3 +189,23 @@ test('delegated workers receive an optional check contract', t => {
   assert.match(delegated.stdout, /optionally records a run/)
   assert.doesNotMatch(delegated.stdout, /Before returning after edits, run/)
 })
+
+test('publish-hook decision context and the catalogue identify the ADR-130 amendment', () => {
+  const root = fileURLToPath(new URL('../', import.meta.url))
+  const run = spawnSync(process.execPath, [path.join(plugin, 'scripts', 'adr-context.mjs'), '--json', 'core/hooks/publish.go'], {
+    cwd: root, encoding: 'utf8', timeout: 30_000, windowsHide: true,
+  })
+  assert.equal(run.status, 0, run.stderr)
+  const { governing } = JSON.parse(run.stdout)
+  const catalogue = readFileSync(path.join(root, 'docs', 'adr', 'README.md'), 'utf8').split('\n')
+  for (const id of ['ADR-061', 'ADR-066', 'ADR-068']) {
+    const record = governing.find(row => path.basename(row.file).startsWith(id + '-'))
+    assert.ok(record, id)
+    assert.match(record.title, /ADR-130/, id)
+    assert.ok(record.enforcedBy.some(entry => entry.startsWith('tests/optional-check.test.mjs::')), id)
+  }
+  for (const id of ['ADR-061', 'ADR-066', 'ADR-068', 'ADR-081', 'ADR-100', 'ADR-111']) {
+    const row = catalogue.find(line => line.startsWith(`| [${id}](`))
+    assert.ok(row?.includes('ADR-130'), id)
+  }
+})

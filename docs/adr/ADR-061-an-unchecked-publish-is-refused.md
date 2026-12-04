@@ -1,12 +1,14 @@
-# ADR-061: An unchecked publish is refused
+# ADR-061: Check evidence when publishing (ADR-130 retired automatic refusal)
 
 **Status:** Accepted
+**Current scope:** [ADR-130](ADR-130-checks-are-optional-tools.md) amended “An unchecked publish is refused”. The plugin allows an unchecked commit or push. Explicit checks still report what ran. The original decision and its execution history follow.
 **Date:** 2026-09-22
 **Owner:** zy
 **Spec:** None — no spec stage. The owner chose, on 2026-09-22, to close the fail-open holes and to refuse an unchecked publish rather than only warn.
 **Cross-references:** ADR-005, ADR-060
 **Governs:** `core/hooks/lifecycle.go`, `plugin/scripts/qh-check.mjs`, `core/hooks/publish.go`, `core/hooks/publishcmd.go`, `plugin/scripts/check-ledger.mjs`, `plugin/scripts/check-command.mjs`, `plugin/scripts/tree-facts.mjs`
-**Enforced-by:** `tests/fail-open.test.mjs::a constant success is not a check and an unchecked publish is refused`
+**Enforced-by:** `tests/optional-check.test.mjs::an unchecked commit and push receive no check refusal or check nag`
+**Enforcement at adoption:** `tests/fail-open.test.mjs::a constant success is not a check and an unchecked publish is refused`
 **Invalidates:** none — checked
 **Served-path change:** A command that names commit or push is refused, not merely warned, when the session log was read whole and the tree or index has no passing check.
 

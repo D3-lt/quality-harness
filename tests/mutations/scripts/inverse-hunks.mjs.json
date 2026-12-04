@@ -6,8 +6,9 @@
       "tests": [
         "tests/inverse-hunks.test.mjs"
       ],
+      "only": "^(?:a module load failure before any test runs is inconclusive)$",
       "from": "  if (!leafTestsRun(run.stdout, files)) return { verdict: 'inconclusive', detail: 'the run had no leaf results' }",
-      "to": "  if (!leafTestsRun(run.stdout, files)) return { verdict: 'noticed' }"
+      "to": "  if (!leafTestsRun(run.stdout, files)) return { verdict: 'noticed', detail: 'the run had no leaf results' }"
     },
     {
       "label": "inverse-hunks: hunks under tests/ are in no count",

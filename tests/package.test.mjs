@@ -1079,6 +1079,16 @@ test('continuous integration runs the checks this repository owns', () => {
   assert.match(selftest, /PARTIAL —/)
 })
 
+test('the selftest and plugin validation jobs install the same pinned Claude Code CLI', () => {
+  const workflow = readFileSync(join(repoRoot, '.github', 'workflows', 'selftest.yml'), 'utf8')
+  assert.match(workflow, /^ {2}CLAUDE_CODE_VERSION: '\d+\.\d+\.\d+'$/m)
+  const jobs = workflow.split(/^ {2}(?=[A-Za-z][\w-]*:$)/m)
+  for (const name of ['selftest', 'plugin-validate']) {
+    const job = jobs.find(block => block.startsWith(name + ':\n'))
+    assert.match(job ?? '', /^ +run: npm install -g @anthropic-ai\/claude-code@"\$CLAUDE_CODE_VERSION"$/m, name)
+  }
+})
+
 test('a plugin validate that dies saying nothing is UNRUN, not a finding about the manifest', (t) => {
   // BACKLOG §121. Three times this script has exited 1 with its output ending at
   // 359 bytes right after a `claude plugin validate --strict`, no message

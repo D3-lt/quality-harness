@@ -17,6 +17,9 @@ permissions:
 # ADR-126 T3: every job's tests set the observe budget they depend on, rather than inherit the product's 5 s (CLAUDE.md §7).
 env:
   QUALITY_HARNESS_OBSERVE_BUDGET_MS: '60000'
+  # 2.1.336 treats a claude.ai catalog restriction on bin/ as a strict warning
+  # even for Claude Code plugins. Recheck all three targets before updating.
+  CLAUDE_CODE_VERSION: '2.1.332'
 
 # A manual dispatch and the push it was meant to double-check share a ref, so a
 # single group let the dispatch cancel the run that actually gates main: on
@@ -71,7 +74,7 @@ jobs:
       - name: Install the ruff scripts/unused-names.sh pins
         run: python3 -m pip install ruff==0.15.6
       - name: Install the Claude Code CLI
-        run: npm install -g @anthropic-ai/claude-code
+        run: npm install -g @anthropic-ai/claude-code@"$CLAUDE_CODE_VERSION"
       - name: Run the project's own check
         env:
           QUALITY_HARNESS_REQUIRE_CLI: '1'
@@ -459,7 +462,7 @@ jobs:
           go-version-file: core/go.mod
           cache-dependency-path: core/go.mod
       - name: Install the Claude Code CLI
-        run: npm install -g @anthropic-ai/claude-code
+        run: npm install -g @anthropic-ai/claude-code@"$CLAUDE_CODE_VERSION"
       - name: Validate the manifest and skills
         run: |
           claude plugin validate --strict .

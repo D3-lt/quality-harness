@@ -200,6 +200,7 @@ Why: `.claude/rules/11-outside-evidence.md`
 - **A substantive change gets a different-lineage (Codex) review after the gate is green and
   before the tag.** Substantive means behaviour changed: a gate's logic, a script's semantics, a
   new check. Not a version bump, prose, or a test-only edit.
+  For a local release candidate, the green fast check permits the commit and its review. The full local gate follows in §13.
 - **Run it through the launcher, with its range:** the codex-review skill builds the contract, and
   `node plugin/scripts/host-review.mjs --host codex --effort high --repo . --prompt-file <contract> --range <base>..<head>`
   runs it read-only, with stdin closed, the model pinned and a hard kill at its budget. Every run is recorded in
@@ -228,14 +229,16 @@ required before the tag.
 stopped (ADR-100). Exit 0 released and advertised, 1 a step failed, 2 a step needs an action it does not take (it names it), 3 a
 wait reached its deadline. The steps stay numbered because records and source comments cite them.
 
-1. `bash scripts/selftest.sh` green after the last edit (the command runs `qh-check --again` itself, and takes its pass only from a machine not contended across it: its load at the start, and once the run's own load has decayed, at or below the core count, ADR-115; a release resumed after its landing does not take it again for a sha whose pass it recorded, BACKLOG §453);
-   Codex review done through the launcher (§12). **Dead code is deleted or wired** (the owner, 2026-09-27); a deliberate keep goes through the
+1. Bump `version` in `plugin/.claude-plugin/plugin.json` with `mrw write --no-check`, stage the release candidate, and use the checked commit in step 2.
+   **Dead code is deleted or wired** (the owner, 2026-09-27); a deliberate keep goes through the
    tool's own allowlist with its reason beside it, never by ignoring the line:
    `node scripts/orphan-sweep.mjs` prints `0 orphan(s)`, and `bash scripts/dead-code-scan.sh` (which the command runs)
    prints each standard tool's version, command and count; a deliberate Python name goes into
    `scripts/vulture-allowlist.py`, a JavaScript one into the knip configuration that `scripts/dead-code-scan.sh` writes,
    each with its reason, and exit 3 is UNPROVEN, never clean.
-2. Bump `version` in `plugin/.claude-plugin/plugin.json` and commit it; then run the command. When the remote's main
+2. Commit the staged release candidate with `node plugin/scripts/qh-check.mjs --commit -F -`. This repository declares a fast check for that commit.
+   Record any required §12 review against that commit through the launcher. A version-only bump is exempt.
+   Then run `node scripts/release.mjs` from the clean candidate. It owns the full local selftest on the committed SHA before push, requires the Claude Code CLI, and assesses contention (ADR-115). When the remote's main
    lacks the sha it lands it through `scripts/land.mjs` (ADR-118): CI runs on `land/<sha>`, and main fast-forwards to
    that sha once main's required checks passed there. The forge refuses a push to main whose sha lacks those checks.
    When the landing changes a test or a reader, send a Windows peer the check `land.mjs` prints once `land/<sha>` is pushed

@@ -1,6 +1,22 @@
 {
   "mutations": [
     {
+      "label": "release candidate: an inherited dry run cannot replace the full check",
+      "file": "scripts/release.mjs",
+      "tests": ["tests/release-landed.test.mjs"],
+      "from": "QH_SELFTEST_DRY: '0'",
+      "to": "QH_SELFTEST_DRY: process.env.QH_SELFTEST_DRY",
+      "only": "^(?:a release candidate commits on the fast check and runs the full check once on its commit before landing)$"
+    },
+    {
+      "label": "release candidate: land receives the SHA whose full check ran",
+      "file": "scripts/release.mjs",
+      "tests": ["tests/release-landed.test.mjs"],
+      "from": ", protection, expectedSha: sha })",
+      "to": ", protection })",
+      "only": "^(?:a change of HEAD after the release check stops landing before a push or receipt)$"
+    },
+    {
       "label": "BACKLOG §433: only an archive awaiting promotion is told to promote",
       "file": "scripts/release.mjs",
       "tests": [
@@ -37,8 +53,8 @@
       "label": "ADR-126 T5: each wait has its own deadline",
       "file": "scripts/release.mjs",
       "tests": ["tests/release-order.test.mjs"],
-      "from": "  const landed = land({ exec, log, now, sleep, deadline: now() + waitMaxMinutes * 60_000, protection })",
-      "to": "  const landed = land({ exec, log, now, sleep, deadline: now() + waitMaxMinutes * 60_000 - 80 * 60_000, protection })",
+      "from": "  const landed = land({ exec, log, now, sleep, deadline: now() + waitMaxMinutes * 60_000, protection, expectedSha: sha })",
+      "to": "  const landed = land({ exec, log, now, sleep, deadline: now() + waitMaxMinutes * 60_000 - 80 * 60_000, protection, expectedSha: sha })",
       "only": "^(?:each wait has its own deadline, and a missing outside run is asked for, not waited out)$"
     },
     {
@@ -234,7 +250,7 @@
       "label": "ADR-118 T1: the release lands the sha rather than pushing main",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
-      "from": "  const landed = land({ exec, log, now, sleep, deadline: now() + waitMaxMinutes * 60_000, protection })",
+      "from": "  const landed = land({ exec, log, now, sleep, deadline: now() + waitMaxMinutes * 60_000, protection, expectedSha: sha })",
       "to": "  const landed = ran('git', ['push', 'origin', `${sha}:refs/heads/main`], true).status"
     },
     {

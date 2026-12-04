@@ -89,7 +89,7 @@ export function verdicts(required, runs) {
  * The landing, with its world as seams like `release` (scripts/release.mjs): `exec(cmd, args, { stream })` answers
  * `{ status, stdout }`, `now` and `sleep` are the clock, `protection` is the forge's rules as `mainProtection` reads them.
  */
-export function land({ exec, log = console.log, now = Date.now, sleep, waitMaxMinutes = 90, deadline = now() + waitMaxMinutes * 60_000, dryRun = false, protection = () => mainProtection() }) {
+export function land({ exec, log = console.log, now = Date.now, sleep, waitMaxMinutes = 90, deadline = now() + waitMaxMinutes * 60_000, dryRun = false, protection = () => mainProtection(), expectedSha }) {
   const ran = (cmd, args, stream = false) => exec(cmd, args, { stream, timeout: CHILD_TIMEOUT_MS })
   const text = (cmd, args) => {
     const answer = ran(cmd, args)
@@ -97,6 +97,10 @@ export function land({ exec, log = console.log, now = Date.now, sleep, waitMaxMi
   }
   const sha = text('git', ['rev-parse', 'HEAD'])
   if (!/^[0-9a-f]{40}$/.test(sha ?? '')) { log('land: HEAD could not be read as a full sha'); return 1 }
+  if (expectedSha !== undefined && sha !== expectedSha) {
+    log(`land: release candidate ${expectedSha} was checked but HEAD is ${sha}; nothing was pushed`)
+    return 2
+  }
   const at = `at ${sha}`
   // HEAD is the main branch at the start and again before the push: a landing that moved under it is stopped and said.
   const onMain = () => text('git', ['rev-parse', 'refs/heads/main']) === sha

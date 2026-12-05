@@ -90,8 +90,8 @@ between the two calls stay open to a tag moved on the forge; a forge rule on `v*
 
 ## The command (ADR-100, 2026-10-13)
 
-`node scripts/release.mjs` performs the steps above from observations: the tag list for "bump", a full `qh-check --again`
-run here, judged contended by its load at the start and by a sample taken once the run's own load has decayed (every 30 s,
+The local candidate takes the declared fast check through `qh-check --commit`. The release command runs the full `qh-check --again`
+on the committed candidate before its first push, with `QUALITY_HARNESS_REQUIRE_CLI=1`. Its load is judged at the start and once the run's own load has decayed (every 30 s,
 for at most 4 minutes, until it is at or below the core count; ADR-115: the sample at exit held the run's own load, so every
 pass on this busy machine read as contended), and taken again once the load is below the count when it passed contended, `merge-base --is-ancestor` against `origin/main` for the push,
 `gh run list --commit` for the push run and the dispatch, `release-evidence` for the verdict. It keeps no state file, so it

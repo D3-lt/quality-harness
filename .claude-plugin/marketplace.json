@@ -7,11 +7,11 @@
   "plugins": [
     {
       "name": "quality-harness",
-      "version": "3.8.84",
+      "version": "3.8.85",
       "source": {
         "source": "archive",
-        "url": "https://github.com/D3-lt/quality-harness/releases/download/v3.8.84/quality-harness.zip",
-        "sha256": "8b4d6a8583aea9b57498d5bef0ccf82358abaadc6ff5241bebe11f451bc96ff0"
+        "url": "https://github.com/D3-lt/quality-harness/releases/download/v3.8.85/quality-harness.zip",
+        "sha256": "e2ef1f041b593e2b14bbbe6a92ba7d24b38af244a8a9f653e9063133b50acd5b"
       },
       "description": "Development lifecycle, ADR, executable evidence, retirement, and review gates.",
       "category": "development",

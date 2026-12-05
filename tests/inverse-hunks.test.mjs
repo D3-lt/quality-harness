@@ -250,6 +250,12 @@ test('only an executed assertion can witness a failing process, even with empty 
     ['empty TODO', "test('deferred', { todo: '' }, () => assert.fail())", null],
     ['empty skip', "test('deferred', { skip: '' }, () => assert.fail())", null],
     ['error with matching code', "test('offline', () => { throw Object.assign(new Error('offline'), { code: 'ERR_ASSERTION' }) })", null],
+    ['passing nested setup', "test('parent', async t => { t.before(() => assert.ok(true)); await t.test('child', () => {}) })", null],
+    ['failing nested setup', "test('parent', async t => { t.before(() => assert.fail('setup')); await t.test('child', () => {}) })", null],
+    ['failing nested body', "test('parent', async t => { t.before(() => assert.ok(true)); await t.test('child', () => assert.fail('body')) })", 'child'],
+    ['setup without children', "test('parent', t => { t.before(() => assert.fail('setup')) })", null],
+    ['async body', "test('async body', async () => { await Promise.resolve(); assert.fail('body') })", 'async body'],
+    ['truncated stack', "test('unproven', () => { Error.stackTraceLimit = 0; assert.fail() })", null],
     ['actual assertion named like a file', "test('readme.js', () => assert.fail())", 'readme.js'],
   ]) {
     put(dir, 'case.test.mjs', "import test from 'node:test'\nimport assert from 'node:assert/strict'\n" + body)

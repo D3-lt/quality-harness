@@ -4,7 +4,7 @@
 // For each plugin commit in a range, take its `git diff -U0` hunks outside tests/, and in a worktree of that commit break one
 // hunk at a time: the INVERSE (the original lines put back, `git apply -R` of that hunk alone) and three operators applied to
 // the hunk's new lines where they match (a comparison flipped, a boolean literal flipped, a number nudged by one). The commit's
-// tests run against each. A failing test is `noticed`, a green run `unnoticed`, and anything that could not be judged
+// tests run against each. A failed Node assertion is `noticed`, a green run `unnoticed`, and anything that could not be judged
 // (does not parse, no tests to run, a baseline that was not green, no leaf results, a timeout) is `inconclusive`: could-not-look
 // is never a verdict (ADR-005).
 //
@@ -81,7 +81,9 @@ export function verdictOf({ baseline, run, files }) {
   if (run.signal || run.status === null) return { verdict: 'inconclusive', detail: 'the run timed out' }
   if (!leafTestsRun(run.stdout, files)) return { verdict: 'inconclusive', detail: 'the run had no leaf results' }
   const { verdict } = classify({ occurrences: 1, baseline, run })
-  return verdict === 'RED' ? { verdict: 'noticed' } : { verdict: 'unnoticed' }
+  if (verdict === 'GREEN') return { verdict: 'unnoticed' }
+  if (typeof run.witness !== 'string') return { verdict: 'inconclusive', detail: 'no failing test assertion was observed' }
+  return { verdict: 'noticed', detail: run.witness }
 }
 
 /** Does the file still parse? `ok: true` also for a kind of file there is no parser for here. */
@@ -118,8 +120,17 @@ function catalogueOf(tree) {
 /** One fence run: the tests, spawned the way the campaign spawns them, in a scratch temp dir removed when it ends. */
 function fence(tree, tests, timeout) {
   const scratch = mkdtempSync(path.join(realpathSync(os.tmpdir()), 'qh-inverse-run-'))
-  try { return sh(process.execPath, testArgs(tree, { tests }), { cwd: tree, timeout, env: childEnv(process.env, scratch) }) }
-  finally { rmSync(scratch, { recursive: true, force: true }) }
+  try {
+    const report = path.join(scratch, 'assertion.json')
+    const reporter = new URL('./inverse-assertion-reporter.mjs', import.meta.url)
+    const args = [`--test-reporter=${reporter.href}`, `--test-reporter-destination=${report}`, ...testArgs(tree, { tests })]
+    const run = sh(process.execPath, args, { cwd: tree, timeout, env: childEnv(process.env, scratch) })
+    if (run.status !== 0 && existsSync(report)) {
+      // A killed or interrupted reporter can leave an empty or partial record.
+      try { run.witness = JSON.parse(readFileSync(report, 'utf8')) } catch { /* inconclusive */ }
+    }
+    return run
+  } finally { rmSync(scratch, { recursive: true, force: true }) }
 }
 
 /** Put the worktree back to its commit: tracked files restored, anything a mutated run left behind removed. */

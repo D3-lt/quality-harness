@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { measure, operatorsOn, parseHunks, renderTable, verdictOf, waitForLoad } from '../scripts/inverse-hunks.mjs'
+import { remove } from './helpers/remove.mjs'
 
 // ADR-109 T1. The script reverts one landed hunk at a time against the tests of its commit. Every fixture here is a repository
 // this file creates; nothing below spawns git anywhere else (CLAUDE.md §9).
@@ -138,10 +139,99 @@ test('verdictOf: a pass is unnoticed, a failure noticed, and a run that says not
   const spec = (mark, n) => Array.from({ length: n }, (_, i) => `${mark} case ${i} (1.0ms)`).join('\n') + `\nℹ pass ${mark === '✔' ? n : 0}\nℹ fail ${mark === '✖' ? n : 0}\n`
   const baseline = { state: 'pass' }
   assert.equal(verdictOf({ baseline, files, run: { status: 0, signal: null, stdout: spec('✔', 2) } }).verdict, 'unnoticed')
-  assert.equal(verdictOf({ baseline, files, run: { status: 1, signal: null, stdout: spec('✖', 1) } }).verdict, 'noticed')
+  assert.equal(verdictOf({ baseline, files, run: { status: 1, signal: null, stdout: spec('✖', 1), witness: 'case 0' } }).verdict, 'noticed')
   assert.equal(verdictOf({ baseline, files, run: { status: 1, signal: null, stdout: 'SyntaxError\n' } }).verdict, 'inconclusive', 'a file that did not load has no leaf results')
   assert.equal(verdictOf({ baseline, files, run: { status: null, signal: 'SIGTERM', stdout: '' } }).verdict, 'inconclusive', 'a timeout is could-not-look')
   assert.equal(verdictOf({ baseline: { state: 'fail' }, files, run: { status: 1, signal: null, stdout: spec('✖', 1) } }).verdict, 'inconclusive')
+})
+
+test('a module load failure before any test runs is inconclusive', t => {
+  const dir = mkdtempSync(path.join(realpathSync(tmpdir()), 'qh-inverse-load-'))
+  t.after(() => remove(dir))
+  git(dir, 'init', '-q')
+  put(dir, 'plugin/state.mjs', "throw new Error('module unavailable')\n")
+  const base = commit(dir, 'module fails to load')
+
+  put(dir, 'plugin/state.mjs', "export const state = 'ready'\n")
+  put(dir, 'tests/state.test.mjs', `import assert from 'node:assert/strict'
+import test from 'node:test'
+import * as feature from '../plugin/state.mjs'
+test('reports readiness', () => assert.equal(feature.state, 'ready'))
+`)
+  const head = commit(dir, 'load the module and check its state')
+
+  const result = measure({ repo: dir, range: `${base}..${head}`, timeoutMs: 120000 })
+  assert.equal(result.baselineRuns, 1)
+  assert.equal(result.runs.inverse, 1)
+  assert.deepEqual(result.commits[0].hunks.map(h => h.kinds.inverse), [
+    { verdict: 'inconclusive', detail: 'the run had no leaf results' },
+  ])
+})
+
+test('an unrelated pass cannot turn a queue module load failure into a witnessed cancellation', t => {
+  // The weak suite proves ordinary delivery. Only the extra sequence distinguishes cancel-before
+  // from cancel-after delivery. The same driver runs both suites without changing the product fix.
+  const source = `export class Queue {
+  pending = new Set()
+  enqueue(id) { this.pending.add(id) }
+  cancel(id) { this.pending.delete(id) }
+  drain() { const sent = [...this.pending]; this.pending.clear(); return sent }
+}
+`
+  const setup = `import assert from 'node:assert/strict'
+import test from 'node:test'
+import { Queue } from '../plugin/queue.mjs'
+`
+  const delivery = `test('queued work is delivered', () => {
+  const q = new Queue()
+  q.enqueue('A')
+  assert.deepEqual(q.drain(), ['A'])
+})
+`
+  const cancellation = `test('cancel before delivery suppresses only the cancelled job', () => {
+  for (const cancelFirst of [true, false]) {
+    const q = new Queue()
+    q.enqueue('A')
+    q.enqueue('B')
+    if (cancelFirst) q.cancel('A')
+    const delivered = q.drain()
+    if (!cancelFirst) q.cancel('A')
+    assert.deepEqual(delivered, cancelFirst ? ['B'] : ['A', 'B'])
+    assert.deepEqual(q.drain(), [])
+  }
+})
+`
+  const broken = source.replace('this.pending.delete(id)', 'return')
+  for (const [label, before, extra, expected] of [
+    ['weak suite', broken, '', 'unnoticed'],
+    ['sequence witness', broken, cancellation, 'noticed'],
+    ['unavailable module', "throw new Error('module unavailable')\n" + source, cancellation, 'inconclusive'],
+    ['operation threw before assertion', source.replace('this.pending.delete(id)', "throw new Error('queue offline')"), cancellation, 'inconclusive'],
+  ]) {
+    const dir = mkdtempSync(path.join(realpathSync(tmpdir()), 'qh-queue-'))
+    t.after(() => remove(dir))
+    git(dir, 'init', '-q')
+    put(dir, 'plugin/queue.mjs', before)
+    const base = commit(dir, 'previous queue implementation')
+    put(dir, 'plugin/queue.mjs', source)
+    put(dir, 'tests/queue.test.mjs', setup + delivery + extra)
+    put(dir, 'tests/sibling.test.mjs', "import test from 'node:test'\ntest('can open', () => {})\ntest('can close', () => {})\n")
+    const head = commit(dir, 'working queue and selected suite')
+    const result = measure({ repo: dir, range: `${base}..${head}`, timeoutMs: 120000 })
+    assert.deepEqual(result.commits[0].hunks.map(h => h.kinds.inverse.verdict), [expected], label)
+    if (label === 'sequence witness') {
+      assert.equal(result.commits[0].hunks[0].kinds.inverse.detail, 'cancel before delivery suppresses only the cancelled job')
+      // Replay the restored working source independently of the measurement's cached baseline.
+      const restored = spawnSync(process.execPath, ['--test', '--test-reporter=spec', 'tests/queue.test.mjs'], {
+        cwd: dir, env: { ...gitEnv, NODE_TEST_CONTEXT: undefined }, encoding: 'utf8', timeout: 60000,
+      })
+      assert.equal(restored.status, 0, restored.stderr)
+      assert.match(restored.stdout, /cancel before delivery suppresses only the cancelled job/)
+    }
+    assert.equal(result.baselineRuns, 1, label)
+    assert.equal(result.runs.inverse, 1, label)
+    assert.equal(git(dir, 'status', '--porcelain'), '', label)
+  }
 })
 
 test('operators apply where they match and say nothing where they do not', () => {

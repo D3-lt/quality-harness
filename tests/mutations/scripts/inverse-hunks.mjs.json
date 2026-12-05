@@ -6,8 +6,17 @@
       "tests": [
         "tests/inverse-hunks.test.mjs"
       ],
+      "only": "^(?:a module load failure before any test runs is inconclusive)$",
       "from": "  if (!leafTestsRun(run.stdout, files)) return { verdict: 'inconclusive', detail: 'the run had no leaf results' }",
-      "to": "  if (!leafTestsRun(run.stdout, files)) return { verdict: 'noticed' }"
+      "to": "  if (!leafTestsRun(run.stdout, files)) return { verdict: 'noticed', detail: 'the run had no leaf results' }"
+    },
+    {
+      "label": "inverse-hunks: unrelated passing tests cannot witness an import failure",
+      "file": "scripts/inverse-hunks.mjs",
+      "tests": ["tests/inverse-hunks.test.mjs"],
+      "only": "^(?:an unrelated pass cannot turn a queue module load failure into a witnessed cancellation)$",
+      "from": "if (typeof run.witness !== 'string') return { verdict: 'inconclusive', detail: 'no failing test assertion was observed' }",
+      "to": "if (typeof run.witness !== 'string') return { verdict: 'noticed', detail: 'no failing test assertion was observed' }"
     },
     {
       "label": "inverse-hunks: hunks under tests/ are in no count",

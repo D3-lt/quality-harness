@@ -101,6 +101,19 @@ language's own mutation tool (`cargo-mutants`, `mutmut`, Stryker, PIT; Infection
 `gremlins` or `go-mutesting` for Go, `muter` for Swift). It does that
 better than a hand-written list, and leaves you free to spend the list on the above.
 
+## When the fault depends on earlier actions
+
+Choose one public operation sequence and write down what the user should observe at the end.
+For a queue, enqueue A and B, cancel A, then drain. Only B should arrive. Ordinary enqueue and
+drain can stay green while cancellation is broken.
+
+In a scratch checkout, run the ordinary test and the sequence test on working code. Disable
+only cancellation and repeat. Record which named assertion fails and its expected and actual
+values. Restore cancellation and run the same sequence again. This separates what the extra
+test detects from what the ordinary suite already covered. If loading or setup fails before
+the assertion, record the sequence as unverified. Keep the smallest reproducing sequence
+with the regression test.
+
 ## Choosing what to gate at all
 
 This skill measures what a suite detects. The question upstream of it — what

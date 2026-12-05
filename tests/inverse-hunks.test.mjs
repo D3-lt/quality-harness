@@ -252,6 +252,7 @@ test('only an executed assertion can witness a failing process, even with empty 
     ['error with matching code', "test('offline', () => { throw Object.assign(new Error('offline'), { code: 'ERR_ASSERTION' }) })", null],
     ['passing nested setup', "test('parent', async t => { t.before(() => assert.ok(true)); await t.test('child', () => {}) })", null],
     ['failing nested setup', "test('parent', async t => { t.before(() => assert.fail('setup')); await t.test('child', () => {}) })", null],
+    ['setup with parent stack in message', "test('parent', async t => { const context = new Error().stack; t.before(() => assert.ok(false, context)); await t.test('child', () => {}) })", null],
     ['failing nested body', "test('parent', async t => { t.before(() => assert.ok(true)); await t.test('child', () => assert.fail('body')) })", 'child'],
     ['setup without children', "test('parent', t => { t.before(() => assert.fail('setup')) })", null],
     ['async body', "test('async body', async () => { await Promise.resolve(); assert.fail('body') })", 'async body'],

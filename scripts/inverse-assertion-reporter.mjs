@@ -4,8 +4,11 @@ const directed = value => value === true || typeof value === 'string'
 
 // Node can wrap a failed before hook as testCodeFailure on its parent, even without a child
 // event. Only credit an assertion whose first runner frame identifies a test body.
-function fromTestBody(stack) {
-  const frame = typeof stack === 'string' && stack.match(/^ +at (?:async )?(\S+) \(node:internal\/test_runner\/test:\d+:\d+\)$/m)
+function fromTestBody({ stack, message }) {
+  // A diagnostic message can itself contain a stack copied from the parent test.
+  const header = `AssertionError [ERR_ASSERTION]: ${message}\n`
+  if (typeof stack !== 'string' || !stack.startsWith(header)) return false
+  const frame = stack.slice(header.length).match(/^ +at (?:async )?(\S+) \(node:internal\/test_runner\/test:\d+:\d+\)$/m)
   return frame && (frame[1] === 'Test.runInAsyncScope' || frame[1] === 'Test.run')
 }
 
@@ -16,7 +19,7 @@ export default async function* assertionReporter(events) {
     const { error, type: kind } = data.details
     if (kind === 'test' && error?.failureType === 'testCodeFailure'
         && error.cause?.name === 'AssertionError' && error.cause.code === 'ERR_ASSERTION'
-        && fromTestBody(error.cause.stack)) {
+        && fromTestBody(error.cause)) {
       witness = data.name
     }
   }

@@ -12,6 +12,7 @@ function fromTestBody({ stack, message }) {
   return frame && (frame[1] === 'Test.runInAsyncScope' || frame[1] === 'Test.run')
 }
 
+/** @public Node's test runner loads this default export through --test-reporter. */
 export default async function* assertionReporter(events) {
   let witness = null
   for await (const { type, data } of events) {

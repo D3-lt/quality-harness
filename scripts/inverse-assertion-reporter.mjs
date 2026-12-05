@@ -6,7 +6,7 @@ const directed = value => value === true || typeof value === 'string'
 // event. Only credit an assertion whose first runner frame identifies a test body.
 function fromTestBody({ stack, message }) {
   // A diagnostic message can itself contain a stack copied from the parent test.
-  const header = `AssertionError [ERR_ASSERTION]: ${message}\n`
+  const header = message === '' ? 'AssertionError [ERR_ASSERTION]\n' : `AssertionError [ERR_ASSERTION]: ${message}\n`
   if (typeof stack !== 'string' || !stack.startsWith(header)) return false
   const frame = stack.slice(header.length).match(/^ +at (?:async )?(\S+) \(node:internal\/test_runner\/test:\d+:\d+\)$/m)
   return frame && (frame[1] === 'Test.runInAsyncScope' || frame[1] === 'Test.run')

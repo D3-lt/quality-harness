@@ -257,6 +257,7 @@ test('only an executed assertion can witness a failing process, even with empty 
     ['setup without children', "test('parent', t => { t.before(() => assert.fail('setup')) })", null],
     ['async body', "test('async body', async () => { await Promise.resolve(); assert.fail('body') })", 'async body'],
     ['truncated stack', "test('unproven', () => { Error.stackTraceLimit = 0; assert.fail() })", null],
+    ['empty assertion message', "test('empty body', () => assert.fail(''))", 'empty body'],
     ['actual assertion named like a file', "test('readme.js', () => assert.fail())", 'readme.js'],
   ]) {
     put(dir, 'case.test.mjs', "import test from 'node:test'\nimport assert from 'node:assert/strict'\n" + body)

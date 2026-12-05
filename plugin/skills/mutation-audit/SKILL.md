@@ -114,6 +114,20 @@ test detects from what the ordinary suite already covered. If loading or setup f
 the assertion, record the sequence as unverified. Keep the smallest reproducing sequence
 with the regression test.
 
+For a public operation that promises to leave a particular observation unchanged, run an
+untouched subject, a fresh subject with the operation, and a second untouched subject.
+Try the smallest **supported** configuration as well as an ordinary one. For example, after
+peeking at an iterator, compare the items left to drain with cache capacities zero and two.
+After looking up a missing bucket, compare the visible keys as well as the contents of
+existing buckets. Pick the expected relation from the public contract before inspecting a fix.
+
+The optional Python [observer probe](observer_check.py) runs these three paths with
+`compare_observer(fresh, observe, snapshot)`. Give each path independent state and return a
+detached, finite snapshot, such as a tuple. `changed` reports the concrete difference,
+`unstable` means the controls disagreed, and an exception leaves the comparison unverified.
+Replay on both revisions before attributing a difference to a change. A failure on both is
+a separate finding. Keep the named assertion, observations and revision pair with the result.
+
 ## Choosing what to gate at all
 
 This skill measures what a suite detects. The question upstream of it — what

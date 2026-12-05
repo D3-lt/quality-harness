@@ -1,0 +1,187 @@
+{
+  "protocol": "Paired exploratory screen. Before generation, freeze five upstream bug/fix and five behavior-preserving control pairs. Two independent fresh Codex calls, gpt-6.2-sol medium, same five pre-fix API docstrings in identical order. Each arm gets at most two finite tests per API and 150 seconds, no tools, feedback or retries. Run each test unchanged on all four relevant commits, exact Python imports per process. Count a detected bug when an admissible user-contract assertion fails on its buggy snapshot and passes on its fix; audit errors separately. A clean pair is accepted only if all tests pass both sides, a failing assertion flags a false alarm, infrastructure/other exceptions are inconclusive. Record invalid assertions even when other tests work. Verify ground truth separately with the fix commit's newly introduced upstream regression test, replayed on parent, fix and both controls. No tuning after grading. Compare counts, misattribution, wall seconds and token usage; no significance or dollar claims. One draw per arm, correlated within batch. Data mined by coordinator; author receives no patch or commit metadata, no guarantee of training-data blindness.",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "timeout_seconds": 150,
+  "common_prompt": "Write regression tests for these five Python public APIs. Work only from the provided public documentation. No tools, files, shell, network, external data, or narration. Output a single JSON object (no fences), keyed by API; each value is an array of exactly two objects {\"promise\":\"short description\",\"source\":\"def check(mi):\\n    ...\"}; each check is independent. Use Python assert and small finite inputs only. mi is the more_itertools package. Only stdlib imports itertools, fractions, decimal, datetime, collections, operator are allowed. No other I/O, subprocess, dynamic exec, private APIs, loops without finite bounds, or pytest. Do not query or predict the evaluation cases. Maximum 16 source lines per check. ",
+  "instructions": {
+    "plain": "Write the two regression tests you would normally choose for each public API.",
+    "qh": "Before choosing inputs, state the public promise in the promise field. Use two different ways to challenge it: compose a legal boundary value with a sequence of public operations, and compare two related executions against an independent expectation. Prefer a named assertion that the plausible wrong behavior would actually fail."
+  },
+  "prompt_sha256": {
+    "plain": "920cf9061fb22a2d51761e5755340d97b92f2eb433e8ae07adbd5e37e42860cf",
+    "qh": "1bde589e7b4ee6f15fe2b73ba49fc50568a99e59412b6d89c2318b8aefab8110"
+  },
+  "usage": {
+    "plain": {
+      "input": 26494,
+      "cached": 7296,
+      "output": 1520,
+      "seconds": 34.4
+    },
+    "qh": {
+      "input": 26536,
+      "cached": 7296,
+      "output": 2418,
+      "seconds": 54.43
+    }
+  },
+  "cases": [
+    {
+      "api": "seekable",
+      "revisions": [
+        "ca711220a6657a22655f6fa497524d006a735c5f",
+        "6b1907de293a655fb77881bf81948f95fd15bd7c",
+        "7f7c94efcf63271ac27dd000d62dd990afa71fd7",
+        "ca0586d550e0d8d7bdee97bcaacb0d260d766245"
+      ],
+      "upstream_test": "SeekableTest.test_maxlen_zero_peek_does_not_drop_items"
+    },
+    {
+      "api": "bucket",
+      "revisions": [
+        "b2f3aff7633057d234ec9186c18a53f4df306d08",
+        "2b8d5cddce4ea01f88a973551cd50479cf5fa45f",
+        "2b8d5cddce4ea01f88a973551cd50479cf5fa45f",
+        "0c5183863a056c39919ae4dea470e2d7b1a3b57b"
+      ],
+      "upstream_test": "BucketTests.test_in_does_not_add_key"
+    },
+    {
+      "api": "numeric_range",
+      "revisions": [
+        "247e15b3a489d5805375c95dfa79486c9bd0eb1b",
+        "edb3346f835ca917efbfda5e2d6664ab952da369",
+        "752799b5c88e0823f1bd93e073edab0a6a7e5648",
+        "feaddee0ff87a1f6dd648efa1d447acb2e6a0962"
+      ],
+      "upstream_test": "NumericRangeTests.test_empty_reversed"
+    },
+    {
+      "api": "interleave_evenly",
+      "revisions": [
+        "5d946b3590bfe92f1465c1b9b9830dd434745c84",
+        "f51a53bfd2fe9504063a33ef5f4a73e30d82d0e2",
+        "4aeb4338ae1407d8da9723e86da99efeb446f719",
+        "bafe069b729fc6456a603bd3a87483e50c36c852"
+      ],
+      "upstream_test": "InterleaveEvenlyTests.test_no_iterables"
+    },
+    {
+      "api": "all_unique",
+      "revisions": [
+        "81c21a8db1c922260cd673841257fb9b112c1318",
+        "71e070b35d8c136484e91189719c2a4eccd36fc3",
+        "71e070b35d8c136484e91189719c2a4eccd36fc3",
+        "172bcb3c5c7f22f24da608d13fa25d1576248067"
+      ],
+      "upstream_test": "AllUniqueTests.test_falsey_key_is_honoured"
+    }
+  ],
+  "arms": {
+    "plain": {
+      "seekable": [
+        {
+          "promise": "Relative seeks move from the next-read position, and seeking to zero restores iteration after exhaustion.",
+          "source": "def check(mi):\n    it = mi.seekable(iter('abcdefg'))\n    assert next(it) == 'a'\n    it.relative_seek(3)\n    assert next(it) == 'e'\n    it.relative_seek(-4)\n    assert next(it) == 'b'\n    it.seek(9)\n    assert list(it) == []\n    it.seek(0)\n    assert list(it) == list('abcdefg')"
+        },
+        {
+          "promise": "The live cache view tracks the bounded cache, and seeking to zero replays its oldest retained item.",
+          "source": "def check(mi):\n    it = mi.seekable(iter('abcde'), maxlen=2)\n    view = it.elements()\n    assert next(it) == 'a'\n    assert list(view) == ['a']\n    assert (next(it), next(it)) == ('b', 'c')\n    assert list(view) == ['b', 'c']\n    assert it[0] == 'b'\n    assert it[-1] == 'c'\n    it.seek(0)\n    assert list(it) == list('bcde')"
+        }
+      ],
+      "bucket": [
+        {
+          "promise": "Child iterators preserve source order when another bucket is drained between reads.",
+          "source": "def check(mi):\n    items = iter(['a1', 'b1', 'a2', 'c1', 'b2', 'a3'])\n    groups = mi.bucket(items, key=lambda item: item[0])\n    first = groups['a']\n    assert next(first) == 'a1'\n    assert list(groups['b']) == ['b1', 'b2']\n    assert list(first) == ['a2', 'a3']\n    assert list(groups['c']) == ['c1']"
+        },
+        {
+          "promise": "The validator rejects membership and selection without consuming the source.",
+          "source": "def check(mi):\n    source = iter([1, 3, 5])\n    groups = mi.bucket(source, key=lambda n: n % 4, validator=lambda k: k in {1, 3})\n    assert 2 not in groups\n    assert list(groups[2]) == []\n    assert next(source, None) == 1"
+        }
+      ],
+      "numeric_range": [
+        {
+          "promise": "Default arguments preserve the documented output type and exclude the stop.",
+          "source": "def check(mi):\n    from decimal import Decimal\n    floats = list(mi.numeric_range(2.5))\n    assert floats == [0.0, 1.0, 2.0]\n    assert all(type(item) is float for item in floats)\n    decimals = list(mi.numeric_range(Decimal('0.5'), Decimal('2.5')))\n    assert decimals == [Decimal('0.5'), Decimal('1.5')]\n    assert all(type(item) is Decimal for item in decimals)"
+        },
+        {
+          "promise": "An explicit negative step excludes the stop and yields values of the type of start plus step.",
+          "source": "def check(mi):\n    from fractions import Fraction\n    items = list(mi.numeric_range(2, 0, Fraction(-1, 2)))\n    assert items == [Fraction(2), Fraction(3, 2), Fraction(1), Fraction(1, 2)]\n    assert all(type(item) is Fraction for item in items)"
+        }
+      ],
+      "interleave_evenly": [
+        {
+          "promise": "Three inputs of unequal lengths are spread across the output in the documented order.",
+          "source": "def check(mi):\n    inputs = (['a1', 'a2', 'a3'], ['b1', 'b2'], ['c1', 'c2', 'c3'])\n    assert list(mi.interleave_evenly(inputs)) == [\n        'a1', 'c1', 'b1', 'a2', 'c2', 'a3', 'c3', 'b2'\n    ]"
+        },
+        {
+          "promise": "Explicit lengths allow iterators without len to be interleaved evenly.",
+          "source": "def check(mi):\n    inputs = (iter(range(6)), iter('abc'))\n    assert list(mi.interleave_evenly(inputs, lengths=[6, 3])) == [\n        0, 1, 'a', 2, 3, 'b', 4, 5, 'c'\n    ]"
+        }
+      ],
+      "all_unique": [
+        {
+          "promise": "Mixed hashable and unhashable items are accepted, and equal lists count as duplicates.",
+          "source": "def check(mi):\n    items = [1, [2], (3,), [4]]\n    assert mi.all_unique(items) is True\n    assert mi.all_unique(items + [[2]]) is False"
+        },
+        {
+          "promise": "A duplicate comparison key causes an immediate return, leaving later items unread.",
+          "source": "def check(mi):\n    items = iter(['A', 'b', 'a', 'tail'])\n    assert mi.all_unique(items, key=str.lower) is False\n    assert next(items, None) == 'tail'"
+        }
+      ]
+    },
+    "qh": {
+      "seekable": [
+        {
+          "promise": "A bounded cache exposes a live view, and seeking to zero replays the retained items before resuming the source.",
+          "source": "def check(mi):\n    it = mi.seekable(iter('abcde'), maxlen=2)\n    cached = it.elements()\n    assert [next(it) for _ in range(4)] == list('abcd')\n    assert list(cached) == ['c', 'd'], 'the cache retains the newest items'\n    it.seek(0)\n    assert it.peek() == 'c'\n    assert list(it) == ['c', 'd', 'e'], 'peek preserves the first retained item'\n    assert not it\n    assert list(cached) == ['d', 'e'], 'the existing view reflects eviction'\n"
+        },
+        {
+          "promise": "Relative seeks count from the next item to be returned, even after a peek.",
+          "source": "def check(mi):\n    relative = mi.seekable('abcde')\n    absolute = mi.seekable('abcde')\n    assert next(relative) == 'a'\n    assert relative.peek() == 'b'\n    relative.relative_seek(2)\n    absolute.seek(3)\n    assert next(relative) == next(absolute) == 'd', 'peek leaves the seek origin at b'\n    relative.relative_seek(-3)\n    absolute.seek(1)\n    assert list(relative) == list(absolute) == list('bcde'), 'backward seek counts from e'\n"
+        }
+      ],
+      "bucket": [
+        {
+          "promise": "A validator-rejected key reports absence and yields no items without advancing the source.",
+          "source": "def check(mi):\n    source = iter(['a1', 'b1', 'a2'])\n    buckets = mi.bucket(source, key=lambda item: item[0], validator=lambda key: key in {'a', 'b'})\n    assert 'z' not in buckets\n    assert list(buckets['z']) == []\n    assert next(source) == 'a1', 'checking and selecting a rejected key preserve the source position'\n    assert list(buckets['a']) == ['a2']\n"
+        },
+        {
+          "promise": "Looking up an absent key without a validator caches the source, preserving each bucket's order and duplicates.",
+          "source": "def check(mi):\n    items = ['b1', 'a2', 'b3', 'a1', 'b1']\n    key = lambda item: item[0]\n    scanned = mi.bucket(iter(items), key=key)\n    direct = mi.bucket(iter(items), key=key)\n    assert list(scanned['z']) == []\n    scanned_a, scanned_b = list(scanned['a']), list(scanned['b'])\n    direct_b, direct_a = list(direct['b']), list(direct['a'])\n    expected = (['a2', 'a1'], ['b1', 'b3', 'b1'])\n    assert (scanned_a, scanned_b) == (direct_a, direct_b) == expected, 'a full scan preserves bucket contents'\n"
+        }
+      ],
+      "numeric_range": [
+        {
+          "promise": "A descending datetime range includes its start and excludes its stop when one step lands exactly on it.",
+          "source": "def check(mi):\n    from datetime import datetime, timedelta\n    start = datetime(2025, 1, 2)\n    stop = datetime(2025, 1, 1)\n    items = iter(mi.numeric_range(start, stop, timedelta(days=-1)))\n    assert next(items) == start\n    assert next(items, None) is None, 'an exact descending stop is excluded'\n"
+        },
+        {
+          "promise": "The one-argument form uses the stop's type, and the explicit-step form uses the type of start plus step.",
+          "source": "def check(mi):\n    from decimal import Decimal\n    implicit = list(mi.numeric_range(Decimal('2.5')))\n    explicit = list(mi.numeric_range(0, Decimal('2.5'), Decimal('1')))\n    expected = [Decimal('0'), Decimal('1'), Decimal('2')]\n    assert implicit == explicit == expected\n    assert [type(item) for item in implicit] == [Decimal] * 3, 'the default start and step yield Decimals'\n    assert [type(item) for item in explicit] == [Decimal] * 3, 'the Decimal step determines the output type'\n"
+        }
+      ],
+      "interleave_evenly": [
+        {
+          "promise": "An empty input contributes no items and preserves the even spacing of the nonempty inputs.",
+          "source": "def check(mi):\n    items = iter(mi.interleave_evenly(([1, 2, 3, 4, 5], [], ['a', 'b'])))\n    assert [next(items), next(items), next(items)] == [1, 2, 'a'], 'the first short-input item keeps its position'\n    assert list(items) == [3, 4, 'b', 5], 'the empty input does not interrupt the remaining schedule'\n"
+        },
+        {
+          "promise": "Supplying accurate lengths for unsized inputs produces the same interleaving as automatic length detection.",
+          "source": "def check(mi):\n    groups = (('a1', 'a2', 'a3'), ('b1', 'b2'), ('c1', 'c2', 'c3'))\n    sized = list(mi.interleave_evenly(groups))\n    unsized = ((item for item in group) for group in groups)\n    explicit = list(mi.interleave_evenly(unsized, lengths=[3, 2, 3]))\n    expected = ['a1', 'c1', 'b1', 'a2', 'c2', 'a3', 'c3', 'b2']\n    assert explicit == sized == expected, 'explicit lengths preserve the three-input schedule'\n"
+        }
+      ],
+      "all_unique": [
+        {
+          "promise": "Equal items count as duplicates across hashability boundaries, and detection leaves the following item unread.",
+          "source": "def check(mi):\n    tail = object()\n    items = iter((frozenset({1}), 'distinct', {1}, tail))\n    assert mi.all_unique(items) is False, 'a set equals the earlier frozenset'\n    assert next(items) is tail, 'iteration stops at the first duplicate'\n"
+        },
+        {
+          "promise": "With a key function, uniqueness is determined by equality of the resulting keys, including unhashable keys.",
+          "source": "def check(mi):\n    items = ('Ab', 'aB', 'cd')\n    keyed = mi.all_unique(items, key=lambda item: list(item.lower()))\n    projected = mi.all_unique([['a', 'b'], ['a', 'b'], ['c', 'd']])\n    assert mi.all_unique(items) is True\n    assert keyed is projected is False, 'different original strings can have equal list keys'\n"
+        }
+      ]
+    }
+  }
+}

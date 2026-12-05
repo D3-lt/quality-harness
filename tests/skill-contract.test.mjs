@@ -30,6 +30,28 @@ const gates = readdirSync(bin).filter(name => !name.includes('.'))
 const skills = readdirSync(join(root, 'skills'))
 const env = { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH ?? ''}` }
 
+test('the observer probe records changed state and prioritizes unstable controls', () => {
+  const script = `
+import runpy, sys
+compare = runpy.run_path(sys.argv[1])["compare_observer"]
+fresh = lambda: [1, 2]
+assert compare(fresh, lambda x: x.pop(0), tuple) == ("changed", (1, 2), (2,), (1, 2))
+assert compare(fresh, lambda x: x[0], tuple) == ("preserved", (1, 2), (1, 2), (1, 2))
+subjects = iter(([1], [2], [3]))
+assert compare(lambda: next(subjects), tuple, tuple) == ("unstable", (1,), (2,), (3,))
+try:
+    compare(fresh, lambda x: x[3], tuple)
+except IndexError:
+    pass
+else:
+    raise AssertionError("an observer error must propagate")
+`
+  const run = spawnSync('python3', ['-IB', '-c', script, join(root, 'skills', 'mutation-audit', 'observer_check.py')], {
+    encoding: 'utf8', timeout: 30000,
+  })
+  assert.equal(run.status, 0, run.stderr || run.error?.message)
+})
+
 /**
  * Lines as a reader means them, not as the file wraps them.
  *

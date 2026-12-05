@@ -15,8 +15,8 @@
       "file": "scripts/inverse-hunks.mjs",
       "tests": ["tests/inverse-hunks.test.mjs"],
       "only": "^(?:an unrelated pass cannot turn a queue module load failure into a witnessed cancellation)$",
-      "from": "if (typeof run.witness !== 'string') return { verdict: 'inconclusive', detail: 'no failing test assertion was observed' }",
-      "to": "if (typeof run.witness !== 'string') return { verdict: 'noticed', detail: 'no failing test assertion was observed' }"
+      "from": "return { verdict: 'inconclusive', detail: 'no failing test assertion was observed' }",
+      "to": "return { verdict: 'noticed', detail: 'no failing test assertion was observed' }"
     },
     {
       "label": "inverse-hunks: hunks under tests/ are in no count",

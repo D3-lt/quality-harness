@@ -79,11 +79,11 @@ export function parseHunks(diff) {
 export function verdictOf({ baseline, run, files }) {
   if (baseline.state !== 'pass') return { verdict: 'inconclusive', detail: `baseline ${baseline.state}` }
   if (run.signal || run.status === null) return { verdict: 'inconclusive', detail: 'the run timed out' }
-  if (!leafTestsRun(run.stdout, files)) return { verdict: 'inconclusive', detail: 'the run had no leaf results' }
   const { verdict } = classify({ occurrences: 1, baseline, run })
+  if (verdict === 'RED' && typeof run.witness === 'string') return { verdict: 'noticed', detail: run.witness }
+  if (!leafTestsRun(run.stdout, files)) return { verdict: 'inconclusive', detail: 'the run had no leaf results' }
   if (verdict === 'GREEN') return { verdict: 'unnoticed' }
-  if (typeof run.witness !== 'string') return { verdict: 'inconclusive', detail: 'no failing test assertion was observed' }
-  return { verdict: 'noticed', detail: run.witness }
+  return { verdict: 'inconclusive', detail: 'no failing test assertion was observed' }
 }
 
 /** Does the file still parse? `ok: true` also for a kind of file there is no parser for here. */
@@ -266,6 +266,15 @@ export function renderTable(result, { contended = false, load = null } = {}) {
   out.push('cells are  n: noticed/unnoticed/inconclusive  (n = hunks the kind applied to)')
   out.push(line(['commit', 'hunks', ...KINDS, 'secs']))
   for (const r of rows) out.push(line([r.name, r.hunks, ...KINDS.map(k => cell(r.t[k])), r.secs]) + (r.note ? `  [${r.note}]` : ''))
+  for (const commit of result.commits) {
+    for (const hunk of commit.hunks) {
+      for (const [kind, observation] of Object.entries(hunk.kinds)) {
+        if (observation.verdict === 'noticed' && typeof observation.detail === 'string') {
+          out.push(`  ${commit.sha.slice(0, 8)} ${hunk.path}:${hunk.newStart} ${kind} failed ${JSON.stringify(observation.detail)}`)
+        }
+      }
+    }
+  }
   const hunks = result.commits.flatMap(c => c.hunks)
   const per = (runs, found) => (found === 0 ? '-' : (runs / found).toFixed(1))
   out.push('')

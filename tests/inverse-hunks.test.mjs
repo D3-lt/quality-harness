@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { measure, operatorsOn, parseHunks, renderTable, verdictOf, waitForLoad } from '../scripts/inverse-hunks.mjs'
+import { childEnv, testArgs } from '../scripts/mutate.mjs'
 import { remove } from './helpers/remove.mjs'
 
 // ADR-109 T1. The script reverts one landed hunk at a time against the tests of its commit. Every fixture here is a repository
@@ -222,15 +223,45 @@ import { Queue } from '../plugin/queue.mjs'
     if (label === 'sequence witness') {
       assert.equal(result.commits[0].hunks[0].kinds.inverse.detail, 'cancel before delivery suppresses only the cancelled job')
       // Replay the restored working source independently of the measurement's cached baseline.
-      const restored = spawnSync(process.execPath, ['--test', '--test-reporter=spec', 'tests/queue.test.mjs'], {
-        cwd: dir, env: { ...gitEnv, NODE_TEST_CONTEXT: undefined }, encoding: 'utf8', timeout: 60000,
+      const env = childEnv({ ...gitEnv, NODE_OPTIONS: '--test-reporter=dot' }, dir)
+      const restored = spawnSync(process.execPath, testArgs(dir, { tests: ['tests/queue.test.mjs'] }), {
+        cwd: dir, env, encoding: 'utf8', windowsHide: true, timeout: 60000,
       })
       assert.equal(restored.status, 0, restored.stderr)
       assert.match(restored.stdout, /cancel before delivery suppresses only the cancelled job/)
+      const cli = spawnSync(process.execPath, [path.join(import.meta.dirname, '../scripts/inverse-hunks.mjs'),
+        '--repo', dir, '--range', `${base}..${head}`, '--no-wait'], {
+        cwd: dir, env, encoding: 'utf8', windowsHide: true, timeout: 60000,
+      })
+      assert.equal(cli.status, 0, cli.stderr)
+      assert.match(cli.stdout, /plugin\/queue\.mjs:\d+ inverse.*cancel before delivery suppresses only the cancelled job/)
     }
     assert.equal(result.baselineRuns, 1, label)
     assert.equal(result.runs.inverse, 1, label)
     assert.equal(git(dir, 'status', '--porcelain'), '', label)
+  }
+})
+
+test('only an executed assertion can witness a failing process, even with empty test directives', t => {
+  const dir = mkdtempSync(path.join(realpathSync(tmpdir()), 'qh reporter '))
+  t.after(() => remove(dir))
+  const reporter = new URL('../scripts/inverse-assertion-reporter.mjs', import.meta.url)
+  for (const [label, body, expected] of [
+    ['empty TODO', "test('deferred', { todo: '' }, () => assert.fail())", null],
+    ['empty skip', "test('deferred', { skip: '' }, () => assert.fail())", null],
+    ['error with matching code', "test('offline', () => { throw Object.assign(new Error('offline'), { code: 'ERR_ASSERTION' }) })", null],
+    ['actual assertion named like a file', "test('readme.js', () => assert.fail())", 'readme.js'],
+  ]) {
+    put(dir, 'case.test.mjs', "import test from 'node:test'\nimport assert from 'node:assert/strict'\n" + body)
+    put(dir, 'offline.test.mjs', "throw new Error('module unavailable')")
+    const run = spawnSync(process.execPath, ['--test', `--test-reporter=${reporter.href}`, 'case.test.mjs', 'offline.test.mjs'], {
+      env: childEnv(gitEnv, dir), cwd: dir, encoding: 'utf8', windowsHide: true, timeout: 60000,
+    })
+    assert.equal(run.status, 1, label + ': ' + run.stderr)
+    const witness = JSON.parse(run.stdout)
+    assert.equal(witness, expected, label)
+    const result = verdictOf({ baseline: { state: 'pass' }, run: { ...run, stdout: '', witness }, files: [] })
+    assert.equal(result.verdict, expected ? 'noticed' : 'inconclusive', label)
   }
 })
 

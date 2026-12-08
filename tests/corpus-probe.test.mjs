@@ -272,8 +272,6 @@ test('every reader spawn in the probe report is timed', () => {
     assert.equal(git(repo, 'init', '-q').status, 0)
     const report = probe(repo)
     assert.ok(report.adrLint.length >= 1, 'the scratch corpus has a record, so adr-lint ran')
-    assert.ok(['per-record', 'batch'].includes(report.probe.adrLintSource?.mode), 'the report identifies how this probe ran adr-lint')
-    assert.equal(Object.hasOwn(report, 'adrLintSource'), false, 'batch timing belongs to the run metadata so it cannot change the comparison of reader results')
     const readers = new Set(report.timings.map(entry => entry.reader))
     for (const name of ['adr-lint', 'adr-next', 'work-next', 'adr-state', 'SessionStart', 'corpus-report']) {
       assert.ok(readers.has(name), `${name} is timed: ${JSON.stringify(report.timings)}`)

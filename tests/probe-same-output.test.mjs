@@ -30,6 +30,17 @@ function report(t) {
 }
 const copy = value => JSON.parse(JSON.stringify(value))
 
+test('linter run diagnostics preserve comparison with older probe reports', t => {
+  const current = report(t)
+  const previous = copy(current)
+  delete previous.probe.adrLintSource
+  delete previous.adrLintSource
+  assert.ok(['per-record', 'batch'].includes(current.probe.adrLintSource?.mode))
+  assert.equal(sameOutput(previous, current), true)
+  current.adrLint[0].reason = 'a different finding'
+  assert.equal(sameOutput(previous, current), false)
+})
+
 test('two reports are the same output only when every recorded field but the run fields is equal', t => {
   const before = report(t)
   // The run fields, named: what differs between two runs of one corpus (timings, load, slowest; measured 2026-11-03 on

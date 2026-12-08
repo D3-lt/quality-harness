@@ -538,6 +538,10 @@ export function probe(root, { sweep = false, timeoutMs = DEFAULT_TIMEOUT_MS, swe
       version: pluginVersion(), sha256: probeDigest(), readers: readersOfRun(readersAtStart, readerFingerprint(pluginRoot)),
       native: sessionStart?.exit === 0 ? nativeIdentityOfRun(nativeAtStart, nativeBinaryIdentity(nativeBinary))
         : { look: 'UNPROVEN', reason: 'native SessionStart did not produce a successful observation' },
+      // The linter strategy and its duration describe this run. Verdicts are compared separately in adrLint.
+      adrLintSource: batch.runs
+        ? { mode: 'batch', records: batch.runs.size, ms: batch.ms }
+        : { mode: 'per-record', ...(batch.ms > 0 ? { batchRefusedMs: batch.ms } : {}) },
       // What an attestation carries about the run (ADR-064 T3), recorded here so
       // `--attest` can be pure over the saved report.
       date: new Date().toISOString().slice(0, 10), platform: `${os.type()} ${os.release()}`, node: process.versions.node, python: pythonVersion(),
@@ -581,8 +585,6 @@ export function probe(root, { sweep = false, timeoutMs = DEFAULT_TIMEOUT_MS, swe
     },
     adrNext,
     adrLint,
-    // Where the adr-lint verdicts came from: one `--batch` process (`ms` its wall time) or, when it was refused or incomplete, one process per record. Readers may ignore it.
-    adrLintSource: batch.runs ? { mode: 'batch', records: batch.runs.size, ms: batch.ms } : { mode: 'per-record', ...(batch.ms > 0 ? { batchRefusedMs: batch.ms } : {}) },
     sessionStart,
     corpusReport,
     sweep: sweeps,

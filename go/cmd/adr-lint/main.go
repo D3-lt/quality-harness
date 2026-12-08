@@ -32,6 +32,15 @@ func main() {
 // split returns the record's stdout and stderr text. A single run keeps the two apart, as Python does.
 func split(cmd command) (string, string) { return cmd.Out, cmd.Err }
 
+func (sh *shared) updateSurvival(s *survive) (string, report.RecordSurvivalOut) {
+	note := report.SurvivalPath(report.SurvivalPathIn{Env: sh.env, Start: s.Start})
+	if !note.OK {
+		return "", report.RecordSurvivalOut{}
+	}
+	// Workers share immutable inputs. The ordered writer must see the note its previous record just wrote.
+	return note.Path, report.RecordSurvival(report.RecordSurvivalIn{Env: sh.env.Env, Path: note.Path, Key: s.Key, Messages: s.Advice})
+}
+
 // finish is the writer's tail for one record: the survival note, then the lines `--advice-survival` asks for.
 func finish(sh *shared, cmd *command, mu *sync.Mutex) int {
 	if cmd.Survive == nil {
@@ -42,12 +51,7 @@ func finish(sh *shared, cmd *command, mu *sync.Mutex) int {
 		mu.Lock()
 		defer mu.Unlock()
 	}
-	note := report.SurvivalPath(report.SurvivalPathIn{Env: sh.env, Start: s.Start})
-	path := ""
-	if note.OK {
-		path = note.Path
-	}
-	surv := report.RecordSurvival(report.RecordSurvivalIn{Env: sh.env, Path: path, Key: s.Key, Messages: s.Advice})
+	path, surv := sh.updateSurvival(s)
 	if s.Want {
 		name := ""
 		if path != "" {
@@ -133,12 +137,6 @@ func finishQuiet(sh *shared, cmd *command, _ *sync.Mutex) int {
 	if cmd.Survive == nil {
 		return cmd.Code
 	}
-	s := cmd.Survive
-	note := report.SurvivalPath(report.SurvivalPathIn{Env: sh.env, Start: s.Start})
-	path := ""
-	if note.OK {
-		path = note.Path
-	}
-	report.RecordSurvival(report.RecordSurvivalIn{Env: sh.env, Path: path, Key: s.Key, Messages: s.Advice})
+	sh.updateSurvival(cmd.Survive)
 	return cmd.Code
 }

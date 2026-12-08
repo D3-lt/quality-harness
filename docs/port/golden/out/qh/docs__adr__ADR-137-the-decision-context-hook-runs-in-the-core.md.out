@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-137-the-decision-context-hook-runs-in-the-core.md + docs/adr/ADR-137-the-decision-context-hook-runs-in-the-core/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-record-rules.md: T1, T4-platforms.md: T4: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

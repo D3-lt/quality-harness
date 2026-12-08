@@ -228,3 +228,9 @@ optional suffix, so a rollback leaves the corpus readable without touching a sin
 ## Follow-ups
 
 - [x] 2026-09-05: of 18 task files carrying `Rests-on:`, **18 declare exactly one mechanism and 0 declare more**. The pre-registered criterion has FIRED — by this record's own words the field is a formality generating noise and comes out. Not removed here: that is a decision for the record's owner and a retirement, not a tick. Named so it cannot be un-noticed.
+
+## Amendment (2026-12-08)
+
+What changed: `adr-lint` requires the `mutant killed` row before `done` only when the task's Affected Files hold at least one non-test path (`task_needs_mutant`); a task whose every path is a test path, or that changed only tests, is exempt, and a missing or unreadable table never exempts. A task headed `LANE: poc` or `LANE: hotfix` may not be done: one blocking error replaces its done/evidence checks.
+Why: a mutant proves a fence can fail by breaking a mechanism; a test-only task has none to break (our-rules.md sections 4 and 5; docs/port/proposal.md). Rules and invariants I1 to I7 are in docs/port/semantics.md.
+Carried by: `plugin/bin/adr-lint` (`task_needs_mutant`, `task_lane`, `check_mutation_evidence`, `check_verification`), `tests/mutations/plugin/bin/adr-lint.json`. The frozen text above is history and is not rewritten.

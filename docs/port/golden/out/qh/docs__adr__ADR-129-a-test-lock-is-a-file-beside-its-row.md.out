@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-129-a-test-lock-is-a-file-beside-its-row.md + docs/adr/ADR-129-a-test-lock-is-a-file-beside-its-row/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-readers-take-a-sidecar.md: T1: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-105-a-fast-committed-commit-is-checked-at-turn-end.md + docs/adr/ADR-105-a-fast-committed-commit-is-checked-at-turn-end/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-r2-reads-the-fast-pass.md: T1: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

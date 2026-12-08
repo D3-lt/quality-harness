@@ -1,0 +1,74 @@
+{
+  "mutations": [
+    {
+      "label": "pre-merge-gate: a red full check does not turn the verdict RED",
+      "file": "plugin/scripts/pre-merge-gate.sh",
+      "tests": [
+        "tests/pre-merge-gate.test.mjs"
+      ],
+      "from": "if [ \"$artifact\" = ok ] && case $check in ok|'ok(reused)') true ;; *) false ;; esac; then",
+      "to": "if [ \"$artifact\" = ok ]; then",
+      "only": "^a red full check at the tip is a RED verdict and exit 1$"
+    },
+    {
+      "label": "pre-merge-gate: the checkout that is the tip takes a second full run instead of reusing its recorded pass",
+      "file": "plugin/scripts/pre-merge-gate.sh",
+      "tests": [
+        "tests/pre-merge-gate.test.mjs"
+      ],
+      "from": "node \"$here/qh-check.mjs\"; echo",
+      "to": "node \"$here/qh-check.mjs\" --again; echo",
+      "only": "^a release then its landing: the gate reuses the pass the release recorded for the tip, so the full check runs once$"
+    },
+    {
+      "label": "pre-merge-gate: a reused pass is shown as a fresh run in the verdict",
+      "file": "plugin/scripts/pre-merge-gate.sh",
+      "tests": [
+        "tests/pre-merge-gate.test.mjs"
+      ],
+      "from": "&& check='ok(reused)'",
+      "to": "&& check=ok",
+      "only": "^a release then its landing: the gate reuses the pass the release recorded for the tip, so the full check runs once$"
+    },
+    {
+      "label": "pre-merge-gate: a phrase the check itself prints is read as qh-check's reuse line",
+      "file": "plugin/scripts/pre-merge-gate.sh",
+      "tests": [
+        "tests/pre-merge-gate.test.mjs"
+      ],
+      "from": "grep -Eq '^qh-check: (already passed",
+      "to": "grep -Eq '(already passed",
+      "only": "^a fresh run whose check prints \"already passed on this tree\" is check=ok, not ok\\(reused\\)$"
+    },
+    {
+      "label": "pre-merge-gate: a prose-only reuse is shown as a fresh run in the verdict",
+      "file": "plugin/scripts/pre-merge-gate.sh",
+      "tests": [
+        "tests/pre-merge-gate.test.mjs"
+      ],
+      "from": "|only prose changed )'",
+      "to": ")'",
+      "only": "^a tip that only changes prose in a released tree reuses that pass: check=ok\\(reused\\), one full run$"
+    },
+    {
+      "label": "pre-merge-gate: a path the stack deleted is left out of the artifact pass",
+      "file": "plugin/scripts/pre-merge-gate.sh",
+      "tests": [
+        "tests/land-gate.test.mjs"
+      ],
+      "from": "diff --name-only -z --no-renames ",
+      "to": "diff --name-only -z --no-renames --diff-filter=d ",
+      "only": "^a deletion-only landing of a catalogued ADR stops at the pre-merge gate, which names the file, and nothing is pushed$"
+    },
+    {
+      "label": "pre-merge-gate: the history lookups never read the base, so a deleted catalog is not found",
+      "file": "plugin/scripts/pre-merge-gate.sh",
+      "tests": [
+        "tests/pre-merge-gate.test.mjs"
+      ],
+      "from": "QUALITY_HARNESS_HISTORY_BASES=\"$tipsha $basesha\"",
+      "to": "QUALITY_HARNESS_HISTORY_BASES=\"$tipsha\"",
+      "only": "^a stack that deletes an archive and its catalog is judged against the base catalog: RED, both paths named$"
+    }
+  ]
+}

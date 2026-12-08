@@ -1,0 +1,3 @@
+[PASS] docs/adr/ADR-125-a-blocking-review-covers-nothing.md + docs/adr/ADR-125-a-blocking-review-covers-nothing/tasks · adr-lint 3.8.85 (<root>)
+  advice: README.md: row `| [T1](T1-the-newest-review-decides.md) | The newest covering review decides, and a blocking one covers nothing | done | none — no spec | `node --test tests/review-blocking.test.mjs tests/review-ledger.test.mjs`, named tests |` has 5 cell(s) under the 6-column header `| ID | Title | Status | Depends-on | Covers | Acceptance |`, so a cell is missing. This index is derived: regenerate the row from the task files
+  advice: T1-the-newest-review-decides.md: T1: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

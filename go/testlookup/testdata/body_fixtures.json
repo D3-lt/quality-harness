@@ -1,0 +1,6197 @@
+{
+"S.swift": {
+"digests": {
+"1": [
+[
+"testOne",
+"d056c61c1a08d2df32820f5fbc4bb74f3b82e3e40f3c43950de8b3e714cf2005"
+],
+[
+"swiftTesting",
+"9a3a5c9ac59f501a02ea61f79c919ccfa98bdf9cbdfde432a6df01430b236ee7"
+],
+[
+"second",
+"945c1c25aeeb1eb912ef84912338e9b08b8c89220414b0a6d8ee9682a9dd2a0f"
+]
+]
+},
+"names": [
+"testOne",
+"swiftTesting",
+"second"
+],
+"rows": [
+{
+"body": "fe560a009a2022831e46051bbdbb12e7fc188a36369b9d9c48db43b145fa44ad",
+"code_sha": "86771b744516b46e8ac953915eda1a7f185a6f6eeca0902301c4e7bc3eaf6e2e",
+"name": "testOne"
+},
+{
+"body": "6f05683a5efe231f743197801797beabd6ea67fde5896c89b6531f7e4dbf915d",
+"code_sha": "86771b744516b46e8ac953915eda1a7f185a6f6eeca0902301c4e7bc3eaf6e2e",
+"name": "swiftTesting"
+},
+{
+"body": "95e07486a64b0dfa8fefc429bba68d632657acfdb0d5a69c9c548c79d607b54f",
+"code_sha": "86771b744516b46e8ac953915eda1a7f185a6f6eeca0902301c4e7bc3eaf6e2e",
+"name": "second"
+}
+]
+},
+"T.php": {
+"digests": {
+"1": [
+[
+"testOne",
+"150b2429cb853db2f9c5214f6ef26babc59ee0d817bbf9e6da8253471f863e52"
+],
+[
+"other",
+"ed742e8720a7fcdba51d59598f19e9f23ca5c2881629c112e02c56fc82e35e2c"
+],
+[
+"docblock",
+"a79becadd30c46536509cd6f0d5027104833c7b42dec93e1a972c31a182d6f00"
+],
+[
+"pest name",
+"a6148f3116f021d41f91ea5e772dab55baf2693c8e0e9d57b9d175b6a43f8653"
+],
+[
+"pest fn",
+"a6c122c370df925a872a2313abc722d155913059978eed34e90fa7bf93a7925c"
+]
+]
+},
+"names": [
+"testOne",
+"other",
+"docblock",
+"pest name",
+"pest fn"
+],
+"rows": [
+{
+"body": "3e35f333734ffb0c0c4551a10f513a6e8393a7bf7e1c667f2a966b49eb7c5474",
+"code_sha": "97aee7b22bfe4de0b7fb86f0bb504ee7d4d9fa79fa3245062eb8fcbd742674ff",
+"name": "testOne"
+},
+{
+"body": "4d4eb184a526c6caca66c88cde98dc9709b79f6f5a494d63993f5e6819f1b50d",
+"code_sha": "97aee7b22bfe4de0b7fb86f0bb504ee7d4d9fa79fa3245062eb8fcbd742674ff",
+"name": "other"
+},
+{
+"body": "a1e7e627b443a0f41be488b67bae58e4752f092ce3cc9e6ef3803a027d87d51e",
+"code_sha": "97aee7b22bfe4de0b7fb86f0bb504ee7d4d9fa79fa3245062eb8fcbd742674ff",
+"name": "docblock"
+},
+{
+"body": "a6148f3116f021d41f91ea5e772dab55baf2693c8e0e9d57b9d175b6a43f8653",
+"code_sha": "97aee7b22bfe4de0b7fb86f0bb504ee7d4d9fa79fa3245062eb8fcbd742674ff",
+"name": "pest name"
+},
+{
+"body": "a6c122c370df925a872a2313abc722d155913059978eed34e90fa7bf93a7925c",
+"code_sha": "97aee7b22bfe4de0b7fb86f0bb504ee7d4d9fa79fa3245062eb8fcbd742674ff",
+"name": "pest fn"
+}
+]
+},
+"a.mjs": {
+"digests": {
+"1": [
+[
+"plain",
+"eab9a05fefe7dc34bed12f2da97effdd62c82494520d544422a321736a438a9d"
+],
+[
+"regex quote",
+"e2fb9688bedfd616499171d92a679b5adaa2be1395774f2b54ede9de07c3a2d7"
+],
+[
+"template ${x}",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"tpl",
+null
+],
+[
+"arrow expr",
+"c620980077ce6ca5b7bd8192d3248df3dce4e859d532d069610c05b8a83de4df"
+],
+[
+"options",
+"4137891731373ef38b8ac67a837f37c8e3d84d51b11a4abb5090b1b3fe9d5f6b"
+],
+[
+"inner",
+"f7f8a756023237bbeaf8360a89a836a48f3aa208c349612f7d7e137e6fc1a0e9"
+],
+[
+"calls only",
+"6e481e6220ea99f5c76143a41e477fcb728ba5685c44d2bb7d6a46a8fe1b7659"
+],
+[
+"division",
+"b06875802ec1bce6b33dcffb7f2c2a1f0225a46efeca15c2ea599f69e69d4407"
+],
+[
+"string with // slashes",
+"9488647cd706137f6ea7ae46e628015446e0f7013459f1aa68f34ef2d9099f57"
+],
+[
+"unicode \u00e9",
+"236ae289730abd87358b0051a9934ecf2b7853abbb191981b059d803da3322b1"
+],
+[
+"later",
+"9f7964cfd441128d7ae0ec7cccb60064d4540f7b903bdad8e76a88bd49fa99f7"
+]
+],
+"2": [
+[
+"plain",
+"eab9a05fefe7dc34bed12f2da97effdd62c82494520d544422a321736a438a9d"
+],
+[
+"regex quote",
+"e2fb9688bedfd616499171d92a679b5adaa2be1395774f2b54ede9de07c3a2d7"
+],
+[
+"template ${x}",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"tpl",
+"edc133146d7fb8cf77cd2f5b38ab4350a139c1cf0a83d621df248463e6a64afc"
+],
+[
+"arrow expr",
+"c620980077ce6ca5b7bd8192d3248df3dce4e859d532d069610c05b8a83de4df"
+],
+[
+"options",
+"4137891731373ef38b8ac67a837f37c8e3d84d51b11a4abb5090b1b3fe9d5f6b"
+],
+[
+"inner",
+"f7f8a756023237bbeaf8360a89a836a48f3aa208c349612f7d7e137e6fc1a0e9"
+],
+[
+"calls only",
+"6e481e6220ea99f5c76143a41e477fcb728ba5685c44d2bb7d6a46a8fe1b7659"
+],
+[
+"division",
+"b06875802ec1bce6b33dcffb7f2c2a1f0225a46efeca15c2ea599f69e69d4407"
+],
+[
+"string with // slashes",
+"9488647cd706137f6ea7ae46e628015446e0f7013459f1aa68f34ef2d9099f57"
+],
+[
+"unicode \u00e9",
+"236ae289730abd87358b0051a9934ecf2b7853abbb191981b059d803da3322b1"
+],
+[
+"later",
+"9f7964cfd441128d7ae0ec7cccb60064d4540f7b903bdad8e76a88bd49fa99f7"
+]
+],
+"3": [
+[
+"plain",
+"eab9a05fefe7dc34bed12f2da97effdd62c82494520d544422a321736a438a9d"
+],
+[
+"regex quote",
+"e2fb9688bedfd616499171d92a679b5adaa2be1395774f2b54ede9de07c3a2d7"
+],
+[
+"template ${x}",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"tpl",
+"edc133146d7fb8cf77cd2f5b38ab4350a139c1cf0a83d621df248463e6a64afc"
+],
+[
+"arrow expr",
+"c620980077ce6ca5b7bd8192d3248df3dce4e859d532d069610c05b8a83de4df"
+],
+[
+"options",
+"4137891731373ef38b8ac67a837f37c8e3d84d51b11a4abb5090b1b3fe9d5f6b"
+],
+[
+"inner",
+"f7f8a756023237bbeaf8360a89a836a48f3aa208c349612f7d7e137e6fc1a0e9"
+],
+[
+"calls only",
+"6e481e6220ea99f5c76143a41e477fcb728ba5685c44d2bb7d6a46a8fe1b7659"
+],
+[
+"division",
+"b06875802ec1bce6b33dcffb7f2c2a1f0225a46efeca15c2ea599f69e69d4407"
+],
+[
+"string with // slashes",
+"9488647cd706137f6ea7ae46e628015446e0f7013459f1aa68f34ef2d9099f57"
+],
+[
+"unicode \u00e9",
+"236ae289730abd87358b0051a9934ecf2b7853abbb191981b059d803da3322b1"
+],
+[
+"later",
+"9f7964cfd441128d7ae0ec7cccb60064d4540f7b903bdad8e76a88bd49fa99f7"
+]
+]
+},
+"names": [],
+"reading": [
+"d7ceee81bda65528e40bcbfb13036fc46daaa710dba72068466f2588a14a49c4",
+true
+],
+"rows": [
+{
+"body": [
+"found",
+"eab9a05fefe7dc34bed12f2da97effdd62c82494520d544422a321736a438a9d"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "plain",
+"title": "found"
+},
+{
+"body": [
+"found",
+"e2fb9688bedfd616499171d92a679b5adaa2be1395774f2b54ede9de07c3a2d7"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "regex quote",
+"title": "found"
+},
+{
+"body": [
+"found",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+"can_fail": [
+"found",
+false
+],
+"name": "template ${x}",
+"title": "found"
+},
+{
+"body": [
+"found",
+"edc133146d7fb8cf77cd2f5b38ab4350a139c1cf0a83d621df248463e6a64afc"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "tpl",
+"title": "found"
+},
+{
+"body": [
+"found",
+"c620980077ce6ca5b7bd8192d3248df3dce4e859d532d069610c05b8a83de4df"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "arrow expr",
+"title": "found"
+},
+{
+"body": [
+"found",
+"4137891731373ef38b8ac67a837f37c8e3d84d51b11a4abb5090b1b3fe9d5f6b"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "options",
+"title": "found"
+},
+{
+"body": [
+"found",
+"f7f8a756023237bbeaf8360a89a836a48f3aa208c349612f7d7e137e6fc1a0e9"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "inner",
+"title": "found"
+},
+{
+"body": [
+"found",
+"6e481e6220ea99f5c76143a41e477fcb728ba5685c44d2bb7d6a46a8fe1b7659"
+],
+"can_fail": [
+"found",
+false
+],
+"name": "calls only",
+"title": "found"
+},
+{
+"body": [
+"found",
+"b06875802ec1bce6b33dcffb7f2c2a1f0225a46efeca15c2ea599f69e69d4407"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "division",
+"title": "found"
+},
+{
+"body": [
+"found",
+"9488647cd706137f6ea7ae46e628015446e0f7013459f1aa68f34ef2d9099f57"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "string with // slashes",
+"title": "found"
+},
+{
+"body": [
+"found",
+"236ae289730abd87358b0051a9934ecf2b7853abbb191981b059d803da3322b1"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "unicode \u00e9",
+"title": "found"
+},
+{
+"body": [
+"found",
+"d5c35d7f8e5c5ce0e227cfbcffdaf84a27f3d269282e9d262faee44c3e5b4107"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "later",
+"title": "found"
+}
+]
+},
+"adopt-wording.test.mjs": {
+"digests": {
+"1": [
+[
+"adopt prints no absolute path",
+"21e4cc74bf64ca5a190bb2e09275d7edc610aec04e8597ced83f7cd9c2415714"
+],
+[
+"the adopt remedy says it reports and changes nothing",
+"5e693d85fb45f7b6220ed084d05259a4ce18e9f04949ef4be585933658588b9d"
+]
+],
+"2": [
+[
+"adopt prints no absolute path",
+"21e4cc74bf64ca5a190bb2e09275d7edc610aec04e8597ced83f7cd9c2415714"
+],
+[
+"the adopt remedy says it reports and changes nothing",
+"5e693d85fb45f7b6220ed084d05259a4ce18e9f04949ef4be585933658588b9d"
+]
+],
+"3": [
+[
+"adopt prints no absolute path",
+"21e4cc74bf64ca5a190bb2e09275d7edc610aec04e8597ced83f7cd9c2415714"
+],
+[
+"the adopt remedy says it reports and changes nothing",
+"5e693d85fb45f7b6220ed084d05259a4ce18e9f04949ef4be585933658588b9d"
+]
+]
+},
+"names": [],
+"reading": [
+"efa7ae92933b0575be247a56a594ec63db80726e6a94c96372048e5f94aa40a3",
+true
+],
+"rows": [
+{
+"body": [
+"found",
+"5258623bf860ee16e3824ca8c30bcbdd2234a9ce6b216effb2deab6b78cdc75d"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "adopt prints no absolute path",
+"title": "found"
+},
+{
+"body": [
+"found",
+"96559b2abc420d4f3140fe69a090bf3d97edfa555f26307dff81911b7ec307ec"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "the adopt remedy says it reports and changes nothing",
+"title": "found"
+}
+]
+},
+"adr-108.test.mjs": {
+"digests": {
+"1": [
+[
+"a check that could not start is reported once as evidence-limited, not run again",
+"7e68081db4123e73b6f7a3a85b3bd3b5e248c53d1127754940f706debf7b8977"
+],
+[
+"a spawned implementer is told to read every site, edit in one batch, and check each edit landed",
+"a3a7f0adb9b25f88c5d7a3535afc1e0119d67aaed74686f973b601daf4853dd4"
+],
+[
+"a turn whose writes left the tree unchanged is told so once, and a turn whose writes changed it is not",
+"e418ebf0b6b8dd7a23b295e638b4adc5f463544e3e8770d35638b08d41522912"
+],
+[
+"a write the observed tree cannot contain is never named unchanged, and a no-op inside it still is",
+"ddb1071d099fcd6e88c10c4c26d4fe393c97397ff5b60d62d62ee13eae7a3462"
+],
+[
+"a check the tree moved under is to be run again, not reported as could-not-start",
+"f625fabf31878ea15a2dfbeadd217e0fc6aa37874b04e799b7ca190c81d9d59a"
+]
+],
+"2": [
+[
+"a check that could not start is reported once as evidence-limited, not run again",
+"7e68081db4123e73b6f7a3a85b3bd3b5e248c53d1127754940f706debf7b8977"
+],
+[
+"a spawned implementer is told to read every site, edit in one batch, and check each edit landed",
+"a3a7f0adb9b25f88c5d7a3535afc1e0119d67aaed74686f973b601daf4853dd4"
+],
+[
+"a turn whose writes left the tree unchanged is told so once, and a turn whose writes changed it is not",
+"e418ebf0b6b8dd7a23b295e638b4adc5f463544e3e8770d35638b08d41522912"
+],
+[
+"a write the observed tree cannot contain is never named unchanged, and a no-op inside it still is",
+"ddb1071d099fcd6e88c10c4c26d4fe393c97397ff5b60d62d62ee13eae7a3462"
+],
+[
+"a check the tree moved under is to be run again, not reported as could-not-start",
+"f625fabf31878ea15a2dfbeadd217e0fc6aa37874b04e799b7ca190c81d9d59a"
+]
+],
+"3": [
+[
+"a check that could not start is reported once as evidence-limited, not run again",
+"7e68081db4123e73b6f7a3a85b3bd3b5e248c53d1127754940f706debf7b8977"
+],
+[
+"a spawned implementer is told to read every site, edit in one batch, and check each edit landed",
+"a3a7f0adb9b25f88c5d7a3535afc1e0119d67aaed74686f973b601daf4853dd4"
+],
+[
+"a turn whose writes left the tree unchanged is told so once, and a turn whose writes changed it is not",
+"e418ebf0b6b8dd7a23b295e638b4adc5f463544e3e8770d35638b08d41522912"
+],
+[
+"a write the observed tree cannot contain is never named unchanged, and a no-op inside it still is",
+"ddb1071d099fcd6e88c10c4c26d4fe393c97397ff5b60d62d62ee13eae7a3462"
+],
+[
+"a check the tree moved under is to be run again, not reported as could-not-start",
+"f625fabf31878ea15a2dfbeadd217e0fc6aa37874b04e799b7ca190c81d9d59a"
+]
+]
+},
+"names": [],
+"reading": [
+"8fe18dfd13f04e8ba3d224df317cebb928495eda3c267558e512d0f1e32c45c7",
+true
+],
+"rows": [
+{
+"body": [
+"found",
+"dd2fd0bef43a1625087585ebc7b68f75f0336c0c633b2d0f9badc2e3ccc250b3"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a check that could not start is reported once as evidence-limited, not run again",
+"title": "found"
+},
+{
+"body": [
+"found",
+"73f84936b4d3b07513b5c9e05761545ebbbcfa267be47d18a2a4fb9ebcdd1a2e"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a spawned implementer is told to read every site, edit in one batch, and check each edit landed",
+"title": "found"
+},
+{
+"body": [
+"found",
+"b00fdc7a351286431b210b032a06edc517d2a38a9c2a1644df07afa0012501dc"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a turn whose writes left the tree unchanged is told so once, and a turn whose writes changed it is not",
+"title": "found"
+},
+{
+"body": [
+"found",
+"f348c7b85c506d4d8f2552760752c5472bc817ec32ce93d33eba73ef91bb3437"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a write the observed tree cannot contain is never named unchanged, and a no-op inside it still is",
+"title": "found"
+},
+{
+"body": [
+"found",
+"af243dc799b85736e96db06253ddf74405903b94505605065ada2b1592817613"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a check the tree moved under is to be run again, not reported as could-not-start",
+"title": "found"
+}
+]
+},
+"adr-debt-archive.test.mjs": {
+"digests": {
+"1": [
+[
+"a deferral to a record retired into the archive is unswept, and one to no record is still unresolved",
+"1fe98333e2c29eec148a964cf5dc608f1a29abf82877b7e17b8023529ac986cd"
+],
+[
+"a receipt the backlog index moved to its archive still counts, and one the archive never names does not",
+"bbe02ae16e0a134275f2d672872b2327cbf4b313e6a66d17f8dedabe00eca9e7"
+]
+],
+"2": [
+[
+"a deferral to a record retired into the archive is unswept, and one to no record is still unresolved",
+"f3c36ebc54fb8f66eaf96340f6f534766d7469bc05d056308d0fb429665a0afd"
+],
+[
+"a receipt the backlog index moved to its archive still counts, and one the archive never names does not",
+"bbe02ae16e0a134275f2d672872b2327cbf4b313e6a66d17f8dedabe00eca9e7"
+]
+],
+"3": [
+[
+"a deferral to a record retired into the archive is unswept, and one to no record is still unresolved",
+"f3c36ebc54fb8f66eaf96340f6f534766d7469bc05d056308d0fb429665a0afd"
+],
+[
+"a receipt the backlog index moved to its archive still counts, and one the archive never names does not",
+"bbe02ae16e0a134275f2d672872b2327cbf4b313e6a66d17f8dedabe00eca9e7"
+]
+]
+},
+"names": [],
+"reading": [
+"7fb1af01d29903f7387f7f8f464e22f70247bd6ad30c9f0897c54945c84da299",
+true
+],
+"rows": [
+{
+"body": [
+"found",
+"2ff5d850342c7c852f40caec168e5ad88bace4b7c568b137a3aa23d7421e813e"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a deferral to a record retired into the archive is unswept, and one to no record is still unresolved",
+"title": "found"
+},
+{
+"body": [
+"found",
+"39e89c891e91f3d41fd7750f2ea97019ad2bac2d9cfbad1e5a44ce06b92b32a2"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a receipt the backlog index moved to its archive still counts, and one the archive never names does not",
+"title": "found"
+}
+]
+},
+"adr-lint-caches.test.mjs": {
+"digests": {
+"1": [
+[
+"code_only gives the same text for the same arguments, and scans it once",
+"3005ca0f6db2b3472294e19b8c131a2bdbbd9fc468f047e87dd6e6bd0ec3c8db"
+],
+[
+"Python lock readers share one parse per source and preserve the first body of duplicate names",
+"5f7a407e42d648bed56e14751aa4d7e10c1e1450e8c5e22f277c27422bc8869a"
+],
+[
+"section readers share a document scan and callers keep their own editable lines",
+"85c449c536cd930d18bba233a53d143bb3c0e9d567f57bfd15aca6df95bc2ab3"
+]
+],
+"2": [
+[
+"code_only gives the same text for the same arguments, and scans it once",
+"3005ca0f6db2b3472294e19b8c131a2bdbbd9fc468f047e87dd6e6bd0ec3c8db"
+],
+[
+"Python lock readers share one parse per source and preserve the first body of duplicate names",
+"5f7a407e42d648bed56e14751aa4d7e10c1e1450e8c5e22f277c27422bc8869a"
+],
+[
+"section readers share a document scan and callers keep their own editable lines",
+"85c449c536cd930d18bba233a53d143bb3c0e9d567f57bfd15aca6df95bc2ab3"
+]
+],
+"3": [
+[
+"code_only gives the same text for the same arguments, and scans it once",
+"3005ca0f6db2b3472294e19b8c131a2bdbbd9fc468f047e87dd6e6bd0ec3c8db"
+],
+[
+"Python lock readers share one parse per source and preserve the first body of duplicate names",
+"5f7a407e42d648bed56e14751aa4d7e10c1e1450e8c5e22f277c27422bc8869a"
+],
+[
+"section readers share a document scan and callers keep their own editable lines",
+"85c449c536cd930d18bba233a53d143bb3c0e9d567f57bfd15aca6df95bc2ab3"
+]
+]
+},
+"names": [],
+"reading": [
+"fd7b78de946a263cf7bc59e07d3e44ac81dfc05be4cdf9d66df9c336fc2b2aa0",
+true
+],
+"rows": [
+{
+"body": [
+"found",
+"58d943115dc5aed37076fc51716d526cdc4e79ac24b35b2748fcf45405b15398"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "code_only gives the same text for the same arguments, and scans it once",
+"title": "found"
+},
+{
+"body": [
+"found",
+"4d931c3626caf5ca7a965a298aeab21eab4a2d42501966f5743853b4e4e431e1"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "Python lock readers share one parse per source and preserve the first body of duplicate names",
+"title": "found"
+},
+{
+"body": [
+"found",
+"a1897aa2785d5e3b204a0f13a04185048c64323d04babe1d772c2079bee299a9"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "section readers share a document scan and callers keep their own editable lines",
+"title": "found"
+}
+]
+},
+"adr-lint-mutant-lane.test.mjs": {
+"digests": {
+"1": [
+[
+"a done task that changed only test files is not asked for a mutant",
+"8069cb835b143ee7dac50b7968d0cea9f743fbc636a91dbdc7a7d547e9a6010e"
+],
+[
+"a done task that changed a non-test file is still asked for a mutant",
+"73d1a51749561f513f9e71cbf470287a3f71fc2fec418d486fbd9dada1626540"
+],
+[
+"one non-test row among test rows still requires the mutant",
+"b29b1cc3c803a7c26b57c5f6204f1e71200d79c3c4ac768634fff3748947bc84"
+],
+[
+"a LANE: poc task marked done is refused, and not checked for the done evidence",
+"ca67291361d786d2f48c6ee945dcbf39147619223d7ca89dbcfa75e38edfc6b7"
+],
+[
+"a LANE: hotfix task marked done is refused",
+"406dcd13df87d8fa4bdc342ee2339aa45a42f3aa42e39d9a611270567d9316d5"
+],
+[
+"a LANE: poc task that is not done raises none of these",
+"01467d4857d2a3f442ee913c762355f1b25735c1840909246ce3650f6cac8f00"
+],
+[
+"LANE: only counts on the first line",
+"22f0eb445dc71ea1f05ba6abbecac5387e8c6d066355fdc97ef26b516ffba23b"
+]
+],
+"2": [
+[
+"a done task that changed only test files is not asked for a mutant",
+"8069cb835b143ee7dac50b7968d0cea9f743fbc636a91dbdc7a7d547e9a6010e"
+],
+[
+"a done task that changed a non-test file is still asked for a mutant",
+"73d1a51749561f513f9e71cbf470287a3f71fc2fec418d486fbd9dada1626540"
+],
+[
+"one non-test row among test rows still requires the mutant",
+"b29b1cc3c803a7c26b57c5f6204f1e71200d79c3c4ac768634fff3748947bc84"
+],
+[
+"a LANE: poc task marked done is refused, and not checked for the done evidence",
+"ca67291361d786d2f48c6ee945dcbf39147619223d7ca89dbcfa75e38edfc6b7"
+],
+[
+"a LANE: hotfix task marked done is refused",
+"406dcd13df87d8fa4bdc342ee2339aa45a42f3aa42e39d9a611270567d9316d5"
+],
+[
+"a LANE: poc task that is not done raises none of these",
+"01467d4857d2a3f442ee913c762355f1b25735c1840909246ce3650f6cac8f00"
+],
+[
+"LANE: only counts on the first line",
+"22f0eb445dc71ea1f05ba6abbecac5387e8c6d066355fdc97ef26b516ffba23b"
+]
+],
+"3": [
+[
+"a done task that changed only test files is not asked for a mutant",
+"8069cb835b143ee7dac50b7968d0cea9f743fbc636a91dbdc7a7d547e9a6010e"
+],
+[
+"a done task that changed a non-test file is still asked for a mutant",
+"73d1a51749561f513f9e71cbf470287a3f71fc2fec418d486fbd9dada1626540"
+],
+[
+"one non-test row among test rows still requires the mutant",
+"b29b1cc3c803a7c26b57c5f6204f1e71200d79c3c4ac768634fff3748947bc84"
+],
+[
+"a LANE: poc task marked done is refused, and not checked for the done evidence",
+"ca67291361d786d2f48c6ee945dcbf39147619223d7ca89dbcfa75e38edfc6b7"
+],
+[
+"a LANE: hotfix task marked done is refused",
+"406dcd13df87d8fa4bdc342ee2339aa45a42f3aa42e39d9a611270567d9316d5"
+],
+[
+"a LANE: poc task that is not done raises none of these",
+"01467d4857d2a3f442ee913c762355f1b25735c1840909246ce3650f6cac8f00"
+],
+[
+"LANE: only counts on the first line",
+"22f0eb445dc71ea1f05ba6abbecac5387e8c6d066355fdc97ef26b516ffba23b"
+]
+]
+},
+"names": [],
+"reading": [
+"4831cf9f7480727e93f2079caf551cb6d3f969746110814726ab3dab5a48271d",
+true
+],
+"rows": [
+{
+"body": [
+"found",
+"89a33769157ac097acfd367f3259d97c2de93de5ac4df9adf4d5fb2f435899be"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a done task that changed only test files is not asked for a mutant",
+"title": "found"
+},
+{
+"body": [
+"found",
+"9b4f79f3685238da09e70a9b880b322735e39dcfe443ee785fe180803e7f065b"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a done task that changed a non-test file is still asked for a mutant",
+"title": "found"
+},
+{
+"body": [
+"found",
+"5ac3216507b1685a3dc3ba116f7cd55a8cd03adf89cbf6190ed7ef899d37d1ea"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "one non-test row among test rows still requires the mutant",
+"title": "found"
+},
+{
+"body": [
+"found",
+"7df027da6d01618f438214bb60b6d718ed015a430b5a31a51952532c4913108e"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a LANE: poc task marked done is refused, and not checked for the done evidence",
+"title": "found"
+},
+{
+"body": [
+"found",
+"53cc6d15496f27653a1e6895c6a4787d6cd2904b64a86ce2b7e867d4e49707f7"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a LANE: hotfix task marked done is refused",
+"title": "found"
+},
+{
+"body": [
+"found",
+"b4245388ad5524d95233ba37df4f1fc6818cdcd88cfee5739086130debe68bb9"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a LANE: poc task that is not done raises none of these",
+"title": "found"
+},
+{
+"body": [
+"found",
+"826d915addf3fe27737eb76798ed7c48af0bf107d70f6559572845a85133d0b6"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "LANE: only counts on the first line",
+"title": "found"
+}
+]
+},
+"adr-next-duplicates.test.mjs": {
+"digests": {
+"1": [
+[
+"an id two task files declare names both files, and is unreadable only when one could not be read",
+"71e2d4a2e13a7d511f2002c953d8ba027eb5ae84f2c8a7ad441ecdc8c7c84ad8"
+]
+],
+"2": [
+[
+"an id two task files declare names both files, and is unreadable only when one could not be read",
+"71e2d4a2e13a7d511f2002c953d8ba027eb5ae84f2c8a7ad441ecdc8c7c84ad8"
+]
+],
+"3": [
+[
+"an id two task files declare names both files, and is unreadable only when one could not be read",
+"71e2d4a2e13a7d511f2002c953d8ba027eb5ae84f2c8a7ad441ecdc8c7c84ad8"
+]
+]
+},
+"names": [],
+"reading": [
+"815fdcf5885f081501b3cf1531b3e31caaf8bd4af5e659596e08a002e3c44cf1",
+true
+],
+"rows": [
+{
+"body": [
+"found",
+"ee42c553d2dcbb87854dbe3add5d4234f3fb0d5db8d1cbdc571f037b515e7299"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "an id two task files declare names both files, and is unreadable only when one could not be read",
+"title": "found"
+}
+]
+},
+"adr-state-label.test.mjs": {
+"digests": {
+"1": [
+[
+"a record with neither a number nor a dated stem is named by its file, not ADR-00?",
+"8eb532d46fd8d0d5e5d25b9e0c349d34167d18fde5be419d3782a7f73ca30755"
+],
+[
+"a record whose status cannot be read is named in the JSON and in the text alike",
+"100a65144c43e3ce15a1dab7bda3dd27d62d44263fef27e74759901060066178"
+]
+],
+"2": [
+[
+"a record with neither a number nor a dated stem is named by its file, not ADR-00?",
+"8eb532d46fd8d0d5e5d25b9e0c349d34167d18fde5be419d3782a7f73ca30755"
+],
+[
+"a record whose status cannot be read is named in the JSON and in the text alike",
+"100a65144c43e3ce15a1dab7bda3dd27d62d44263fef27e74759901060066178"
+]
+],
+"3": [
+[
+"a record with neither a number nor a dated stem is named by its file, not ADR-00?",
+"8eb532d46fd8d0d5e5d25b9e0c349d34167d18fde5be419d3782a7f73ca30755"
+],
+[
+"a record whose status cannot be read is named in the JSON and in the text alike",
+"100a65144c43e3ce15a1dab7bda3dd27d62d44263fef27e74759901060066178"
+]
+]
+},
+"names": [],
+"reading": [
+"e514957b36e885360134b958f7110ceff7b4bffde2d52388665d8c7c7b6e73b0",
+true
+],
+"rows": [
+{
+"body": [
+"found",
+"ad8c329196e1c139beb44ca804da791244bc9f6a4a6c0ea8b4af1d170d36bfa7"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a record with neither a number nor a dated stem is named by its file, not ADR-00?",
+"title": "found"
+},
+{
+"body": [
+"found",
+"f16176988f8e0a86b0183b388b3a77c8eeab3a7b458e78d6515b6a9b9b457cc5"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a record whose status cannot be read is named in the JSON and in the text alike",
+"title": "found"
+}
+]
+},
+"adr-verify-background.test.mjs": {
+"digests": {
+"1": [
+[
+"a background fence run writes the row a foreground run would",
+"2d499b167c35d97ce51dd464497c2558e916a2f111293e2f5be9094667b647c1"
+],
+[
+"a background run whose tree moved, timed out or overlaps is never recorded as passed",
+"9090b88a7474d36d258e3a974d2e8a695be09d6945c6ed4c6d6d337f51af4f09"
+],
+[
+"a background run refuses the modes that write another log or run no fence",
+"318a1dda5c5ca7977ede3a1f6075eeed6e55a279c19b5a8e7ed1c210f12f4ffe"
+],
+[
+"a background row does not write away an edit made to the task while the fence ran",
+"7117012dc74d5f56e91a828d41c0379a8eeae0d81b78319d3c103cf761d31fd0"
+],
+[
+"a finished background run leaves no lease behind",
+"db0804908306c6489c6ca683c397806bc6aca7c87850b50dd98bd53a7778e526"
+],
+[
+"several tasks cannot be combined with --background",
+"3bead55a6634a958f7d6b058fd7c9a81bd49bcaae96fbb4cc91e583e111cf2ff"
+]
+],
+"2": [
+[
+"a background fence run writes the row a foreground run would",
+"2d499b167c35d97ce51dd464497c2558e916a2f111293e2f5be9094667b647c1"
+],
+[
+"a background run whose tree moved, timed out or overlaps is never recorded as passed",
+"9090b88a7474d36d258e3a974d2e8a695be09d6945c6ed4c6d6d337f51af4f09"
+],
+[
+"a background run refuses the modes that write another log or run no fence",
+"318a1dda5c5ca7977ede3a1f6075eeed6e55a279c19b5a8e7ed1c210f12f4ffe"
+],
+[
+"a background row does not write away an edit made to the task while the fence ran",
+"7117012dc74d5f56e91a828d41c0379a8eeae0d81b78319d3c103cf761d31fd0"
+],
+[
+"a finished background run leaves no lease behind",
+"db0804908306c6489c6ca683c397806bc6aca7c87850b50dd98bd53a7778e526"
+],
+[
+"several tasks cannot be combined with --background",
+"3bead55a6634a958f7d6b058fd7c9a81bd49bcaae96fbb4cc91e583e111cf2ff"
+]
+],
+"3": [
+[
+"a background fence run writes the row a foreground run would",
+"2d499b167c35d97ce51dd464497c2558e916a2f111293e2f5be9094667b647c1"
+],
+[
+"a background run whose tree moved, timed out or overlaps is never recorded as passed",
+"9090b88a7474d36d258e3a974d2e8a695be09d6945c6ed4c6d6d337f51af4f09"
+],
+[
+"a background run refuses the modes that write another log or run no fence",
+"318a1dda5c5ca7977ede3a1f6075eeed6e55a279c19b5a8e7ed1c210f12f4ffe"
+],
+[
+"a background row does not write away an edit made to the task while the fence ran",
+"7117012dc74d5f56e91a828d41c0379a8eeae0d81b78319d3c103cf761d31fd0"
+],
+[
+"a finished background run leaves no lease behind",
+"db0804908306c6489c6ca683c397806bc6aca7c87850b50dd98bd53a7778e526"
+],
+[
+"several tasks cannot be combined with --background",
+"3bead55a6634a958f7d6b058fd7c9a81bd49bcaae96fbb4cc91e583e111cf2ff"
+]
+]
+},
+"names": [],
+"reading": [
+"5807852dc17698921e6f0324e3892fd5384f88b4254a828372bb2cdc95f87c36",
+true
+],
+"rows": [
+{
+"body": [
+"found",
+"d96f57b308d734138f743bcbb45c99d6a4adb971e152d44ccd46dd62061415a3"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a background fence run writes the row a foreground run would",
+"title": "found"
+},
+{
+"body": [
+"found",
+"d8e0314e7374688eaa6ea7ab1f0dc078ec511530b79a3cea5ee14c3714326ebc"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a background run whose tree moved, timed out or overlaps is never recorded as passed",
+"title": "found"
+},
+{
+"body": [
+"found",
+"ba4d50b746bf223b4fecc184ce945f018a36d6b520e2cc7367ca762d1e316fd6"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a background run refuses the modes that write another log or run no fence",
+"title": "found"
+},
+{
+"body": [
+"found",
+"76e81d14d1b1b3193a06c1fd5ea159e6db9e4c18d27a0f0b6f76ad4b5c682ab0"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a background row does not write away an edit made to the task while the fence ran",
+"title": "found"
+},
+{
+"body": [
+"found",
+"2284c551de711404e6108f0af3e448184565820b261db7917b5009322946beb0"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a finished background run leaves no lease behind",
+"title": "found"
+},
+{
+"body": [
+"found",
+"15d78d8276a44bcd112d990b79c2487a20a50b8092dd432698247584433b2cb1"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "several tasks cannot be combined with --background",
+"title": "found"
+}
+]
+},
+"b.ts": {
+"digests": {
+"1": [
+[
+"generic <T>",
+"af37493b705faae560e29e8957b3d7d5b121c93a4111eef93560ea6f294453fd"
+],
+[
+"nonnull",
+"a79d4298e85d4242c1a53dda735fa50e2eb0118f66166a18f70b993d1b8312c9"
+],
+[
+"type args",
+"d6bfa265f0af7a7b0e42fa6c4c09f16c05dbba068bed734c87680f5b2236b2c9"
+]
+],
+"2": [
+[
+"generic <T>",
+"af37493b705faae560e29e8957b3d7d5b121c93a4111eef93560ea6f294453fd"
+],
+[
+"nonnull",
+"a79d4298e85d4242c1a53dda735fa50e2eb0118f66166a18f70b993d1b8312c9"
+],
+[
+"type args",
+null
+]
+],
+"3": [
+[
+"generic <T>",
+"af37493b705faae560e29e8957b3d7d5b121c93a4111eef93560ea6f294453fd"
+],
+[
+"nonnull",
+"a79d4298e85d4242c1a53dda735fa50e2eb0118f66166a18f70b993d1b8312c9"
+],
+[
+"type args",
+null
+]
+]
+},
+"names": [],
+"reading": [
+"b6156759bafc43528f42b4f010436d50927771c0873cd208f3c637e1fe981860",
+false
+],
+"rows": [
+{
+"body": [
+"found",
+"af37493b705faae560e29e8957b3d7d5b121c93a4111eef93560ea6f294453fd"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "generic <T>",
+"title": "found"
+},
+{
+"body": [
+"found",
+"a79d4298e85d4242c1a53dda735fa50e2eb0118f66166a18f70b993d1b8312c9"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "nonnull",
+"title": "found"
+},
+{
+"body": [
+"unproven",
+null
+],
+"can_fail": [
+"unproven",
+false
+],
+"name": "type args",
+"title": "found"
+}
+]
+},
+"c.tsx": {
+"digests": {
+"1": [
+[
+"jsx",
+"04bb5c6259ad6359071812524a7867f8fe7a5610ea9b8834a2136a9bbf088f48"
+],
+[
+"shift",
+"a7ffe4487c2e616513bd1a9d8af1b1b3d262716a63c04a558b348d8ad777e0c7"
+]
+],
+"2": [
+[
+"jsx",
+null
+]
+],
+"3": [
+[
+"jsx",
+"04bb5c6259ad6359071812524a7867f8fe7a5610ea9b8834a2136a9bbf088f48"
+],
+[
+"shift",
+"a7ffe4487c2e616513bd1a9d8af1b1b3d262716a63c04a558b348d8ad777e0c7"
+]
+]
+},
+"names": [],
+"reading": [
+"ef0d6b7adf7c66ca6902a68df3c990c65f7f0ad0bbe26045ab0572f965506423",
+true
+],
+"rows": [
+{
+"body": [
+"found",
+"04bb5c6259ad6359071812524a7867f8fe7a5610ea9b8834a2136a9bbf088f48"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "jsx",
+"title": "found"
+},
+{
+"body": [
+"found",
+"a7ffe4487c2e616513bd1a9d8af1b1b3d262716a63c04a558b348d8ad777e0c7"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "shift",
+"title": "found"
+}
+]
+},
+"crlf.mjs": {
+"digests": {
+"1": [
+[
+"a",
+"54385d04d02b8c48c182fc20bf00aa2b46569574229da88d5a13dc6c78d99194"
+],
+[
+"b",
+"f9a85f03c5a33ec4b2157341c965faa7430715f499979a904b48a012d0731996"
+]
+],
+"2": [
+[
+"a",
+"54385d04d02b8c48c182fc20bf00aa2b46569574229da88d5a13dc6c78d99194"
+],
+[
+"b",
+"f9a85f03c5a33ec4b2157341c965faa7430715f499979a904b48a012d0731996"
+]
+],
+"3": [
+[
+"a",
+"54385d04d02b8c48c182fc20bf00aa2b46569574229da88d5a13dc6c78d99194"
+],
+[
+"b",
+"f9a85f03c5a33ec4b2157341c965faa7430715f499979a904b48a012d0731996"
+]
+]
+},
+"names": [],
+"reading": [
+"a2117eb07b15ed135ba1a9c23d02132a2addbe0ccdf709b4a259ac654c9c8e30",
+true
+],
+"rows": [
+{
+"body": [
+"found",
+"65929b6b89d4f89236f675742d856925d5a0c86d6c9f961522646b2ae3173028"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "a",
+"title": "found"
+},
+{
+"body": [
+"found",
+"a7d02e506a145e4c49f1a63cf6d9585ecafcf08199fd3cf1a32abd31d70d6b86"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "b",
+"title": "found"
+}
+]
+},
+"d.mjs": {
+"digests": {
+"1": [
+[
+"unterminated",
+null
+]
+],
+"2": [
+[
+"unterminated",
+null
+]
+],
+"3": [
+[
+"unterminated",
+null
+]
+]
+},
+"names": [],
+"reading": [
+"179349e48ded5044dc8df9cc2360baa0993ff5f235a664ba85219fbe7b2d2396",
+false
+],
+"rows": [
+{
+"body": [
+"unproven",
+null
+],
+"can_fail": [
+"unproven",
+false
+],
+"name": "unterminated",
+"title": "found"
+}
+]
+},
+"e.js": {
+"digests": {
+"1": [
+[
+"regex after paren",
+"787d799abefea86ad2644db8d6f75a50be4f8acd7658af17e48102385c2f79ac"
+],
+[
+"one",
+"4d780a1f6d5110e5f6ba2b3f5a0f1ba8bc927cd077b849581185ce50e21266ae"
+],
+[
+"hash",
+"d8acca98a5548a2c9d338770a413f9764080c8c5f3b86f2721342e0c2e25791c"
+]
+],
+"2": [
+[
+"regex after paren",
+"787d799abefea86ad2644db8d6f75a50be4f8acd7658af17e48102385c2f79ac"
+],
+[
+"one",
+"4d780a1f6d5110e5f6ba2b3f5a0f1ba8bc927cd077b849581185ce50e21266ae"
+],
+[
+"hash",
+"d8acca98a5548a2c9d338770a413f9764080c8c5f3b86f2721342e0c2e25791c"
+]
+],
+"3": [
+[
+"regex after paren",
+"787d799abefea86ad2644db8d6f75a50be4f8acd7658af17e48102385c2f79ac"
+],
+[
+"one",
+"4d780a1f6d5110e5f6ba2b3f5a0f1ba8bc927cd077b849581185ce50e21266ae"
+],
+[
+"hash",
+"d8acca98a5548a2c9d338770a413f9764080c8c5f3b86f2721342e0c2e25791c"
+]
+]
+},
+"names": [],
+"reading": [
+"bdfe39da42586edebcb9b019dd7107099535038f6e807c02d9656cae5e5a854f",
+true
+],
+"rows": [
+{
+"body": [
+"found",
+"787d799abefea86ad2644db8d6f75a50be4f8acd7658af17e48102385c2f79ac"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "regex after paren",
+"title": "found"
+},
+{
+"body": [
+"found",
+"4d780a1f6d5110e5f6ba2b3f5a0f1ba8bc927cd077b849581185ce50e21266ae"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "one",
+"title": "found"
+},
+{
+"body": [
+"found",
+"d8acca98a5548a2c9d338770a413f9764080c8c5f3b86f2721342e0c2e25791c"
+],
+"can_fail": [
+"found",
+true
+],
+"name": "hash",
+"title": "found"
+}
+]
+},
+"go_00_hostile_test.go": {
+"digests": {
+"1": [
+[
+"TestReal",
+null
+],
+[
+"sub one",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"raw sub",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"x",
+null
+],
+[
+"spaced",
+null
+]
+]
+},
+"names": [
+"TestReal",
+"sub one",
+"raw sub",
+"x",
+"spaced"
+],
+"rows": [
+{
+"body": "9f3903dfe4bce7f3edd7adb74718b34db24bf169e5139c4f6cc8d6f8e7787e0e",
+"code_sha": "e5ea42c85f5e6e983c3b90820496361a57c7b1f0a7980202390a46e60ba20b19",
+"name": "TestReal"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "e5ea42c85f5e6e983c3b90820496361a57c7b1f0a7980202390a46e60ba20b19",
+"name": "sub one"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "e5ea42c85f5e6e983c3b90820496361a57c7b1f0a7980202390a46e60ba20b19",
+"name": "raw sub"
+},
+{
+"body": null,
+"code_sha": "e5ea42c85f5e6e983c3b90820496361a57c7b1f0a7980202390a46e60ba20b19",
+"name": "x"
+},
+{
+"body": null,
+"code_sha": "e5ea42c85f5e6e983c3b90820496361a57c7b1f0a7980202390a46e60ba20b19",
+"name": "spaced"
+}
+]
+},
+"go_01_one_subtest_test.go": {
+"digests": {
+"1": [
+[
+"TestOvenBakesALoafThatKeepsItsTags",
+"3e0ec349df05d449887c705497c8c16606883183961ade864c92824ba36701b0"
+],
+[
+"TestOvenGivesASplitLoafItsParentID",
+"70af463aaf757db6fd1716aee63c93472bd8e2cc522e8d6875e857446ddc1540"
+],
+[
+"TestOvenLeavesAWholeLoafWithoutAParent",
+"05519453803504b833244062005064caf33a103c26ad39f18f09ce1e1a2e75f7"
+],
+[
+"TestOvenMarksABurntLoafAndGoesOn",
+"a2d52ededcc1d7c5197f9064f4953065fccbe7d914cfc01875fe0ad8345991d1"
+],
+[
+"TestOvenVersionIsTheSameOnEveryStart",
+"f28b57b22004d5e2932c0f367f5296303f9fa57d0e5f7dd924605dcfdcd9e452"
+],
+[
+"TestOvenChangedRecipeWithoutANewVersionFails",
+"75d1aecb756e9ed43f1831f79d0078626a7fb2f8bc6e11a2b680e1bb21f4b171"
+],
+[
+"same version",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+]
+]
+},
+"names": [
+"TestOvenBakesALoafThatKeepsItsTags",
+"TestOvenGivesASplitLoafItsParentID",
+"TestOvenLeavesAWholeLoafWithoutAParent",
+"TestOvenMarksABurntLoafAndGoesOn",
+"TestOvenVersionIsTheSameOnEveryStart",
+"TestOvenChangedRecipeWithoutANewVersionFails",
+"same version"
+],
+"rows": [
+{
+"body": "cd7408521b445530ed5e4090c469d2ea9bcb585dfb8846d90665e4a6ee7e40a5",
+"code_sha": "1b16622ddd913cf09fcf6197690c4c1d8dd318f8d52f1098fc32f35f9a340d6b",
+"name": "TestOvenBakesALoafThatKeepsItsTags"
+},
+{
+"body": "3bf639903610afcf17d2f6e7ecced7a1bce6940e89c8c9eed4b9e8d390b950bd",
+"code_sha": "1b16622ddd913cf09fcf6197690c4c1d8dd318f8d52f1098fc32f35f9a340d6b",
+"name": "TestOvenGivesASplitLoafItsParentID"
+},
+{
+"body": "a35a1d0f57cd14182b433cd2c2c3604a7f8e84244b71be487d3542b3dee8cf14",
+"code_sha": "1b16622ddd913cf09fcf6197690c4c1d8dd318f8d52f1098fc32f35f9a340d6b",
+"name": "TestOvenLeavesAWholeLoafWithoutAParent"
+},
+{
+"body": "9698ff1663d133b0683759f068fef8dff4902a650047e55490290dafdccb14c4",
+"code_sha": "1b16622ddd913cf09fcf6197690c4c1d8dd318f8d52f1098fc32f35f9a340d6b",
+"name": "TestOvenMarksABurntLoafAndGoesOn"
+},
+{
+"body": "1583526008d6dd9028610f8fea26610a16c620613542383cffcea9d4392867de",
+"code_sha": "1b16622ddd913cf09fcf6197690c4c1d8dd318f8d52f1098fc32f35f9a340d6b",
+"name": "TestOvenVersionIsTheSameOnEveryStart"
+},
+{
+"body": "befccf5c4b551800aae1a0414124adac43dfe44e112bff40ad6fbe44f4ba3f3f",
+"code_sha": "1b16622ddd913cf09fcf6197690c4c1d8dd318f8d52f1098fc32f35f9a340d6b",
+"name": "TestOvenChangedRecipeWithoutANewVersionFails"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "1b16622ddd913cf09fcf6197690c4c1d8dd318f8d52f1098fc32f35f9a340d6b",
+"name": "same version"
+}
+]
+},
+"go_02_range_subtest_test.go": {
+"digests": {
+"1": [
+[
+"TestShelfStoresABigJarAndAnswersItsLabel",
+"abe9332358a2f422d029f7a45020833c4bd7fc04c9f3430fe8b933e2e59a35c4"
+],
+[
+"TestShelfReadsThroughEitherDoor",
+"17f7dbf3e3e6c51e4bd66d0e13b9232e34bebcb4d29ea39863bad169972488df"
+],
+[
+"TestShelfKeepsASmallJarInline",
+"adf6a0cf90374c57653fcbc36aea183cb2a9721c43f2107cee90de5884f012f7"
+],
+[
+"TestShelfMissingJarIsAnErrorThatNamesIt",
+"5774e814fc822b6c5be9772a1154388765517bac12b535d62b882d993f561d04"
+]
+]
+},
+"names": [
+"TestShelfStoresABigJarAndAnswersItsLabel",
+"TestShelfReadsThroughEitherDoor",
+"TestShelfKeepsASmallJarInline",
+"TestShelfMissingJarIsAnErrorThatNamesIt"
+],
+"rows": [
+{
+"body": "ec85cd9f76b689d1cb3e5131149eaadca6f8c31aa7a5acd7478aff6483b2e440",
+"code_sha": "bb87793b670fb7d2af89292067a8f4262dd5434db1f6d3d6af5159326dcdb758",
+"name": "TestShelfStoresABigJarAndAnswersItsLabel"
+},
+{
+"body": "358b64541169476c823b931a957087750ddeea4ecc2ee2ccc30d197a65504fff",
+"code_sha": "bb87793b670fb7d2af89292067a8f4262dd5434db1f6d3d6af5159326dcdb758",
+"name": "TestShelfReadsThroughEitherDoor"
+},
+{
+"body": "337f4bbd5b6032db84be1f074b8db40aed4a40741ca53b899e614cb4126b6d30",
+"code_sha": "bb87793b670fb7d2af89292067a8f4262dd5434db1f6d3d6af5159326dcdb758",
+"name": "TestShelfKeepsASmallJarInline"
+},
+{
+"body": "06c27554693da5a43672c46f4aeeb283d84a497412a283fde60c895fe95e065d",
+"code_sha": "bb87793b670fb7d2af89292067a8f4262dd5434db1f6d3d6af5159326dcdb758",
+"name": "TestShelfMissingJarIsAnErrorThatNamesIt"
+}
+]
+},
+"go_03_internal_skip_test.go": {
+"digests": {
+"1": [
+[
+"TestShapeKeywordsReachTheEntry",
+"7e3dc942266b0ffc79ca2d2ad6a8e692028ae1b4bb044d7b9a51e8a4856d34d1"
+],
+[
+"TestShapeColourIsReadByReference",
+"43a69c322a7ef99c9e6bdeccf4e04e72f109a421ddb677c1410a130ee71ff0ae"
+]
+]
+},
+"names": [
+"TestShapeKeywordsReachTheEntry",
+"TestShapeColourIsReadByReference"
+],
+"rows": [
+{
+"body": "573197ca94b97d55310e9933fc02bf07a954e4be02fae1bc478652ad9c383ef1",
+"code_sha": "c0e5ea7e41bf1202cd8d604755488867661a97930109cce0506f89c66e93ed90",
+"name": "TestShapeKeywordsReachTheEntry"
+},
+{
+"body": "cbb02eb99f9aa9ed33114d7bd49c7a3f1a6ea7b5a5e224a2073bb279c53f9318",
+"code_sha": "c0e5ea7e41bf1202cd8d604755488867661a97930109cce0506f89c66e93ed90",
+"name": "TestShapeColourIsReadByReference"
+}
+]
+},
+"go_04_helper_vectors_test.go": {
+"digests": {
+"1": [
+[
+"TestStampMatchesTheKnownVector",
+"36aa2fce1f650e9bd23b44acba192e9bc42d7241bf6d54e6d773cb0a848b909e"
+],
+[
+"TestStampTakesNamespacesAndLists",
+"4447aa49048203d0a9469617f1d7e7eb5dd9f89f16ba60769e05268dc841bf70"
+],
+[
+"TestStampNeedsANamespace",
+"db14ead5b0b630c1eb634f592cd02191217c351c63bdb0f39f2de3b20a1a3829"
+]
+]
+},
+"names": [
+"TestStampMatchesTheKnownVector",
+"TestStampTakesNamespacesAndLists",
+"TestStampNeedsANamespace"
+],
+"rows": [
+{
+"body": "b233cf8e8513e5f30297b87fa7321969c63f64bb25ede476f76a7b9db2279d3b",
+"code_sha": "919a3df7ee2a933ebbb36ea615d831067a9e8b9ff17c661bbee02de5c0c768a6",
+"name": "TestStampMatchesTheKnownVector"
+},
+{
+"body": "52644203e3ca43afd845b38683bcc0fcfbbf36c10a2d51fb9aab7dde82d9aee6",
+"code_sha": "919a3df7ee2a933ebbb36ea615d831067a9e8b9ff17c661bbee02de5c0c768a6",
+"name": "TestStampTakesNamespacesAndLists"
+},
+{
+"body": "7e380c74c76a4070681076a578e3866393156be7000e42b008562a8f5444f20c",
+"code_sha": "919a3df7ee2a933ebbb36ea615d831067a9e8b9ff17c661bbee02de5c0c768a6",
+"name": "TestStampNeedsANamespace"
+}
+]
+},
+"go_05_goroutine_select_test.go": {
+"digests": {
+"1": [
+[
+"TestTheRebuildRunsInCopyModeAndAppendIsBack",
+"8a00787e769658cac7ad18c1e1acb6ff18d5ab99ed969b22d9217ee77ca842c0"
+],
+[
+"TestAppendIsPutBackWhenTheRebuildFails",
+"bcadd9bf40952923b6e3c53d85b60985b9dbd889301c693642ef4f7c2d41d551"
+],
+[
+"TestAReaderIsWaitedForByTheRebuild",
+"12949fc46976f608a6e61d784ad06b94226e4a66b27cb1ca50fd29b60860cd9c"
+],
+[
+"TestTheModeKnobTakesCopyOrAppend",
+"9166cfab4b54f8123cf85dab17cd0eea0dcf3540ee11c620a5fb9980b00fba66"
+]
+]
+},
+"names": [
+"TestTheRebuildRunsInCopyModeAndAppendIsBack",
+"TestAppendIsPutBackWhenTheRebuildFails",
+"TestAReaderIsWaitedForByTheRebuild",
+"TestTheModeKnobTakesCopyOrAppend"
+],
+"rows": [
+{
+"body": "a21458c1b2f1080566504f9b9881ba6ab2732b07b307ee2610dfe453b167a54c",
+"code_sha": "0f3a5fcda75982398418d8292c4dbf64ddd6e2ffc131f0da2c670fce4616c851",
+"name": "TestTheRebuildRunsInCopyModeAndAppendIsBack"
+},
+{
+"body": "db955b66d9e728c82a8c401a216aa656cf699914128ed6817eec16b05d016fd2",
+"code_sha": "0f3a5fcda75982398418d8292c4dbf64ddd6e2ffc131f0da2c670fce4616c851",
+"name": "TestAppendIsPutBackWhenTheRebuildFails"
+},
+{
+"body": "684c533a7a69269b9f1183dcbb8cab3339bae57371a27c77aba5817ecd17d7e3",
+"code_sha": "0f3a5fcda75982398418d8292c4dbf64ddd6e2ffc131f0da2c670fce4616c851",
+"name": "TestAReaderIsWaitedForByTheRebuild"
+},
+{
+"body": "d98fb33ce727da34fbf8f23cffaba3a7d6899c8b17ee9d576ec23d5291433f1a",
+"code_sha": "0f3a5fcda75982398418d8292c4dbf64ddd6e2ffc131f0da2c670fce4616c851",
+"name": "TestTheModeKnobTakesCopyOrAppend"
+}
+]
+},
+"go_06_benchmarks_test.go": {
+"digests": {
+"1": [
+[
+"TestABatchMakesOneCallPerTill",
+"d90d691d54920eff346187ef7dc3a3e04de857ad688b35cebe4ac74d88131525"
+],
+[
+"TestABatchFindsEachAnswerByItsID",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestABatchFailsOnlyTheSalesOfTheClosedTill",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestRingAllocsStayUnderTheBound",
+"8283619d24ca9a39bee10ac22940139215e11568f1e27c0a7d0e2a2119301cc3"
+],
+[
+"TestABatchAnsweredInAnotherOrderIsFiledByID",
+"8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+],
+[
+"TestATillThatAnswersUnderOtherIDsIsCalledOncePerSale",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestAReorderedAnswerIsNotMatchedByPosition",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestAFailedBatchFailsEverySaleInIt",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+]
+]
+},
+"names": [
+"TestABatchMakesOneCallPerTill",
+"TestABatchFindsEachAnswerByItsID",
+"TestABatchFailsOnlyTheSalesOfTheClosedTill",
+"TestRingAllocsStayUnderTheBound",
+"TestABatchAnsweredInAnotherOrderIsFiledByID",
+"TestATillThatAnswersUnderOtherIDsIsCalledOncePerSale",
+"TestAReorderedAnswerIsNotMatchedByPosition",
+"TestAFailedBatchFailsEverySaleInIt"
+],
+"rows": [
+{
+"body": "a3f3ccf4ae1e973b68b610b549b58a4dcae80fd3d33e069b6ce23497464f030c",
+"code_sha": "628e476795bca661c273edfd6ab8e4906fa6cbf365e23fb7b9f8edb4d5d27709",
+"name": "TestABatchMakesOneCallPerTill"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "628e476795bca661c273edfd6ab8e4906fa6cbf365e23fb7b9f8edb4d5d27709",
+"name": "TestABatchFindsEachAnswerByItsID"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "628e476795bca661c273edfd6ab8e4906fa6cbf365e23fb7b9f8edb4d5d27709",
+"name": "TestABatchFailsOnlyTheSalesOfTheClosedTill"
+},
+{
+"body": "e35f902ff6da8267c61347fdc4a091f291cf39a8218475486cd0650d24f7c89c",
+"code_sha": "628e476795bca661c273edfd6ab8e4906fa6cbf365e23fb7b9f8edb4d5d27709",
+"name": "TestRingAllocsStayUnderTheBound"
+},
+{
+"body": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede",
+"code_sha": "628e476795bca661c273edfd6ab8e4906fa6cbf365e23fb7b9f8edb4d5d27709",
+"name": "TestABatchAnsweredInAnotherOrderIsFiledByID"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "628e476795bca661c273edfd6ab8e4906fa6cbf365e23fb7b9f8edb4d5d27709",
+"name": "TestATillThatAnswersUnderOtherIDsIsCalledOncePerSale"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "628e476795bca661c273edfd6ab8e4906fa6cbf365e23fb7b9f8edb4d5d27709",
+"name": "TestAReorderedAnswerIsNotMatchedByPosition"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "628e476795bca661c273edfd6ab8e4906fa6cbf365e23fb7b9f8edb4d5d27709",
+"name": "TestAFailedBatchFailsEverySaleInIt"
+}
+]
+},
+"go_07_raw_heavy_test.go": {
+"digests": {
+"1": [
+[
+"TestCounterAPathPartIsTypedByTheMenu",
+"1fbcf05a1ced096ca0e1c35664602f0431f299b40ed7a1110e3afc1637952fd7"
+],
+[
+"TestCounterErrorBodyIsWhatTheMenuSays",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestCounterTheMenuListsTheDeclaredErrors",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestCounterErrorsAreCheckedAtLoad",
+"d493e0b807962f331142a7c0ead57a5ce003cbb9c3de55b165d1d83bdd183d73"
+],
+[
+"TestCounterAnObjectQueryIsDescribedByContent",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestCounterServersComeFromTheMenu",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+]
+]
+},
+"names": [
+"TestCounterAPathPartIsTypedByTheMenu",
+"TestCounterErrorBodyIsWhatTheMenuSays",
+"TestCounterTheMenuListsTheDeclaredErrors",
+"TestCounterErrorsAreCheckedAtLoad",
+"TestCounterAnObjectQueryIsDescribedByContent",
+"TestCounterServersComeFromTheMenu"
+],
+"rows": [
+{
+"body": "82faa0fa988925da664c48d1ab13f1a1b185bbded68770de14d2c839123f0f4b",
+"code_sha": "db0796d088b1ad32ae07bc6764bd15c78a87c592585456eaae5ff4492c65039c",
+"name": "TestCounterAPathPartIsTypedByTheMenu"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "db0796d088b1ad32ae07bc6764bd15c78a87c592585456eaae5ff4492c65039c",
+"name": "TestCounterErrorBodyIsWhatTheMenuSays"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "db0796d088b1ad32ae07bc6764bd15c78a87c592585456eaae5ff4492c65039c",
+"name": "TestCounterTheMenuListsTheDeclaredErrors"
+},
+{
+"body": "ce7b4f74e0ec1550023da70916dc3c4b8f96f818aba162bd4a2e533cd476840c",
+"code_sha": "db0796d088b1ad32ae07bc6764bd15c78a87c592585456eaae5ff4492c65039c",
+"name": "TestCounterErrorsAreCheckedAtLoad"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "db0796d088b1ad32ae07bc6764bd15c78a87c592585456eaae5ff4492c65039c",
+"name": "TestCounterAnObjectQueryIsDescribedByContent"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "db0796d088b1ad32ae07bc6764bd15c78a87c592585456eaae5ff4492c65039c",
+"name": "TestCounterServersComeFromTheMenu"
+}
+]
+},
+"go_08_build_tag_no_tests_test.go": {
+"digests": {
+"1": []
+},
+"names": [],
+"rows": []
+},
+"go_09_method_one_line_test.go": {
+"digests": {
+"1": [
+[
+"TestASlowIssuerDoesNotBlockFreshKeys",
+"cfecea83aa0d664c0517cec2990c986b5eb42281e68fd38131e6f9dd518d8ffe"
+],
+[
+"TestTheConfigRefusesDuplicateKeysAndOddRoles",
+"a7f56fc22112cfc28096098123cf57ccba456e103ae3a108c8dd121f36295cb7"
+]
+]
+},
+"names": [
+"TestASlowIssuerDoesNotBlockFreshKeys",
+"TestTheConfigRefusesDuplicateKeysAndOddRoles"
+],
+"rows": [
+{
+"body": "a046f5cd3bfed891048fc122f3d8f5a54c2c8c04692a7d38781116e5a85e6de1",
+"code_sha": "590ea66fd56e73c4c55e840c177e97c242d1844a618867c5c3855322607c90e7",
+"name": "TestASlowIssuerDoesNotBlockFreshKeys"
+},
+{
+"body": "5f780a7411716e33887d5a364bf12f8173b9fd721b00eb5df2ebcb4c98b51ae4",
+"code_sha": "590ea66fd56e73c4c55e840c177e97c242d1844a618867c5c3855322607c90e7",
+"name": "TestTheConfigRefusesDuplicateKeysAndOddRoles"
+}
+]
+},
+"go_10_internal_helper_test.go": {
+"digests": {
+"1": [
+[
+"TestSumFromBucketsEqualsTheRowSum",
+"481f7add38daaefd19b9247975e177d47cd72a63ec82f8ddec71f4b7b9b1b846"
+],
+[
+"TestSumReadsAFullBucketAndNeverAPartOne",
+"bb5b5d654bd389b0d367de960b8e63be4d35942016732adfb92cdc6c4e47a24e"
+]
+]
+},
+"names": [
+"TestSumFromBucketsEqualsTheRowSum",
+"TestSumReadsAFullBucketAndNeverAPartOne"
+],
+"rows": [
+{
+"body": "5dd515c98e478ca63050c58d69ea7041d1e46bd9c38ee64a502167539ab7c504",
+"code_sha": "7ff644cf133ab050316bc9ffb9754e5be883dd3757ebcd47914b7fb9c5cae7fa",
+"name": "TestSumFromBucketsEqualsTheRowSum"
+},
+{
+"body": "8cad66a8e254cf792928cd64f3ab734cb7519413545ad2a0b8935b3f9728d37d",
+"code_sha": "7ff644cf133ab050316bc9ffb9754e5be883dd3757ebcd47914b7fb9c5cae7fa",
+"name": "TestSumReadsAFullBucketAndNeverAPartOne"
+}
+]
+},
+"go_11_tempdir_variadic_test.go": {
+"digests": {
+"1": [
+[
+"TestBatchWritesAgreeWithSingleWrites",
+"7f3c17e119cf0971c1e9210b9fc41aa827f4322978d35865c52e2a6717e8f31e"
+],
+[
+"TestBatchWritesParseAFixedNumberOfStatements",
+"f248955f08c1b303632e2794ccc88036952a525d9d828be805d0e9acd836d9f3"
+]
+]
+},
+"names": [
+"TestBatchWritesAgreeWithSingleWrites",
+"TestBatchWritesParseAFixedNumberOfStatements"
+],
+"rows": [
+{
+"body": "0a129a6e7d186dc5efe3e8b8a7f06da779ea235a1035e4332ffdde1dd73163d4",
+"code_sha": "1a513f0de57ab9f2553aa604f5ab8a626e83c427c5f599dfb5041c41aeed414c",
+"name": "TestBatchWritesAgreeWithSingleWrites"
+},
+{
+"body": "d59bb1d12f61d983b3f221195d0c1ab0fce7b01418c9425c446e6bd06f9bb06b",
+"code_sha": "1a513f0de57ab9f2553aa604f5ab8a626e83c427c5f599dfb5041c41aeed414c",
+"name": "TestBatchWritesParseAFixedNumberOfStatements"
+}
+]
+},
+"go_12_testmain_methods_test.go": {
+"digests": {
+"1": [
+[
+"TestMain",
+"100dce698012ccbb73430a73e49e7c054dc17aa823ce0b816e668773620b2dfd"
+],
+[
+"TestTheDepotAnswersTheSameInProcessAndOverTheWire",
+"bb584990b6e0a0adcaf6cc231fb8d9e189759eae0d578c95bcdc38e993830216"
+],
+[
+"TestTheDepotAnswersTheSameWhenABatchComesAgain",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestTheDepotAnswersTheSameOnAnOldFile",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestTheDepotAnswersTheSameWithAndWithoutAWindow",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+]
+]
+},
+"names": [
+"TestMain",
+"TestTheDepotAnswersTheSameInProcessAndOverTheWire",
+"TestTheDepotAnswersTheSameWhenABatchComesAgain",
+"TestTheDepotAnswersTheSameOnAnOldFile",
+"TestTheDepotAnswersTheSameWithAndWithoutAWindow"
+],
+"rows": [
+{
+"body": "5333dc661e3c4ffcb154d67ed3e1c6ab277327cc05684a8f751af85a2ccaeddc",
+"code_sha": "1a20bbdec9c1d9d11ffde3dfd1532368a7e1a6f6adb625295373c1ffac392bdc",
+"name": "TestMain"
+},
+{
+"body": "586fc967db4b5586fd9dd121c3ec43fe18c0e455465fba0b884b6989b13c42c7",
+"code_sha": "1a20bbdec9c1d9d11ffde3dfd1532368a7e1a6f6adb625295373c1ffac392bdc",
+"name": "TestTheDepotAnswersTheSameInProcessAndOverTheWire"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "1a20bbdec9c1d9d11ffde3dfd1532368a7e1a6f6adb625295373c1ffac392bdc",
+"name": "TestTheDepotAnswersTheSameWhenABatchComesAgain"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "1a20bbdec9c1d9d11ffde3dfd1532368a7e1a6f6adb625295373c1ffac392bdc",
+"name": "TestTheDepotAnswersTheSameOnAnOldFile"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "1a20bbdec9c1d9d11ffde3dfd1532368a7e1a6f6adb625295373c1ffac392bdc",
+"name": "TestTheDepotAnswersTheSameWithAndWithoutAWindow"
+}
+]
+},
+"go_13_custom_tag_test.go": {
+"digests": {
+"1": [
+[
+"TestPressEndToEndPrintsAPage",
+"f189ca73207cf5eec24079a11b1fef94487544092196d3e9d6ee23d71c38ea58"
+]
+]
+},
+"names": [
+"TestPressEndToEndPrintsAPage"
+],
+"rows": [
+{
+"body": "8f5e1c5b729da967aeb7bfd86ee7df260948eb15fee7566407a8c02caf1f9e71",
+"code_sha": "7056c2a2df4e4be52649982d147058156f4c713ef12aedeb2cb6afe0cbb0d116",
+"name": "TestPressEndToEndPrintsAPage"
+}
+]
+},
+"go_14_long_names_test.go": {
+"digests": {
+"1": [
+[
+"TestPanelAWarnedReadingIsBelievedOnlyWhenSeenOftenEnoughAndFarEnoughApartInTime",
+"43d1ffb83ae866611df10f1741ff68ed487c3d30c9ab4b2020d0611a5a5d9c80"
+],
+[
+"TestPanelAnotherAnswerRestartsTheCountAndAnOkReadingReleasesTheHoldOnTheSignal",
+"df48191bb699ced23437240b83c5bb0353694a5e78991861d54618db3d124657"
+]
+]
+},
+"names": [
+"TestPanelAWarnedReadingIsBelievedOnlyWhenSeenOftenEnoughAndFarEnoughApartInTime",
+"TestPanelAnotherAnswerRestartsTheCountAndAnOkReadingReleasesTheHoldOnTheSignal"
+],
+"rows": [
+{
+"body": "c0eb5fdd83fd1492534e8ed60fb659ccaf48103dbbe594980c4b66f8cc939856",
+"code_sha": "60347de00cc84512aaedb14d1dc6901f61a652a8c52c028952d524e515fa6339",
+"name": "TestPanelAWarnedReadingIsBelievedOnlyWhenSeenOftenEnoughAndFarEnoughApartInTime"
+},
+{
+"body": "50a49c6e63e41715b5a221a44d3c88647d8284092d86cb22b2c06e428461a2b5",
+"code_sha": "60347de00cc84512aaedb14d1dc6901f61a652a8c52c028952d524e515fa6339",
+"name": "TestPanelAnotherAnswerRestartsTheCountAndAnOkReadingReleasesTheHoldOnTheSignal"
+}
+]
+},
+"go_15_cleanup_closure_test.go": {
+"digests": {
+"1": [
+[
+"TestReadmeStepsInDocker",
+"d57f4d4b09c2bcd4c33d559e1c49148e62728788311fbb077056a31b45f3c885"
+]
+]
+},
+"names": [
+"TestReadmeStepsInDocker"
+],
+"rows": [
+{
+"body": "cddbdf32d741d8f19f8be4962a18b4ccfcf05228aebeb846997875d0c20355f5",
+"code_sha": "3cf0c79b8ba18765ab33daca1dd1e52bdc964ad80012a4d4955381708b5a802f",
+"name": "TestReadmeStepsInDocker"
+}
+]
+},
+"go_16_closure_helper_test.go": {
+"digests": {
+"1": [
+[
+"TestVaultContract",
+"4e6aee15c4b844d8885af6009f2f7b6a876524cd3a7645411b2fad79ea3bfa7c"
+],
+[
+"TestSnapshotIsAColdCopy",
+"0e985acbfdb1479d55adfc6f9316949da47e7c1e27a543b067c96013b1f4ff6a"
+],
+[
+"TestDumpThenLoadServes",
+"b2351935e56d4f1ffa4ee263d93e934bd442d027c74f2c074ed600834902f06a"
+]
+]
+},
+"names": [
+"TestVaultContract",
+"TestSnapshotIsAColdCopy",
+"TestDumpThenLoadServes"
+],
+"rows": [
+{
+"body": "f68d17b22aaface7f434569bfd298d9ad775ee0e86af7079e4ae7ab0c519fe3a",
+"code_sha": "f7b3b3db966205a3e858bb1ec34f9ea55cfc7c6f8a7fe8a8b9874c4c3ec1a26f",
+"name": "TestVaultContract"
+},
+{
+"body": "26d3c2898d0b85ad608deae21a07285ddb3073b0b4bbd4c613c856386e53d342",
+"code_sha": "f7b3b3db966205a3e858bb1ec34f9ea55cfc7c6f8a7fe8a8b9874c4c3ec1a26f",
+"name": "TestSnapshotIsAColdCopy"
+},
+{
+"body": "e76dabe2c795ef8d4e814b72757e4602bb45c00be2952d443131d07d35207eae",
+"code_sha": "f7b3b3db966205a3e858bb1ec34f9ea55cfc7c6f8a7fe8a8b9874c4c3ec1a26f",
+"name": "TestDumpThenLoadServes"
+}
+]
+},
+"go_17_fake_methods_test.go": {
+"digests": {
+"1": [
+[
+"TestTakeAssignsOnFirstUse",
+"38d9862ce52781744f10ce047195f9cf10523f62ba63e870b043c4566a478e01"
+],
+[
+"TestTakeIsIdempotentPerUser",
+"0aa4a62b6aada0801bfce81d53e090182fcfa68853f74afd1ea1f0c4c21d3419"
+],
+[
+"TestSweepRemovesAnIdleSlot",
+"6cc4a17dd1454bcf930db4ce342d6bc4fff1869ad03d7e163b746f6c3b860e20"
+],
+[
+"TestSweepSparesABusySlot",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestSweepKeepsTheLeaseWhenRemovalFails",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestTakePassesOnAnAssignFailure",
+"e446d0d050ed83734d1ec51f120282c46bb23a49abe580581dad26312c0263da"
+],
+[
+"TestAdoptTakesOverItsOwnSlotsOnly",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestConcurrentTakeIsSafe",
+"5f97743c99c94a61fb0cb5d8a432f6c6e99cf047ec631a225109965b0bf82cce"
+]
+]
+},
+"names": [
+"TestTakeAssignsOnFirstUse",
+"TestTakeIsIdempotentPerUser",
+"TestSweepRemovesAnIdleSlot",
+"TestSweepSparesABusySlot",
+"TestSweepKeepsTheLeaseWhenRemovalFails",
+"TestTakePassesOnAnAssignFailure",
+"TestAdoptTakesOverItsOwnSlotsOnly",
+"TestConcurrentTakeIsSafe"
+],
+"rows": [
+{
+"body": "64a9e3353ba9d7b18d7a34fa40adf10c1b357ce83116aee8f975d9d01c952482",
+"code_sha": "53928aa0ed03ca1f68ead59a854382e1a4190cad2e40291132f3926df3d87706",
+"name": "TestTakeAssignsOnFirstUse"
+},
+{
+"body": "c50add2bb5f8f02a7113d50602e6458c62ffe9b1d9c5742b6399f3e477a274b2",
+"code_sha": "53928aa0ed03ca1f68ead59a854382e1a4190cad2e40291132f3926df3d87706",
+"name": "TestTakeIsIdempotentPerUser"
+},
+{
+"body": "0d7a8faf583166ad74ce4033b59180688ecbd6ee3d4dcf27fe1005e08d894588",
+"code_sha": "53928aa0ed03ca1f68ead59a854382e1a4190cad2e40291132f3926df3d87706",
+"name": "TestSweepRemovesAnIdleSlot"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "53928aa0ed03ca1f68ead59a854382e1a4190cad2e40291132f3926df3d87706",
+"name": "TestSweepSparesABusySlot"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "53928aa0ed03ca1f68ead59a854382e1a4190cad2e40291132f3926df3d87706",
+"name": "TestSweepKeepsTheLeaseWhenRemovalFails"
+},
+{
+"body": "fe7752690ffd5151f8af98a8292ac87b2aa95c8aba6719ead9fdbdd3d137aa1c",
+"code_sha": "53928aa0ed03ca1f68ead59a854382e1a4190cad2e40291132f3926df3d87706",
+"name": "TestTakePassesOnAnAssignFailure"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "53928aa0ed03ca1f68ead59a854382e1a4190cad2e40291132f3926df3d87706",
+"name": "TestAdoptTakesOverItsOwnSlotsOnly"
+},
+{
+"body": "b103d977a3ddec72578d1b94a28b6672cbf225a8022ffb6941d2faf0ea901725",
+"code_sha": "53928aa0ed03ca1f68ead59a854382e1a4190cad2e40291132f3926df3d87706",
+"name": "TestConcurrentTakeIsSafe"
+}
+]
+},
+"go_18_receiver_helpers_test.go": {
+"digests": {
+"1": [
+[
+"TestDeskLoginSetsASignedCookieAndEverythingElseNeedsIt",
+"327ba1a593947047aa303657208c68baef44e99bd07a7ed86b3c2f3762dda861"
+],
+[
+"TestDeskAWriteNeedsTheTokenOfTheSession",
+"06c4dbe2d0b5b6566e530409245dc7c98b34509828be2e1e0d44be309da718b8"
+],
+[
+"TestDeskThePageIsReadOnceAndWhenItChanges",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestDeskTheConfigCheckNamesWhatIsWrong",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+]
+]
+},
+"names": [
+"TestDeskLoginSetsASignedCookieAndEverythingElseNeedsIt",
+"TestDeskAWriteNeedsTheTokenOfTheSession",
+"TestDeskThePageIsReadOnceAndWhenItChanges",
+"TestDeskTheConfigCheckNamesWhatIsWrong"
+],
+"rows": [
+{
+"body": "bfe7f010c5830109728f555704f33e3d1e213cc5dd860a7821036780c1220476",
+"code_sha": "79eb5b8b4203b9c191f8bcd40eb8a131f7c05824cb113ae27dd9f2b9d9e1efe9",
+"name": "TestDeskLoginSetsASignedCookieAndEverythingElseNeedsIt"
+},
+{
+"body": "795c45f9bad79e14f21eccfdd9ba452dac34dd65ec748a1eae5e84974e8e100f",
+"code_sha": "79eb5b8b4203b9c191f8bcd40eb8a131f7c05824cb113ae27dd9f2b9d9e1efe9",
+"name": "TestDeskAWriteNeedsTheTokenOfTheSession"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "79eb5b8b4203b9c191f8bcd40eb8a131f7c05824cb113ae27dd9f2b9d9e1efe9",
+"name": "TestDeskThePageIsReadOnceAndWhenItChanges"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "79eb5b8b4203b9c191f8bcd40eb8a131f7c05824cb113ae27dd9f2b9d9e1efe9",
+"name": "TestDeskTheConfigCheckNamesWhatIsWrong"
+}
+]
+},
+"go_19_raw_json_test.go": {
+"digests": {
+"1": [
+[
+"TestFillTakesUnchangedColumnsFromThePreviousRow",
+"fedf1860b337572d9629b01a1e3f369e4b274c0d01254e10706c11b56a83999c"
+],
+[
+"TestFillLeavesARowWithNothingUnchanged",
+"af9ff3815f498cf4b3b394d64cf8ff94418baeec1f5f46828e1cd86f9a42675b"
+],
+[
+"TestFillWithoutAPreviousRowIsThatItemsError",
+"585dc02d8125ed411ff69f9240392efa25ff8149f26e09d8190c3c638c40b713"
+],
+[
+"TestFillBeforeIsThePreviousRowOrNull",
+"d28a63c9e672b569b27dbe0efd66f9ad343c968bfa456032cb5f9bcdbd17b287"
+],
+[
+"TestFillSameKeyRowsInOneBatchSeeEachOther",
+"10f4860f4a35320b00ad313c2b5971f26cee5494262c2a32df672f5c39d29663"
+],
+[
+"TestFillConfigNeedsKeyPaths",
+"24cdb9ef689c85b58749ef20c9d75febf49c3d58f6b6f8c4bf0512ae7610d469"
+]
+]
+},
+"names": [
+"TestFillTakesUnchangedColumnsFromThePreviousRow",
+"TestFillLeavesARowWithNothingUnchanged",
+"TestFillWithoutAPreviousRowIsThatItemsError",
+"TestFillBeforeIsThePreviousRowOrNull",
+"TestFillSameKeyRowsInOneBatchSeeEachOther",
+"TestFillConfigNeedsKeyPaths"
+],
+"rows": [
+{
+"body": "3bc28bbd0d873272f8b79c002650b823b9dc28de8cd1cb56146162a7e9909834",
+"code_sha": "8a94a9d36c09e974ca44fdcb6712a3a8626606edfbea94eb8ec33d0ebfd1756e",
+"name": "TestFillTakesUnchangedColumnsFromThePreviousRow"
+},
+{
+"body": "e62f3b3bab02685de704082240bba5cb0a5bcb1b6d78b329b40bd2b8cd3e2c1b",
+"code_sha": "8a94a9d36c09e974ca44fdcb6712a3a8626606edfbea94eb8ec33d0ebfd1756e",
+"name": "TestFillLeavesARowWithNothingUnchanged"
+},
+{
+"body": "76b490549f77e65f154b592f78fd3407888eafd5b1a8010b98fd40bb688165e8",
+"code_sha": "8a94a9d36c09e974ca44fdcb6712a3a8626606edfbea94eb8ec33d0ebfd1756e",
+"name": "TestFillWithoutAPreviousRowIsThatItemsError"
+},
+{
+"body": "9ca90aa201b5d67c0c25dea3e81d50fc0a12a9ec3dfd3c61e22f76ffd6b5d345",
+"code_sha": "8a94a9d36c09e974ca44fdcb6712a3a8626606edfbea94eb8ec33d0ebfd1756e",
+"name": "TestFillBeforeIsThePreviousRowOrNull"
+},
+{
+"body": "a86ede4f6b6a5e3872c58817defe5d27ccac0f9720ce522690905d4c088347e4",
+"code_sha": "8a94a9d36c09e974ca44fdcb6712a3a8626606edfbea94eb8ec33d0ebfd1756e",
+"name": "TestFillSameKeyRowsInOneBatchSeeEachOther"
+},
+{
+"body": "a27b0c2f5ec8cdc0739ecdaf60d5e66f751e5d338f36d94c4ea3bbceeb429494",
+"code_sha": "8a94a9d36c09e974ca44fdcb6712a3a8626606edfbea94eb8ec33d0ebfd1756e",
+"name": "TestFillConfigNeedsKeyPaths"
+}
+]
+},
+"go_20_golden_format_test.go": {
+"digests": {
+"1": [
+[
+"TestGaugeGolden",
+"e1bc2ed8d077f654f727749270c62e208f3bf8cc655a5c7654e3a790e4c42443"
+],
+[
+"TestGaugeFormat",
+"de129cdae1e1abeb0a065eec13e49e9d464956c7b8bb7b68653fe9cfb0e7527a"
+],
+[
+"TestGaugeDropLabels",
+"04845b6917c0b698a142cdb5c2a788e1cb9d5851a7fe40a4210c5895701874b0"
+],
+[
+"TestGaugeFinishedRunsAreCountedNotListed",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+]
+]
+},
+"names": [
+"TestGaugeGolden",
+"TestGaugeFormat",
+"TestGaugeDropLabels",
+"TestGaugeFinishedRunsAreCountedNotListed"
+],
+"rows": [
+{
+"body": "10d92ce619d5c32be502444672733e89d5b23a75b2cad499130d8f37fb5807c9",
+"code_sha": "8ea1f8a3dbebe41f04ec4198e4de8254dc79b2f49ff6a5f9c307638b75149563",
+"name": "TestGaugeGolden"
+},
+{
+"body": "edceac0c412eb197dc6856bf865ac4cb71ff63f1c0639fabd4c56aec7d3b371a",
+"code_sha": "8ea1f8a3dbebe41f04ec4198e4de8254dc79b2f49ff6a5f9c307638b75149563",
+"name": "TestGaugeFormat"
+},
+{
+"body": "fd794c39ecc874e4e5d4d2cbd3dadd57ecf736c64e6d1f4192c70ba43c3c16c1",
+"code_sha": "8ea1f8a3dbebe41f04ec4198e4de8254dc79b2f49ff6a5f9c307638b75149563",
+"name": "TestGaugeDropLabels"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "8ea1f8a3dbebe41f04ec4198e4de8254dc79b2f49ff6a5f9c307638b75149563",
+"name": "TestGaugeFinishedRunsAreCountedNotListed"
+}
+]
+},
+"go_21_nested_range_test.go": {
+"digests": {
+"1": [
+[
+"TestFunnelIsWhatItWasBeforeTheRewrite",
+"fd6a0e474829042a60d63bfd761bccf781370ccfc93860d6e06e8b398755e0b6"
+]
+]
+},
+"names": [
+"TestFunnelIsWhatItWasBeforeTheRewrite"
+],
+"rows": [
+{
+"body": "c802e54f302ce4a8496363297f5bc4beff8597932a1b5eb03cbf3862606dd651",
+"code_sha": "790f5410f903a501cc9fae83c72d9c62198e647f537f0bec9d8676becba19336",
+"name": "TestFunnelIsWhatItWasBeforeTheRewrite"
+}
+]
+},
+"go_22_plain_internal_test.go": {
+"digests": {
+"1": [
+[
+"TestCompositeKeyPagesCompareTheWholeKey",
+"290a492207b6d604b09709aa82d2b60e1ce5bf8491fc533824e482cb2bab71e9"
+],
+[
+"TestCompositeKeyCursorIsExact",
+"733c3ece4d8498ba1b3c18065080836c84617534dd5fefae7509803eb0dc4166"
+],
+[
+"TestCompositeKeyTextKeysArePageable",
+"2a228fe6eec714f5f89197564fbf0295308efb89bdbc7d808529d2f7a3c24f67"
+],
+[
+"TestCompositeKeyEnumAndBoolKeysAreAdmitted",
+"aba38b3098c53e6d4f3ccc61510004312e34a84b1712c40fcdca35aa5c927d5f"
+]
+]
+},
+"names": [
+"TestCompositeKeyPagesCompareTheWholeKey",
+"TestCompositeKeyCursorIsExact",
+"TestCompositeKeyTextKeysArePageable",
+"TestCompositeKeyEnumAndBoolKeysAreAdmitted"
+],
+"rows": [
+{
+"body": "53aa3e092bb642bdb96209d885bc4a02e070112d119f0b3ba3207cdf8a3805be",
+"code_sha": "1fa2d35483194ea40130e6fa8e4c028fc94a5ccc8a68b9ce32b5694f803a407c",
+"name": "TestCompositeKeyPagesCompareTheWholeKey"
+},
+{
+"body": "eded63cd31bea223f4ac517fd9b7c6122ee1da019b06f47cbfb6aa4f558dcf62",
+"code_sha": "1fa2d35483194ea40130e6fa8e4c028fc94a5ccc8a68b9ce32b5694f803a407c",
+"name": "TestCompositeKeyCursorIsExact"
+},
+{
+"body": "b983e81a0f0f4995b0f90e2a6589c088d90be4ca79e618dcb97b501f713e565e",
+"code_sha": "1fa2d35483194ea40130e6fa8e4c028fc94a5ccc8a68b9ce32b5694f803a407c",
+"name": "TestCompositeKeyTextKeysArePageable"
+},
+{
+"body": "bfbe2fe2da8d6765750d6d2ce592ea639cae3463e8ad19ef11b17963e688a334",
+"code_sha": "1fa2d35483194ea40130e6fa8e4c028fc94a5ccc8a68b9ce32b5694f803a407c",
+"name": "TestCompositeKeyEnumAndBoolKeysAreAdmitted"
+}
+]
+},
+"go_23_small_helper_test.go": {
+"digests": {
+"1": [
+[
+"TestCodecUnpacksTheBytesBeforeTheyAreStored",
+"f47b4f03c677fea4ca707c52167e929cb603cbbc75a04475f2ddd4d791894897"
+],
+[
+"TestCodecARowThatCannotBeUnpackedIsItsOwnError",
+"547cdbad39e5efe87a66d4a76f1b0fafc3178ea74e1fba601ababec018f6abb8"
+],
+[
+"TestCodecABadConfigIsRefusedAtCheck",
+"bf9aa03eea6212aaf577889bb05a03c86eab6d9d39c8ac5994c5d4338d0f6ebd"
+]
+]
+},
+"names": [
+"TestCodecUnpacksTheBytesBeforeTheyAreStored",
+"TestCodecARowThatCannotBeUnpackedIsItsOwnError",
+"TestCodecABadConfigIsRefusedAtCheck"
+],
+"rows": [
+{
+"body": "7ed7caaa96199aa15800cbe5b1f562f8bd705c6b0c30f1bc2b42bf0bf77a4a0c",
+"code_sha": "4a07ac78f7491fcf8c3c5ba61b6fd1ba9f87ac8feb7eb07c1434e3c33408569f",
+"name": "TestCodecUnpacksTheBytesBeforeTheyAreStored"
+},
+{
+"body": "e25d948a6616889ec68d263e1a1cc3a311fc319e1ed19e1e1d2b27a0900b9946",
+"code_sha": "4a07ac78f7491fcf8c3c5ba61b6fd1ba9f87ac8feb7eb07c1434e3c33408569f",
+"name": "TestCodecARowThatCannotBeUnpackedIsItsOwnError"
+},
+{
+"body": "78f0b4f726cf65a9e22253cec9da1e755ba1dc01c9c44c85ba3f1f4bb5dff392",
+"code_sha": "4a07ac78f7491fcf8c3c5ba61b6fd1ba9f87ac8feb7eb07c1434e3c33408569f",
+"name": "TestCodecABadConfigIsRefusedAtCheck"
+}
+]
+},
+"go_24_nested_subtests_test.go": {
+"digests": {
+"1": [
+[
+"TestMain",
+"975d1dc9859e24692fc37e2d95d2af3c2b89b51a90c4956f3604c1f31fca1415"
+],
+[
+"TestServersRunTheSamePortsAsTheFile",
+"44efebf3c494daa93308e502b83944ae701cb2f44207d9fe4e5a54e55bae4ea5"
+],
+[
+"TestServersRefuseAnUnknownDriver",
+"ea62f3b68dd2e3b803431763fae67a5301637b0cda7cc514a43acae8837e0e4f"
+],
+[
+"checks",
+"be28c10b211f166372ebf845f6b9f271293113d69627b92cfffd27bbdc3331d5"
+],
+[
+"pages, left, max bytes",
+"dda5d845fe8f367b52a00b0d7d2ab2310e802a2a6e7904e89675e355de7fda3b"
+],
+[
+"types",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"query and where",
+"5b9fcaa069fc6d97045db94cbb8f856564b23dacf6be3bcc3aa508a11d1dae16"
+],
+[
+"blob column",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"read-only by default",
+"26a8ff6a49dbfa0ee160dac90a4221e8ee4e45d0b2c7b9671fd90fb7700a85e8"
+],
+[
+"write ports",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+]
+]
+},
+"names": [
+"TestMain",
+"TestServersRunTheSamePortsAsTheFile",
+"TestServersRefuseAnUnknownDriver",
+"checks",
+"pages, left, max bytes",
+"types",
+"query and where",
+"blob column",
+"read-only by default",
+"write ports"
+],
+"rows": [
+{
+"body": "54ccf670f0c0ab8b4c9f018020e5bb803030942261a568c210c9e2eb4f061278",
+"code_sha": "9e9aee722f406d37f6e02480fb8a60c110f73039c5c80bddad650869cdb46c10",
+"name": "TestMain"
+},
+{
+"body": "197821c776c876bd58e78d8a91f1b07ff3f985d9fdb53b0d9f8bb526b58c454f",
+"code_sha": "9e9aee722f406d37f6e02480fb8a60c110f73039c5c80bddad650869cdb46c10",
+"name": "TestServersRunTheSamePortsAsTheFile"
+},
+{
+"body": "de59e07ce15964688f55505fe44af3b56ba29fb1ef3eb26dbe0a5e918623e873",
+"code_sha": "9e9aee722f406d37f6e02480fb8a60c110f73039c5c80bddad650869cdb46c10",
+"name": "TestServersRefuseAnUnknownDriver"
+},
+{
+"body": "3a5f8a67ad5a91349653f93e66ab258ef4d17d376abcd0f1faad6400808d5829",
+"code_sha": "9e9aee722f406d37f6e02480fb8a60c110f73039c5c80bddad650869cdb46c10",
+"name": "checks"
+},
+{
+"body": "ea639ca84a277a52d8266d73a051ed07d0b325faa6b03a4d718a54245c9a76ce",
+"code_sha": "9e9aee722f406d37f6e02480fb8a60c110f73039c5c80bddad650869cdb46c10",
+"name": "pages, left, max bytes"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "9e9aee722f406d37f6e02480fb8a60c110f73039c5c80bddad650869cdb46c10",
+"name": "types"
+},
+{
+"body": "8992f8581e8e0d25045419b91efd4f375fa06c6f5c1b122d84d40403e1646cac",
+"code_sha": "9e9aee722f406d37f6e02480fb8a60c110f73039c5c80bddad650869cdb46c10",
+"name": "query and where"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "9e9aee722f406d37f6e02480fb8a60c110f73039c5c80bddad650869cdb46c10",
+"name": "blob column"
+},
+{
+"body": "7b6201fbff4d7c5c1e09b93923b2fd236f9cfff2726a98730881ae42c35c37e2",
+"code_sha": "9e9aee722f406d37f6e02480fb8a60c110f73039c5c80bddad650869cdb46c10",
+"name": "read-only by default"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "9e9aee722f406d37f6e02480fb8a60c110f73039c5c80bddad650869cdb46c10",
+"name": "write ports"
+}
+]
+},
+"go_25_one_line_tests_test.go": {
+"digests": {
+"1": [
+[
+"TestExtractOfficeFilesAreReadAsBefore",
+"c5ff381590d06219aa64b7317b7920c49b05a6a0636ae6a260e6074f545947d4"
+],
+[
+"TestExtractAFileThatCannotBeReadIsThatItemsError",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestExtractHTMLLosesItsMarkupAndScripts",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestExtractMaxBytesBoundsWhatIsRead",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestExtractAPageIsReadFromItsHTMLRef",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestExtractSniffNamesTheFileFromItsBytes",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestExtractAHugeTextRidesAsAReference",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestExtractConformance",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+]
+]
+},
+"names": [
+"TestExtractOfficeFilesAreReadAsBefore",
+"TestExtractAFileThatCannotBeReadIsThatItemsError",
+"TestExtractHTMLLosesItsMarkupAndScripts",
+"TestExtractMaxBytesBoundsWhatIsRead",
+"TestExtractAPageIsReadFromItsHTMLRef",
+"TestExtractSniffNamesTheFileFromItsBytes",
+"TestExtractAHugeTextRidesAsAReference",
+"TestExtractConformance"
+],
+"rows": [
+{
+"body": "1d1b6c4bd453786969e957cfcf827fee2511fd20d53770684b33ad9690aa0ff9",
+"code_sha": "e73bf50862543a776332dbed23ae64e903371fad20f62cc52d8b69508c1f7f62",
+"name": "TestExtractOfficeFilesAreReadAsBefore"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "e73bf50862543a776332dbed23ae64e903371fad20f62cc52d8b69508c1f7f62",
+"name": "TestExtractAFileThatCannotBeReadIsThatItemsError"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "e73bf50862543a776332dbed23ae64e903371fad20f62cc52d8b69508c1f7f62",
+"name": "TestExtractHTMLLosesItsMarkupAndScripts"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "e73bf50862543a776332dbed23ae64e903371fad20f62cc52d8b69508c1f7f62",
+"name": "TestExtractMaxBytesBoundsWhatIsRead"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "e73bf50862543a776332dbed23ae64e903371fad20f62cc52d8b69508c1f7f62",
+"name": "TestExtractAPageIsReadFromItsHTMLRef"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "e73bf50862543a776332dbed23ae64e903371fad20f62cc52d8b69508c1f7f62",
+"name": "TestExtractSniffNamesTheFileFromItsBytes"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "e73bf50862543a776332dbed23ae64e903371fad20f62cc52d8b69508c1f7f62",
+"name": "TestExtractAHugeTextRidesAsAReference"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "e73bf50862543a776332dbed23ae64e903371fad20f62cc52d8b69508c1f7f62",
+"name": "TestExtractConformance"
+}
+]
+},
+"go_26_variadic_helper_test.go": {
+"digests": {
+"1": [
+[
+"TestParseAnObjectWithHTMLBecomesAPage",
+"112d341906cc92a91b824efa3915840a44effcfb5d68d4f17f27ea7fce061eb1"
+],
+[
+"TestParseABlobOfHTMLKeepsItsRef",
+"341a9fb202e71ec280d76e30d29a4d6fc18fe552fc7a54a71833395c0269d84f"
+],
+[
+"TestParseALocalFileIsReadWithoutTheBlobPort",
+"2e068d9e420b506e70a9c3547590f293cd4335b948dc4010946ea73c456397c6"
+],
+[
+"TestParseARecordIsItsMessageAndItsTruncation",
+"93f19a2f99c0a66c730b978380ad8d0185bb1a83cb5c5dc71085d193e5bc958e"
+],
+[
+"TestParseConformance",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+]
+]
+},
+"names": [
+"TestParseAnObjectWithHTMLBecomesAPage",
+"TestParseABlobOfHTMLKeepsItsRef",
+"TestParseALocalFileIsReadWithoutTheBlobPort",
+"TestParseARecordIsItsMessageAndItsTruncation",
+"TestParseConformance"
+],
+"rows": [
+{
+"body": "004595e2a37e10883a958a2eb44570028a188d0266fea2aaff4fbe208590f9f0",
+"code_sha": "1a6ff288c27723db35f19ec4a09c2fab3a5f4b40f2fd1d1e3034bd5f8f5abb83",
+"name": "TestParseAnObjectWithHTMLBecomesAPage"
+},
+{
+"body": "80cb4c435c4329407fc315cc88287349abfa6c0894fa488fb807f95e59b7a0de",
+"code_sha": "1a6ff288c27723db35f19ec4a09c2fab3a5f4b40f2fd1d1e3034bd5f8f5abb83",
+"name": "TestParseABlobOfHTMLKeepsItsRef"
+},
+{
+"body": "c207f8edec798ece2a169ee3f15a6a4d94d7dbfd0357229e4e363dde7075dc68",
+"code_sha": "1a6ff288c27723db35f19ec4a09c2fab3a5f4b40f2fd1d1e3034bd5f8f5abb83",
+"name": "TestParseALocalFileIsReadWithoutTheBlobPort"
+},
+{
+"body": "730785491e35574d6ed05b976a4eeef37774cf143ad315e7543aa0fb4a0603ee",
+"code_sha": "1a6ff288c27723db35f19ec4a09c2fab3a5f4b40f2fd1d1e3034bd5f8f5abb83",
+"name": "TestParseARecordIsItsMessageAndItsTruncation"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "1a6ff288c27723db35f19ec4a09c2fab3a5f4b40f2fd1d1e3034bd5f8f5abb83",
+"name": "TestParseConformance"
+}
+]
+},
+"go_x1_vectors_test.go": {
+"digests": {
+"1": [
+[
+"TestFrameReadsTheRequestVectors",
+"41f70fc744eaa7eb19955181cfa4dc25420fa0cacf4e9338b00ca3abed3ac31e"
+],
+[
+"TestFrameWritesTheVectorsByteForByte",
+"71eb8fd576dc4e8e77996f6d1d87ff132b369f55c32d8d7b8d5412efecb5d537"
+],
+[
+"TestFrameRefusesWhatTheSpecRefuses",
+"c5a82c78a7e66dc115d027a8e15816497609aa6339c4528501b7d015a121664d"
+],
+[
+"TestFrameIsDeclaredInDescribe",
+"ec193cd8a7f4a04184e5bfacb8c82f39f59bddc25bbf34d776981a2f8aa156e3"
+],
+[
+"TestFrameHeaderIsNotHTMLEscaped",
+"4001bda1187bb2f32e1b6a38d605a566cefd2a4617b8eda9e8755f2eeb968577"
+]
+]
+},
+"names": [
+"TestFrameReadsTheRequestVectors",
+"TestFrameWritesTheVectorsByteForByte",
+"TestFrameRefusesWhatTheSpecRefuses",
+"TestFrameIsDeclaredInDescribe",
+"TestFrameHeaderIsNotHTMLEscaped"
+],
+"rows": [
+{
+"body": "d9d48c36f07479b9d54468f6cbcc2d52c6d9a81244151671e9d47a287fb7b090",
+"code_sha": "b549fb00a57914619b9deb498e79addddfb9ba72c664039730f4c774ccc84bf0",
+"name": "TestFrameReadsTheRequestVectors"
+},
+{
+"body": "4d4532d617ff9f1a7e349201e683cbb6f011c74ba85e8062ca6e6fc599475b29",
+"code_sha": "b549fb00a57914619b9deb498e79addddfb9ba72c664039730f4c774ccc84bf0",
+"name": "TestFrameWritesTheVectorsByteForByte"
+},
+{
+"body": "ccdcc85466b5700160af190ba65b62b112e5112d8b1b6db1b13da4ad290679a3",
+"code_sha": "b549fb00a57914619b9deb498e79addddfb9ba72c664039730f4c774ccc84bf0",
+"name": "TestFrameRefusesWhatTheSpecRefuses"
+},
+{
+"body": "54a784b25894f58e5b34ffe0577d5eb9bd58472add11af6aacf02cc1c18a5eca",
+"code_sha": "b549fb00a57914619b9deb498e79addddfb9ba72c664039730f4c774ccc84bf0",
+"name": "TestFrameIsDeclaredInDescribe"
+},
+{
+"body": "8e50c1af1db38909e636b1bc333b54fa431f095b5d5b0b3fdcfc0576f95f108d",
+"code_sha": "b549fb00a57914619b9deb498e79addddfb9ba72c664039730f4c774ccc84bf0",
+"name": "TestFrameHeaderIsNotHTMLEscaped"
+}
+]
+},
+"go_x2_table_subtests_test.go": {
+"digests": {
+"1": [
+[
+"TestConnectRelaysBothWays",
+"26436d1237e0d87f2c012e097e0b4ac23488bc46f26ac83446e51b556117251e"
+],
+[
+"TestSessionClosedWhenTheClientLeaves",
+"5b78928c316f99ecc0ac4efa727bd41581a3f8e8829e7cbd2dc4a60759281f63"
+],
+[
+"TestBadPasswordIsRefused",
+"74bb3af08e4cad62cbe5df20c7813760261cedae8f373a57eea5af8f92e593d1"
+],
+[
+"TestUnsupportedCommandIsRefusedCleanly",
+"cb99745ab68a3004fcc37d26cf341fa8a4fd81ffa24ee68b5f705947a47554cb"
+],
+[
+"TestNoAcceptableMethod",
+"c7578ab37640d0f34a3451be0b636ec527ec52c43024c12f8404b39eb13cc97e"
+],
+[
+"TestDialFailureMapsToAReplyCode",
+"a825869cb211baa4c623797cef6f6b166e7c9614d34f3c9e3da7e483de1c1612"
+],
+[
+"TestDialFailureReachesTheClient",
+"8a7bc9ed1f84c56ab1449c14efcb2530e8485a8373bdfa3c3ddf98a2bf988b54"
+],
+[
+"TestRequestAddressKinds",
+"d32324a1ea178054f4d7f5166acf3e53aa582cd296e6e3624cc1943fe93aff84"
+],
+[
+"TestUnsupportedAddressKind",
+"453130c788c66fa12691267188aefb3f8592d246e7afa45386e14096d7b51119"
+],
+[
+"TestReplyGivesTheBoundAddress",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestNewRelayNeedsAGate",
+"51c315188512994d4c28c422b7c863069496c75aaca847b9fb320504400fd783"
+]
+]
+},
+"names": [
+"TestConnectRelaysBothWays",
+"TestSessionClosedWhenTheClientLeaves",
+"TestBadPasswordIsRefused",
+"TestUnsupportedCommandIsRefusedCleanly",
+"TestNoAcceptableMethod",
+"TestDialFailureMapsToAReplyCode",
+"TestDialFailureReachesTheClient",
+"TestRequestAddressKinds",
+"TestUnsupportedAddressKind",
+"TestReplyGivesTheBoundAddress",
+"TestNewRelayNeedsAGate"
+],
+"rows": [
+{
+"body": "d69456bcb7ebdfe2f65a07f1ea111eb916404930fbd9084586c307336dc87c38",
+"code_sha": "78930846cdfb67edb6985ab5da3a97b8e873b87cff69849ca7e255cc0762b45c",
+"name": "TestConnectRelaysBothWays"
+},
+{
+"body": "a22bbb20217ee4ef7d56381ce2fa9f8bc0cf0bccd44711279926e38f8600bbec",
+"code_sha": "78930846cdfb67edb6985ab5da3a97b8e873b87cff69849ca7e255cc0762b45c",
+"name": "TestSessionClosedWhenTheClientLeaves"
+},
+{
+"body": "bac389fedecd77ec3e93cb016fa88f2dc0edf215a0cee1062c274fd1f7d0530e",
+"code_sha": "78930846cdfb67edb6985ab5da3a97b8e873b87cff69849ca7e255cc0762b45c",
+"name": "TestBadPasswordIsRefused"
+},
+{
+"body": "6809e52a9100ebf74e6896b7ba49e70ebcb2d5a8066e7678984e633d314e0757",
+"code_sha": "78930846cdfb67edb6985ab5da3a97b8e873b87cff69849ca7e255cc0762b45c",
+"name": "TestUnsupportedCommandIsRefusedCleanly"
+},
+{
+"body": "ae0510e60f9c281195a0dd57d5824f83d79ea49ae2391a88e4eb44c8b08ec5a6",
+"code_sha": "78930846cdfb67edb6985ab5da3a97b8e873b87cff69849ca7e255cc0762b45c",
+"name": "TestNoAcceptableMethod"
+},
+{
+"body": "d59db4a0e0e7d402da6f4149dc1c9b705f9359eeba47048d7838fbb8848af00f",
+"code_sha": "78930846cdfb67edb6985ab5da3a97b8e873b87cff69849ca7e255cc0762b45c",
+"name": "TestDialFailureMapsToAReplyCode"
+},
+{
+"body": "1b1a0194f3fc1f9f26997944f372f8156fc670f38fd5f6e5dcbc763c44d1fc0c",
+"code_sha": "78930846cdfb67edb6985ab5da3a97b8e873b87cff69849ca7e255cc0762b45c",
+"name": "TestDialFailureReachesTheClient"
+},
+{
+"body": "72bcf9c3fc11f98d5b670a30945c1a03b1b6f720ba0efc5d5182c078cd48b959",
+"code_sha": "78930846cdfb67edb6985ab5da3a97b8e873b87cff69849ca7e255cc0762b45c",
+"name": "TestRequestAddressKinds"
+},
+{
+"body": "96624eedc9c3d3b186364dd0c98bddd06aa863ce762588ec63fb1699e17920cc",
+"code_sha": "78930846cdfb67edb6985ab5da3a97b8e873b87cff69849ca7e255cc0762b45c",
+"name": "TestUnsupportedAddressKind"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "78930846cdfb67edb6985ab5da3a97b8e873b87cff69849ca7e255cc0762b45c",
+"name": "TestReplyGivesTheBoundAddress"
+},
+{
+"body": "0763136627b4b7b40b23217d3358065d408ef6260e99033a4b24985c5df7b72a",
+"code_sha": "78930846cdfb67edb6985ab5da3a97b8e873b87cff69849ca7e255cc0762b45c",
+"name": "TestNewRelayNeedsAGate"
+}
+]
+},
+"go_x3_table_run_test.go": {
+"digests": {
+"1": [
+[
+"TestClassesSetThePragmasOfEveryConnection",
+"205680a33e69067fc73763c037a3a216ea167dc23fc50eeee532ee95f1d07251"
+],
+[
+"TestClassesRefuseWhatTheyDoNotKnowNamingThePath",
+"0d9a2f9c469fcf818ea426ec997342d3a1e88aafc981698555bb0f40715c4ddd"
+]
+]
+},
+"names": [
+"TestClassesSetThePragmasOfEveryConnection",
+"TestClassesRefuseWhatTheyDoNotKnowNamingThePath"
+],
+"rows": [
+{
+"body": "a1668a425c0449714ee19145bbe236d6ab440237d6017ad2beff72bc7a51aa07",
+"code_sha": "9f094e6cb08bb97f04ec8e0f897152294a568784b73373c0fd03ca1c9eeaf717",
+"name": "TestClassesSetThePragmasOfEveryConnection"
+},
+{
+"body": "0e32a0aa1db38488bc20ec7a13dced0e758cf08ee7442d92ea746e04947d8c47",
+"code_sha": "9f094e6cb08bb97f04ec8e0f897152294a568784b73373c0fd03ca1c9eeaf717",
+"name": "TestClassesRefuseWhatTheyDoNotKnowNamingThePath"
+}
+]
+},
+"go_x4_map_param_test.go": {
+"digests": {
+"1": [
+[
+"TestTimesRefusesASlowTestAndASlowSuite",
+"106e42bacecbeaa543f040b142404abaf07055a8091a477dbf81a0ab885b12a4"
+],
+[
+"TestTimesPassesAFastSuiteButNotAFailingOne",
+"ff4804fd3529e25e53fca5932d974dc31f29fecac221c30bf1fcbb45f7594426"
+]
+]
+},
+"names": [
+"TestTimesRefusesASlowTestAndASlowSuite",
+"TestTimesPassesAFastSuiteButNotAFailingOne"
+],
+"rows": [
+{
+"body": "29d57964a4ea0d2c04c91d24064dde77b0faf3f347a560cd623e2e793e3ed347",
+"code_sha": "d2851af65f2a2927cacff7abaf63479735d02de6088fbbea3fa82522d1463b38",
+"name": "TestTimesRefusesASlowTestAndASlowSuite"
+},
+{
+"body": "009b7009951402acc0833115afa9e9c8e36a693fc9f512a609f573ba0e00648a",
+"code_sha": "d2851af65f2a2927cacff7abaf63479735d02de6088fbbea3fa82522d1463b38",
+"name": "TestTimesPassesAFastSuiteButNotAFailingOne"
+}
+]
+},
+"go_x5_import_scan_test.go": {
+"digests": {
+"1": [
+[
+"TestToSearch",
+"ac36207c04b85e0f450bad730c9b5b029a579a6607468e8b091c4971c8697a5d"
+],
+[
+"TestToVectors",
+"48f0ef11902afb16934c1d0be391cd9fe2abcae0f9052aa344e307adc92a4aa8"
+],
+[
+"TestFuse",
+"16bed85af98c6737a2293c995e03231e2377d17338d57f91c5a4d51cd4c6d499"
+],
+[
+"TestRowsComeBackUnderTheirOwnNames",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestPackageImportsNoIO",
+"357cff6807c05426d069493c154a0279376dd75833705dae66b28d7f3e7b3087"
+]
+]
+},
+"names": [
+"TestToSearch",
+"TestToVectors",
+"TestFuse",
+"TestRowsComeBackUnderTheirOwnNames",
+"TestPackageImportsNoIO"
+],
+"rows": [
+{
+"body": "daf32bd98f4da108388d1439e9eb9168fd72741d701b80079a189760de060e35",
+"code_sha": "16b69618f792671f098aee41252411da89e8688420fd2d101e3a92c1adc6a970",
+"name": "TestToSearch"
+},
+{
+"body": "9e98398b0dfdbfb80bcf6f82bd36bd5e49adae8ccc329e113956d468e5f388fa",
+"code_sha": "16b69618f792671f098aee41252411da89e8688420fd2d101e3a92c1adc6a970",
+"name": "TestToVectors"
+},
+{
+"body": "d13e623c52fcb6509819eb2e3f3729a8f466147b7e68a0493fe3215ff4cb4134",
+"code_sha": "16b69618f792671f098aee41252411da89e8688420fd2d101e3a92c1adc6a970",
+"name": "TestFuse"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "16b69618f792671f098aee41252411da89e8688420fd2d101e3a92c1adc6a970",
+"name": "TestRowsComeBackUnderTheirOwnNames"
+},
+{
+"body": "f0dcd9c74ce9c9969128181e6a0b114394f7c05292af54507e24940323bc0d0b",
+"code_sha": "16b69618f792671f098aee41252411da89e8688420fd2d101e3a92c1adc6a970",
+"name": "TestPackageImportsNoIO"
+}
+]
+},
+"go_x6_external_import_test.go": {
+"digests": {
+"1": [
+[
+"TestDoorWildcardOpensForAnyNameInTheConfig",
+"60ecd0ebddf032a2676b16c7a7049cef965b4ee789658954ac6e71a573cbe628"
+],
+[
+"TestDoorWildcardDescribesTheDoorThatWasAsked",
+"13402b7545b4e4c05f936b2295fb4c17481dac553d7ad2ed3dc3a765d91c3d12"
+],
+[
+"TestDoorWildcardIsNotThereUnlessDeclared",
+"ca6ba015cf0847940404e116882b33eeff23b184c6ba5466277cf9a61f2fe8f6"
+]
+]
+},
+"names": [
+"TestDoorWildcardOpensForAnyNameInTheConfig",
+"TestDoorWildcardDescribesTheDoorThatWasAsked",
+"TestDoorWildcardIsNotThereUnlessDeclared"
+],
+"rows": [
+{
+"body": "d4d6c9a6335e6d566edec75735c449c2bde602f9fdf6020773fbc14601b8a933",
+"code_sha": "4374e810eadcaca1e66e9f8ebc6e1c61a877ee9a856fd4cf4c231f8f149194e5",
+"name": "TestDoorWildcardOpensForAnyNameInTheConfig"
+},
+{
+"body": "8da2cbba4e70bc983e44c71480a687844d86bae3b165cafaebdabbfba3463f47",
+"code_sha": "4374e810eadcaca1e66e9f8ebc6e1c61a877ee9a856fd4cf4c231f8f149194e5",
+"name": "TestDoorWildcardDescribesTheDoorThatWasAsked"
+},
+{
+"body": "10754cd701dd185fc300b0b32f600bd64cfd5e0fb472c8d58a314dbb6e0dfce4",
+"code_sha": "4374e810eadcaca1e66e9f8ebc6e1c61a877ee9a856fd4cf4c231f8f149194e5",
+"name": "TestDoorWildcardIsNotThereUnlessDeclared"
+}
+]
+},
+"lib.rs": {
+"digests": {
+"1": [
+[
+"plain",
+"8c412f53860592f80cfa1e9fc829c9b8e965c6e0e954a6da48ee46c5fddd2f1c"
+],
+[
+"ghost",
+"177c1fa3edeb90a837f7c8252b281b67cb608c6bab1140140865a59b8816cad6"
+]
+]
+},
+"names": [
+"plain",
+"ghost"
+],
+"rows": [
+{
+"body": "8c412f53860592f80cfa1e9fc829c9b8e965c6e0e954a6da48ee46c5fddd2f1c",
+"code_sha": "989ff49b43feafd5daef46d2c7534c7452a96c23b60f7aaa4cf61c6550e7431c",
+"name": "plain"
+},
+{
+"body": "f4cda08d86c87c30b27f5a22b0c27c61e079ed0828953fb6e9be248a1fc5cbf2",
+"code_sha": "989ff49b43feafd5daef46d2c7534c7452a96c23b60f7aaa4cf61c6550e7431c",
+"name": "ghost"
+}
+]
+},
+"p_test.go": {
+"digests": {
+"1": [
+[
+"TestA",
+"5fbca89542857e781c18d6c6d62c64cce62e04a129e9261f0c77fd22291b788c"
+],
+[
+"FuzzF",
+"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+],
+[
+"TestRuns",
+"114c656ea2533efba8f771037b17b9d9ed2b83f5721072ff25ab4b6ef1373fd8"
+],
+[
+"TestMethod",
+"8d2d946cfe692d1d8b24f146675e818e1032e5f2be295bec0af1f8761c63143b"
+],
+[
+"sub one",
+"be81a7ec7d9c4d92f80e470ea6ff1a8058e2863faf7654506fd597dce8bccdc5"
+],
+[
+"helper",
+null
+],
+[
+"raw name",
+"a3414b466af062315da57f502b72431011eae69aabe9c2780fc1a6e55fa4e61e"
+]
+]
+},
+"names": [
+"TestA",
+"FuzzF",
+"TestRuns",
+"TestMethod",
+"sub one",
+"helper",
+"raw name"
+],
+"rows": [
+{
+"body": "29ffa5805a028c6116e2e347e6915beb115ba0b7ffb7d082d59699a9c3d87a37",
+"code_sha": "0d362ded9e09660df254d58773bde9468113dda75a6f0d9358884ff36271ff20",
+"name": "TestA"
+},
+{
+"body": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+"code_sha": "0d362ded9e09660df254d58773bde9468113dda75a6f0d9358884ff36271ff20",
+"name": "FuzzF"
+},
+{
+"body": "57b60f0d6812949b1604c95ced78f7ca5a88a172c35da91d338a8eb396d24da2",
+"code_sha": "0d362ded9e09660df254d58773bde9468113dda75a6f0d9358884ff36271ff20",
+"name": "TestRuns"
+},
+{
+"body": "1fe639c177ae29280cebf8c20382d0caf9cf93dfb340a3d3a93c2855a932fab7",
+"code_sha": "0d362ded9e09660df254d58773bde9468113dda75a6f0d9358884ff36271ff20",
+"name": "TestMethod"
+},
+{
+"body": "be81a7ec7d9c4d92f80e470ea6ff1a8058e2863faf7654506fd597dce8bccdc5",
+"code_sha": "0d362ded9e09660df254d58773bde9468113dda75a6f0d9358884ff36271ff20",
+"name": "sub one"
+},
+{
+"body": null,
+"code_sha": "0d362ded9e09660df254d58773bde9468113dda75a6f0d9358884ff36271ff20",
+"name": "helper"
+},
+{
+"body": "1db930bef7c2be3f872ccd4edbaa246c42781e95fedf95d4f8ecbd7b84a9f927",
+"code_sha": "0d362ded9e09660df254d58773bde9468113dda75a6f0d9358884ff36271ff20",
+"name": "raw name"
+}
+]
+},
+"py_00_selftest_fixture.py": {
+"digests": {
+"1": [
+[
+"test_gates_run",
+"e250660e1da089b037e60a96c29fdbababdc332f2a97228ea1256df8436bfbc8"
+],
+[
+"test_gates_reject_malformed",
+"e250660e1da089b037e60a96c29fdbababdc332f2a97228ea1256df8436bfbc8"
+]
+]
+},
+"names": [
+"test_gates_run",
+"test_gates_reject_malformed"
+],
+"rows": [
+{
+"body": "f95a754ed209b534f7141da2e04bb4d656ea974abccd51d12eab4d3f3a83ed52",
+"code_sha": "1d02e9465ce3af40b5dc8ea32cdb8d93fb274d78471e80d64fa292dff6882ded",
+"name": "test_gates_run"
+},
+{
+"body": "f95a754ed209b534f7141da2e04bb4d656ea974abccd51d12eab4d3f3a83ed52",
+"code_sha": "1d02e9465ce3af40b5dc8ea32cdb8d93fb274d78471e80d64fa292dff6882ded",
+"name": "test_gates_reject_malformed"
+}
+]
+},
+"py_01_test_duration.py": {
+"digests": {
+"1": [
+[
+"test_parses_plain_seconds",
+"554f7df0d5ccf967de5eca247346eb427d82a3a2cd199cbf1bd8437298fabfbf"
+],
+[
+"test_rejects_negative",
+"6b3e74f0f85ae3cac1b1003f7d3a8e3d3c4e05fa793c293ac777dade3f6d7968"
+]
+]
+},
+"names": [
+"test_parses_plain_seconds",
+"test_rejects_negative"
+],
+"rows": [
+{
+"body": "7ca1f6c8cf3b7d11fdb018ba3b79a42217d0c183a67afa68b338369a59798cba",
+"code_sha": "b5606e615bdd69f2c6f35f58cc850890617d6c37eb3f7ab1bce33dde681ca75b",
+"name": "test_parses_plain_seconds"
+},
+{
+"body": "d0b610d415bcf2e95b58295fa9da3e100d2c52d83be3fa8ef6a2363ea533f382",
+"code_sha": "b5606e615bdd69f2c6f35f58cc850890617d6c37eb3f7ab1bce33dde681ca75b",
+"name": "test_rejects_negative"
+}
+]
+},
+"py_02_class_param_tmp.py": {
+"digests": {
+"1": [
+[
+"test_files_per_second",
+"d19a6886fda90bf03fe52f394e8246ac92f72e2eebed958989e79db470739f13"
+],
+[
+"test_size_does_not_slow_it",
+"91c26d320e710e4849dd2f34852d8944b626dc3468dcdf819309d73ca821c1c1"
+],
+[
+"test_peak_stays_flat",
+"a43a811f50e5d9b12b47d8944f3e9fa0abe568edc88bcba895b44e93458aa813"
+],
+[
+"test_second_run_is_a_no_op",
+"9f485c9ec240f7ed3c1f8e65a6354e7f5b4ce87607daec5cf2a63e79d36e4b5f"
+]
+]
+},
+"names": [
+"test_files_per_second",
+"test_size_does_not_slow_it",
+"test_peak_stays_flat",
+"test_second_run_is_a_no_op"
+],
+"rows": [
+{
+"body": "75aaf692b577911ddabfeff5fbf57b1467af0d4b28389e181458c8f23fc9d319",
+"code_sha": "b487688a2bdbd5325ccae0e18ecee713a0959718e6b39f1105fc8d3ccb31c563",
+"name": "test_files_per_second"
+},
+{
+"body": "57ec2d0fa82c545f53c6928300b60d39d095e33c9b79007111b394f1f0ddec27",
+"code_sha": "b487688a2bdbd5325ccae0e18ecee713a0959718e6b39f1105fc8d3ccb31c563",
+"name": "test_size_does_not_slow_it"
+},
+{
+"body": "143ed901fca08d0c4841df40fd05bf7b1451fd74f9ba121ee118d9a23b2777c2",
+"code_sha": "b487688a2bdbd5325ccae0e18ecee713a0959718e6b39f1105fc8d3ccb31c563",
+"name": "test_peak_stays_flat"
+},
+{
+"body": "65ea06aea9dbfbfea1151d17d2bb0fe58b2b6636449a3a8af28b56ab6b8873cc",
+"code_sha": "b487688a2bdbd5325ccae0e18ecee713a0959718e6b39f1105fc8d3ccb31c563",
+"name": "test_second_run_is_a_no_op"
+}
+]
+},
+"py_03_classes_with_blocks.py": {
+"digests": {
+"1": [
+[
+"test_layer_one_reads_in_time",
+"e4c9a7e491b3d31ac4c0ec751cc08a6eb03dc33f9cb954f63b3a44aa52897c2e"
+],
+[
+"test_layer_two_filters",
+"5a276592dc2fc0188b9309cba89d0485011c0531af75cfe7222dc1ce0cd8300d"
+],
+[
+"test_layer_three_stays_small",
+"dc8061e6531047a77f7bc1d2e401a988bc333b23d7fdeef669c3cd1dc80d2f71"
+],
+[
+"test_wake_up_cost",
+"7556bd1ddf315be8c00b798361104b289d420ecc264a50dcf7301f8874873b48"
+],
+[
+"test_wake_up_twice",
+"33638fcc5b9bf9a4be3b462c46595bc472754512fe9cf04e8d16ee9617bbf55c"
+],
+[
+"test_search_hits",
+"f73b027e56cadccae7b5f6c4e8ffced2a95799d81728dc3fda5dd5c2093aa530"
+],
+[
+"test_search_misses",
+"4f5e50b799a568887e7daef6daff401421e72358d04e4ee51feb89ae98e8d56c"
+]
+]
+},
+"names": [
+"test_layer_one_reads_in_time",
+"test_layer_two_filters",
+"test_layer_three_stays_small",
+"test_wake_up_cost",
+"test_wake_up_twice",
+"test_search_hits",
+"test_search_misses"
+],
+"rows": [
+{
+"body": "f08de6d3fbd250ea08e4563b8870dcdb8cfb2946c91cc35bfb5eb334bd6a19e8",
+"code_sha": "221b11c2de4438e13bffad0f14ba9e1bf77975cbdda4131eac94f2a4afe57ba0",
+"name": "test_layer_one_reads_in_time"
+},
+{
+"body": "a629d59280a4286e8345655c461a00165a32cd3302d6bfa945b93d007393181f",
+"code_sha": "221b11c2de4438e13bffad0f14ba9e1bf77975cbdda4131eac94f2a4afe57ba0",
+"name": "test_layer_two_filters"
+},
+{
+"body": "ebc29a6e9d049a9626241872e5381d81df86b426e8a93b4442642e7395aa43c6",
+"code_sha": "221b11c2de4438e13bffad0f14ba9e1bf77975cbdda4131eac94f2a4afe57ba0",
+"name": "test_layer_three_stays_small"
+},
+{
+"body": "1b884cca716add97e3f61a029643afa88c3236201d1d8b00310edae9b8ea6e21",
+"code_sha": "221b11c2de4438e13bffad0f14ba9e1bf77975cbdda4131eac94f2a4afe57ba0",
+"name": "test_wake_up_cost"
+},
+{
+"body": "34b7eee1426f76e69038d5e22302e024bddce1d19e08a3916df03a34cb50e676",
+"code_sha": "221b11c2de4438e13bffad0f14ba9e1bf77975cbdda4131eac94f2a4afe57ba0",
+"name": "test_wake_up_twice"
+},
+{
+"body": "8be40320e7499989fb33f032babceb0f9af9b8b43b63d72d08e4d33bfd19d2b5",
+"code_sha": "221b11c2de4438e13bffad0f14ba9e1bf77975cbdda4131eac94f2a4afe57ba0",
+"name": "test_search_hits"
+},
+{
+"body": "b6c2181952a4514f6edd71ea24eb37afedf8338ff050ea9d7dac715e8721d8bb",
+"code_sha": "221b11c2de4438e13bffad0f14ba9e1bf77975cbdda4131eac94f2a4afe57ba0",
+"name": "test_search_misses"
+}
+]
+},
+"py_04_monkeypatch_classes.py": {
+"digests": {
+"1": [
+[
+"test_rss_is_flat_over_many_reads",
+"05e62f6deae3d13b025ca3ba7e40797b3a7b93b005c98482a8795eec7592a9e3"
+],
+[
+"test_cache_drops_old_entries",
+"691c8f0b2b299e6fddd709e81b7097d5075094f5083a3a1967c79ea18b71bba3"
+],
+[
+"test_handles_are_closed",
+"aa0b5549bc0bc133b4d0651c4c7c3d22249805e77026c593288b36a900ce582d"
+],
+[
+"test_env_is_restored",
+"720ff48e71e1018550731d94ae64551ade8161a5c35f3b1647bc4dc8b367e5e9"
+]
+]
+},
+"names": [
+"test_rss_is_flat_over_many_reads",
+"test_cache_drops_old_entries",
+"test_handles_are_closed",
+"test_env_is_restored"
+],
+"rows": [
+{
+"body": "d7d6d96faa8085ae025b794f0b7df56fcdcc57b0423c12d78bbbd661c2c2b9ba",
+"code_sha": "2cde1389a507820a2eefb00cb054632e598bc0a2e697d55ed5795978f607c238",
+"name": "test_rss_is_flat_over_many_reads"
+},
+{
+"body": "c54dbc6a5e39982b8cd6088b6dbcc6c71e58415670904a8d893c6100db1f129e",
+"code_sha": "2cde1389a507820a2eefb00cb054632e598bc0a2e697d55ed5795978f607c238",
+"name": "test_cache_drops_old_entries"
+},
+{
+"body": "7728e555043d0316d5b247e25882a5bf74da690e03af92f051effc1488e68d82",
+"code_sha": "2cde1389a507820a2eefb00cb054632e598bc0a2e697d55ed5795978f607c238",
+"name": "test_handles_are_closed"
+},
+{
+"body": "b6b07fa2e39ef29947e0370062fb46874ca96607c3bdb5ad4cd42033ea8dbcae",
+"code_sha": "2cde1389a507820a2eefb00cb054632e598bc0a2e697d55ed5795978f607c238",
+"name": "test_env_is_restored"
+}
+]
+},
+"py_05_fstring_heavy.py": {
+"digests": {
+"1": [
+[
+"test_recall_at_five",
+"7901d33d338361e5ddce4354b1f7bc2458377ad86fbd1f3d4412e66afcc6b8d2"
+],
+[
+"test_recall_at_ten",
+"b25e1be0a2d758a56a098766ea68058fdb6d73231ef806b11c724d33e04cfce6"
+]
+]
+},
+"names": [
+"test_recall_at_five",
+"test_recall_at_ten"
+],
+"rows": [
+{
+"body": "83df292de272606203d82308aa51e0a7890dac674b4bd35f26e104ef58414701",
+"code_sha": "ed18fba567d1790e7b10478f9c14466955987f4e73fa906832f645032c85af6a",
+"name": "test_recall_at_five"
+},
+{
+"body": "9efaa0b704fce407ee97308eeb7ebe213ea8fcb09c28876b2007d0215dfe0b93",
+"code_sha": "ed18fba567d1790e7b10478f9c14466955987f4e73fa906832f645032c85af6a",
+"name": "test_recall_at_ten"
+}
+]
+},
+"py_06_many_top_tests_raises.py": {
+"digests": {
+"1": [
+[
+"test_put_then_get",
+"c1224e59f489a66cef50fb62828115598d9677f40e3ec61e33c26d681f665fcb"
+],
+[
+"test_empty_key_is_refused",
+"e70e534fe681d1ae1d1a7ea0a64dec425ef1aaec2def23420208d2b8614fb496"
+],
+[
+"test_missing_key_raises",
+"78639efd9947cdffba649b3fa12cad4ad4cba555ee72b41d6f1014d5943da2a4"
+],
+[
+"test_unicode_keys_round_trip",
+"05534e6879ea253c44a19f90037aa152696e027bfb2de1cb9755dcbfd6e38716"
+],
+[
+"test_json_dump_keeps_non_ascii",
+"14d83826b17d399029e2cceb677b555d8c8bf51c1c44052f1b5d2af4847a11d9"
+],
+[
+"test_overwrite_keeps_last",
+"9bb932b8857bf1c5732e154b248da4cd45dd21fbd1b7d0ddb4639784339cb854"
+],
+[
+"test_two_backends_do_not_share",
+"f522a7d01800cf0e8177131c7cd3f0d2ee171f4d52b8b375c3f50c3d487a73c8"
+],
+[
+"test_bad_json_raises",
+"562c1dee9f8c0b4d23c155ed0c358c18551b7d38a3585b7f10edc43e7d3aae73"
+],
+[
+"test_rows_are_a_dict",
+"29b9c8c480792b7a1188f1a27ec19a9599ab975d284a567966d63089d319b4be"
+],
+[
+"test_long_value",
+"945eb8019e26dce43ee7b97c2dc2b4d0fff716be04b2c2b7f56cfc21cd72ff1c"
+],
+[
+"test_none_value",
+"4bbf106e8691c26e9e1ae1b3ef1d4701425d2d71506393326aabf00a6c11be14"
+],
+[
+"test_type_error_on_unhashable_key",
+"12241e21ca75d3dfcd08e1d1d3ede61ca171023c470e006ca7b0bc6a8c6e9da8"
+]
+]
+},
+"names": [
+"test_put_then_get",
+"test_empty_key_is_refused",
+"test_missing_key_raises",
+"test_unicode_keys_round_trip",
+"test_json_dump_keeps_non_ascii",
+"test_overwrite_keeps_last",
+"test_two_backends_do_not_share",
+"test_bad_json_raises",
+"test_rows_are_a_dict",
+"test_long_value",
+"test_none_value",
+"test_type_error_on_unhashable_key"
+],
+"rows": [
+{
+"body": "6a4093968db7616fb3bf70c36506bba5eee6f6c41eb737de77dfb6dce1f2b97e",
+"code_sha": "113bc4a4b16d6d0ef802c444cd926c9c64d915538f48e46810e494a1b8b90da6",
+"name": "test_put_then_get"
+},
+{
+"body": "611198bfa270c86878a8b86394097c5facbfd8de5f406eea0dc18e97f39501f8",
+"code_sha": "113bc4a4b16d6d0ef802c444cd926c9c64d915538f48e46810e494a1b8b90da6",
+"name": "test_empty_key_is_refused"
+},
+{
+"body": "e869eaece8e453648eba617cc4f8b283a6ceae35ea5d0ccda3fcafe26a137d45",
+"code_sha": "113bc4a4b16d6d0ef802c444cd926c9c64d915538f48e46810e494a1b8b90da6",
+"name": "test_missing_key_raises"
+},
+{
+"body": "55935109e4ee912753b645ccfe08f0f54100aa03966d7157995d150565a72dfa",
+"code_sha": "113bc4a4b16d6d0ef802c444cd926c9c64d915538f48e46810e494a1b8b90da6",
+"name": "test_unicode_keys_round_trip"
+},
+{
+"body": "15d749b9cc8adb380bd17b0639b62ab78444111e013bf86659cfd82d1439086a",
+"code_sha": "113bc4a4b16d6d0ef802c444cd926c9c64d915538f48e46810e494a1b8b90da6",
+"name": "test_json_dump_keeps_non_ascii"
+},
+{
+"body": "eb9baecbcaceb9d0b1fdabc238d2329654cb1b25aef2b69d321dc120b8e20e92",
+"code_sha": "113bc4a4b16d6d0ef802c444cd926c9c64d915538f48e46810e494a1b8b90da6",
+"name": "test_overwrite_keeps_last"
+},
+{
+"body": "68aad477feb174268be4114050105ffbfafe41c8b0ff35fb5d774a251e10c9c7",
+"code_sha": "113bc4a4b16d6d0ef802c444cd926c9c64d915538f48e46810e494a1b8b90da6",
+"name": "test_two_backends_do_not_share"
+},
+{
+"body": "b8ddf3fa3bb3556353fb14d2395f0d65b094715a8a4313105edb8b7d4e6eaa78",
+"code_sha": "113bc4a4b16d6d0ef802c444cd926c9c64d915538f48e46810e494a1b8b90da6",
+"name": "test_bad_json_raises"
+},
+{
+"body": "994276a2c26d7df14165b14ceb49bac96b896cd3f2c2261fed5fc4f1409c3ba4",
+"code_sha": "113bc4a4b16d6d0ef802c444cd926c9c64d915538f48e46810e494a1b8b90da6",
+"name": "test_rows_are_a_dict"
+},
+{
+"body": "3236f58f65ef48490844cc5c56ee74eb61f7558ea409277b90617c39995bf0ce",
+"code_sha": "113bc4a4b16d6d0ef802c444cd926c9c64d915538f48e46810e494a1b8b90da6",
+"name": "test_long_value"
+},
+{
+"body": "b925536345a2096cfd8d2f110ca8c7a463b73a09393695c7fb8f91544fc9e8d8",
+"code_sha": "113bc4a4b16d6d0ef802c444cd926c9c64d915538f48e46810e494a1b8b90da6",
+"name": "test_none_value"
+},
+{
+"body": "fb65a08e97c6c4319cb7194fa1318bb996ffcac99a7fa0c5f6d77fccb2ac8f35",
+"code_sha": "113bc4a4b16d6d0ef802c444cd926c9c64d915538f48e46810e494a1b8b90da6",
+"name": "test_type_error_on_unhashable_key"
+}
+]
+},
+"py_07_mock_decorators_unicode.py": {
+"digests": {
+"1": [
+[
+"test_status_prints_a_box",
+"d8b3b5980a22aae49e762b33cc7cb71ef71bfba84fad6d096fbcf6a3af8d7a78"
+],
+[
+"test_status_reads_the_config",
+"2da5890806748022ae0d395ebe8c6ae5a268d5b746a63ae0253f8783792c6d84"
+],
+[
+"test_init_in_an_empty_folder",
+"36f64b92d96d954906b18043fa49ca09ee2a3b5aa1028db07d09f2c964f877b1"
+],
+[
+"test_help_is_printed",
+"4d6666531189aa455bfc514d080e986c7b4371bf9dcece458c9769e6e833c004"
+],
+[
+"test_lambda_as_hook",
+"897cdc7e501bc80467ce9407501c6cbb6827f25ba81204669675700151813714"
+],
+[
+"test_language_from_env",
+"3c2f1fc4015233aeea66632ad860116aa9bf0217cd884bf954a8f041b681d089"
+],
+[
+"test_unknown_command_exits",
+"9147de87627ca61ee36065179e9325e238f4e4c6bae53db81e7923c0cb43f20d"
+],
+[
+"test_prompt_answers",
+"cd812cb1630191d7aff9cdfa7e47176c221ea71a2c96cdab27e33af1e6082464"
+],
+[
+"test_wide_characters_line_up",
+"0d12e9380f1ce711842d2e9e868829b4a98e06f72858110308e275d137ea9f14"
+],
+[
+"test_subprocess_is_called_once",
+"beea83f6020490ab9600f9c409e52406f4b0c41a3fda49de48ec9164e687a25f"
+]
+]
+},
+"names": [
+"test_status_prints_a_box",
+"test_status_reads_the_config",
+"test_init_in_an_empty_folder",
+"test_help_is_printed",
+"test_lambda_as_hook",
+"test_language_from_env",
+"test_unknown_command_exits",
+"test_prompt_answers",
+"test_wide_characters_line_up",
+"test_subprocess_is_called_once"
+],
+"rows": [
+{
+"body": "8c90f7e74af648c3a7f26745024013aceb3e46ee06b77caea2dfa6550a95ce69",
+"code_sha": "d5f79fde911020aafef257a49ebbe044f52a7f419fd351dff7612de737e3f8fa",
+"name": "test_status_prints_a_box"
+},
+{
+"body": "772a264cde1b0f40c72071b39109e20e4b4b97eb8be4f772c8529386c87d5dcf",
+"code_sha": "d5f79fde911020aafef257a49ebbe044f52a7f419fd351dff7612de737e3f8fa",
+"name": "test_status_reads_the_config"
+},
+{
+"body": "9dbffe22499ba44fd146890c4f2788fb1ba92a0bde98d5bde377763257df4ce5",
+"code_sha": "d5f79fde911020aafef257a49ebbe044f52a7f419fd351dff7612de737e3f8fa",
+"name": "test_init_in_an_empty_folder"
+},
+{
+"body": "909b94a28ad47003b77bb819886920cf84b162a51c20098d63ed5ed82b1a3745",
+"code_sha": "d5f79fde911020aafef257a49ebbe044f52a7f419fd351dff7612de737e3f8fa",
+"name": "test_help_is_printed"
+},
+{
+"body": "23f678ff31fa1dc2c5b7e8a65ec5361f87e95fda0fe4998d356145a1d975c79e",
+"code_sha": "d5f79fde911020aafef257a49ebbe044f52a7f419fd351dff7612de737e3f8fa",
+"name": "test_lambda_as_hook"
+},
+{
+"body": "78b6977986e0baaf31711d6f7c34b80f3fa847429af2efdf05537ceb076b86e3",
+"code_sha": "d5f79fde911020aafef257a49ebbe044f52a7f419fd351dff7612de737e3f8fa",
+"name": "test_language_from_env"
+},
+{
+"body": "fb4d3b70b9ac6d1c9aba5b50b5475615e5d4392f1628daf8c1cc8d87dc3b7939",
+"code_sha": "d5f79fde911020aafef257a49ebbe044f52a7f419fd351dff7612de737e3f8fa",
+"name": "test_unknown_command_exits"
+},
+{
+"body": "732f58da2ab2297063e0878071d0368a5edadd3c1178a8717be1b81b17754178",
+"code_sha": "d5f79fde911020aafef257a49ebbe044f52a7f419fd351dff7612de737e3f8fa",
+"name": "test_prompt_answers"
+},
+{
+"body": "c7191891f999413bbb9ad2afbb5bd038d53cf0b184d4b2cb806d2bb36471efe1",
+"code_sha": "d5f79fde911020aafef257a49ebbe044f52a7f419fd351dff7612de737e3f8fa",
+"name": "test_wide_characters_line_up"
+},
+{
+"body": "50dda15525b94714c39cf7b36734abca391126f03fa8fd21c7dc4d331d31a702",
+"code_sha": "d5f79fde911020aafef257a49ebbe044f52a7f419fd351dff7612de737e3f8fa",
+"name": "test_subprocess_is_called_once"
+}
+]
+},
+"py_08_tmp_path_tests.py": {
+"digests": {
+"1": [
+[
+"test_missing_file_is_empty",
+"e2645eea7283c05274e915d2d25e6544958a01c38ad42bfbf0cc8e7a62689f0b"
+],
+[
+"test_extra_key_is_kept",
+"7332a769023a1248678c55092882f328580ea3ad69a874aa69180b61cca819e5"
+],
+[
+"test_nested_key",
+"29515b26c34b32116a9d0d641b429cf51c433c00cfd50644c9e6e325b806e1aa"
+],
+[
+"test_list_value",
+"641af9f0df6c5f353b8709e9e0b90b75cfd33219ba8e4fdaf1bda0edb77948ea"
+],
+[
+"test_bool_value",
+"2b2dd0edd29bf2a3431f3bf381b4252025828a44ee89de78a8b8348698c21a1b"
+],
+[
+"test_overwrite",
+"b692183890511beeab5cc071444b901b7bae041ab821ac992b927609b70420d9"
+],
+[
+"test_two_files",
+"315b88b78653f7313ad29d8589398ff0184c05d54b0e830b95355cb1ecbfb1fe"
+],
+[
+"test_subfolder",
+"f75d7e809a80b565c0d065a33810cfcb35cf89eefccb79c643a13197f8efae33"
+],
+[
+"test_empty_object",
+"4d1022735a34b7821b16ec6279693db7faa806b82e3b9b90feb5e84f5b309ac6"
+],
+[
+"test_string_value",
+"d34958567cc8164f5890c65515aefd963c266078252fb13f0226ea234f8075a5"
+]
+]
+},
+"names": [
+"test_missing_file_is_empty",
+"test_extra_key_is_kept",
+"test_nested_key",
+"test_list_value",
+"test_bool_value",
+"test_overwrite",
+"test_two_files",
+"test_subfolder",
+"test_empty_object",
+"test_string_value"
+],
+"rows": [
+{
+"body": "160cf683202f8290f01b44fbd0356e9f98ac0c7d355e345c9e61c700f23aeab3",
+"code_sha": "834fb151713f91f22860e0cde6179bb8b43821b7e00d2db3b44a99c79b1641c9",
+"name": "test_missing_file_is_empty"
+},
+{
+"body": "c7ecb7e6caba1b6191c82419fdc624f5aedd3aeef1c3ee80012511721f0fe275",
+"code_sha": "834fb151713f91f22860e0cde6179bb8b43821b7e00d2db3b44a99c79b1641c9",
+"name": "test_extra_key_is_kept"
+},
+{
+"body": "a24937c0613038885499bb214ba9c2ea67a1f6d01fc51352d16bde54366db1bc",
+"code_sha": "834fb151713f91f22860e0cde6179bb8b43821b7e00d2db3b44a99c79b1641c9",
+"name": "test_nested_key"
+},
+{
+"body": "a54fdc7803563d459278edd3b7226128b16c3d1873f4a96ccd5ee2869d8bf41f",
+"code_sha": "834fb151713f91f22860e0cde6179bb8b43821b7e00d2db3b44a99c79b1641c9",
+"name": "test_list_value"
+},
+{
+"body": "8bd657bba83969baec8d8837b550d8661f6ad71f22b85f543bf5c43d57d50499",
+"code_sha": "834fb151713f91f22860e0cde6179bb8b43821b7e00d2db3b44a99c79b1641c9",
+"name": "test_bool_value"
+},
+{
+"body": "2376e6a0e6036e255509e04b453c0931ba8c6b0fb305579890f1f61bbee88254",
+"code_sha": "834fb151713f91f22860e0cde6179bb8b43821b7e00d2db3b44a99c79b1641c9",
+"name": "test_overwrite"
+},
+{
+"body": "cb13f6a9d6eb0c2f1cb5dd38144be27859ed05ff6085e175a9f5d94dc7320b76",
+"code_sha": "834fb151713f91f22860e0cde6179bb8b43821b7e00d2db3b44a99c79b1641c9",
+"name": "test_two_files"
+},
+{
+"body": "956600bf4c5c110ca3ccea9d54314bb0adf8bb962d07c687d0a64322c6165239",
+"code_sha": "834fb151713f91f22860e0cde6179bb8b43821b7e00d2db3b44a99c79b1641c9",
+"name": "test_subfolder"
+},
+{
+"body": "6fcdeea72f21bf7ff3236eddcd44eca6e6ad92f085ba05ff04c68ff929596db3",
+"code_sha": "834fb151713f91f22860e0cde6179bb8b43821b7e00d2db3b44a99c79b1641c9",
+"name": "test_empty_object"
+},
+{
+"body": "e1e3467170400a9819c815f56a714273d53b8aacd8a78b4e6f62bc50807e95e7",
+"code_sha": "834fb151713f91f22860e0cde6179bb8b43821b7e00d2db3b44a99c79b1641c9",
+"name": "test_string_value"
+}
+]
+},
+"py_09_long_docstrings.py": {
+"digests": {
+"1": [
+[
+"test_split_keeps_each_exchange",
+"d2e6c0d4d566fd35c603a91fa966f8f8d127a885c9a5c7f98eb53faef9f1bc7a"
+],
+[
+"test_split_drops_noise",
+"dfa6da05d72b56b3f645f9f0832c05fa6cb926fe3135304954e1c4a8c9016de6"
+],
+[
+"test_split_handles_non_ascii",
+"094307fdf4428539814a6ebf1d2714a7936a967b80194104a554d96f96c26014"
+],
+[
+"test_split_of_nothing",
+"a067dcd4b4fdf2397f8ee47b09fcfbbad71da3b0ef7ec3f49debc22858ba84fd"
+]
+]
+},
+"names": [
+"test_split_keeps_each_exchange",
+"test_split_drops_noise",
+"test_split_handles_non_ascii",
+"test_split_of_nothing"
+],
+"rows": [
+{
+"body": "abaf7167a7edfadcdc5fe41724b075534544e5a2e0ad762fd23ad0d54b86ff1e",
+"code_sha": "75d555f1b21bfdb3ce8a5d97062d1a5a609db90d476c9d8c9d70298ad383c807",
+"name": "test_split_keeps_each_exchange"
+},
+{
+"body": "4f4afbee8c8b3cca5ae83b90ed70d2c63cd3581b05f07cb7ca792cd6e8a4b1e5",
+"code_sha": "75d555f1b21bfdb3ce8a5d97062d1a5a609db90d476c9d8c9d70298ad383c807",
+"name": "test_split_drops_noise"
+},
+{
+"body": "af45711c170fe96d8fd4413af73dcd1a7da1a39f4d78cc291607137830c69031",
+"code_sha": "75d555f1b21bfdb3ce8a5d97062d1a5a609db90d476c9d8c9d70298ad383c807",
+"name": "test_split_handles_non_ascii"
+},
+{
+"body": "28364a39368f3554fcb021d04bd780c303c98b02d377f8924ee4b0346d43fc29",
+"code_sha": "75d555f1b21bfdb3ce8a5d97062d1a5a609db90d476c9d8c9d70298ad383c807",
+"name": "test_split_of_nothing"
+}
+]
+},
+"py_10_three_test_classes.py": {
+"digests": {
+"1": [
+[
+"test_spaces",
+"6bbc222b53fe27cec808966b696aa6d9afff4097c0fe4f4d322015fd8f5a2ed4"
+],
+[
+"test_tabs",
+"93f6e9d6d2d9a6b015959fc2891c18cc775072f06930d062c04073f6ac8f94bb"
+],
+[
+"test_newlines",
+"296f1ac1ff9818964e6a497bb2d4de5790494cf5ee8aac331e8aefa0221a5ed6"
+],
+[
+"test_empty",
+"6e9812bf452162ea61c3b19d254c746f85065bec5d3fcb1bdf059935aaa86a2b"
+],
+[
+"test_unicode_space",
+"17af4b91f40cff3c2892dd827c5c97db5a8a19254733fe1c10b9390790c4b514"
+],
+[
+"test_write_and_read",
+"aafcaff0d612624d06c9fcbaa33c23a6b5b66b1366468633a6953fc801fb60c6"
+],
+[
+"test_many_files",
+"254cbae6aed157b7b5debb0b97160ebfe2241c3edb02c893006be96e6fbe79b1"
+],
+[
+"test_name",
+"5b9e5cefad0a204406a67e457dc4cb4825de7b02d4fdbc366406ce57d62ba4af"
+],
+[
+"test_nested",
+"c7ac129e06b90908e14f4ea2adca519924168af46e063669cb3a9c346bf9a0e7"
+],
+[
+"test_suffix",
+"d3d1f35140a57fcc7eca6458959a00b48900caba554f2ef231a7575bdec0f888"
+],
+[
+"test_none",
+"8c8d6ca251f6afd3451bb3764b86cdbc0dcb5da287be89d74be9c13423498376"
+],
+[
+"test_long",
+"45c9878c543dac63f3bfca96677d34f48559bfe6dd79e0585379bda9c7a35a14"
+],
+[
+"test_one_char",
+"1badf663daebc99bd9272b0b5d46608c71bb5d1186bdd757f008c8ef33ed33a2"
+],
+[
+"test_format",
+"693461d618356b021ef7acbaf1bd34bb025acbe6f23eb094f45bdfe782d07491"
+],
+[
+"test_dash",
+"bd97fd6a44c87ea89a83cff00f84941d9a2a4057c422c255f9d55532cfe79720"
+]
+]
+},
+"names": [
+"test_spaces",
+"test_tabs",
+"test_newlines",
+"test_empty",
+"test_unicode_space",
+"test_write_and_read",
+"test_many_files",
+"test_name",
+"test_nested",
+"test_suffix",
+"test_none",
+"test_long",
+"test_one_char",
+"test_format",
+"test_dash"
+],
+"rows": [
+{
+"body": "b3a5bbac9f590b8be929aa974eb066124cff4c8e16a69d18bb7d896393ef1f6f",
+"code_sha": "832f4b237f8c19a044fb2fd3f8e5d8926e9d2935d15eddef45788e816ed4b09f",
+"name": "test_spaces"
+},
+{
+"body": "677c928bd9b6da77e8a6145891f727dbb403dfca033455c29b9f2cefb3349b2e",
+"code_sha": "832f4b237f8c19a044fb2fd3f8e5d8926e9d2935d15eddef45788e816ed4b09f",
+"name": "test_tabs"
+},
+{
+"body": "2c90f094ccbcfe8141b62bd2d566bf933908457f214363fb00d3219e7d88940e",
+"code_sha": "832f4b237f8c19a044fb2fd3f8e5d8926e9d2935d15eddef45788e816ed4b09f",
+"name": "test_newlines"
+},
+{
+"body": "6620154e4902270aefc001b6b5330c246946b0ba3f1d05b73be6089ea02cc1f5",
+"code_sha": "832f4b237f8c19a044fb2fd3f8e5d8926e9d2935d15eddef45788e816ed4b09f",
+"name": "test_empty"
+},
+{
+"body": "96481721c42a3adc8cc4f6d86358cd03a39940ac1d03ca47bb2623aaf46bc3aa",
+"code_sha": "832f4b237f8c19a044fb2fd3f8e5d8926e9d2935d15eddef45788e816ed4b09f",
+"name": "test_unicode_space"
+},
+{
+"body": "c44de6f07d1b128499d558c4aee9c8bf571d0a457fd001dc876ac6b1d2be1f09",
+"code_sha": "832f4b237f8c19a044fb2fd3f8e5d8926e9d2935d15eddef45788e816ed4b09f",
+"name": "test_write_and_read"
+},
+{
+"body": "a015d86ecbf25a3aaf895e706a98250f2a9b6c818cdd8dcdee45af5988d9d16e",
+"code_sha": "832f4b237f8c19a044fb2fd3f8e5d8926e9d2935d15eddef45788e816ed4b09f",
+"name": "test_many_files"
+},
+{
+"body": "bed463afeae8f1aef301a21feada1df4e1334d27e21ba323da54144677601084",
+"code_sha": "832f4b237f8c19a044fb2fd3f8e5d8926e9d2935d15eddef45788e816ed4b09f",
+"name": "test_name"
+},
+{
+"body": "c63072943fb2b6a165c034cd5d39d4ad4eeebaa3d8c29364e5689a23935b2c36",
+"code_sha": "832f4b237f8c19a044fb2fd3f8e5d8926e9d2935d15eddef45788e816ed4b09f",
+"name": "test_nested"
+},
+{
+"body": "6d637725f3a3750de70ceec8f383195558d028b6107dfdaea01136158e4c793c",
+"code_sha": "832f4b237f8c19a044fb2fd3f8e5d8926e9d2935d15eddef45788e816ed4b09f",
+"name": "test_suffix"
+},
+{
+"body": "9bb23dd3cb89235ecc49c1dd67765e5a5ee5ee807df90cefe5728c070f0bd315",
+"code_sha": "832f4b237f8c19a044fb2fd3f8e5d8926e9d2935d15eddef45788e816ed4b09f",
+"name": "test_none"
+},
+{
+"body": "b07587a8bf69c037619cb8cc67e0b557b9a4f86f679380a49a8b9e799cbe9c11",
+"code_sha": "832f4b237f8c19a044fb2fd3f8e5d8926e9d2935d15eddef45788e816ed4b09f",
+"name": "test_long"
+},
+{
+"body": "3c5d1aef2e4b77755a1bd3f7863f8d40ff43a7b116c19273951f6d1c2d467957",
+"code_sha": "832f4b237f8c19a044fb2fd3f8e5d8926e9d2935d15eddef45788e816ed4b09f",
+"name": "test_one_char"
+},
+{
+"body": "5657b0ed2b2aae5fea0865321dbd1dd85100efe87c85adfc7843fc756281ffa4",
+"code_sha": "832f4b237f8c19a044fb2fd3f8e5d8926e9d2935d15eddef45788e816ed4b09f",
+"name": "test_format"
+},
+{
+"body": "4b88b6d9d2919fc372e2d874826e47b297aa420c3b0ab20cbc751a1e0c8ac6a8",
+"code_sha": "832f4b237f8c19a044fb2fd3f8e5d8926e9d2935d15eddef45788e816ed4b09f",
+"name": "test_dash"
+}
+]
+},
+"py_11_eight_small_classes.py": {
+"digests": {
+"1": [
+[
+"test_space",
+"c24215854641e900612f3f7812f322e49ae2f4e5ba3807dd265d5987b8366fa0"
+],
+[
+"test_case",
+"0d2b9a6522c1a377a5f2722d7cba747b04c57f88f3111fa9e142c4d196098d2c"
+],
+[
+"test_empty",
+"037f4cca2396180997d55d2a818cdfde77508e20a60c4162cf0cfd2f96c0a06d"
+],
+[
+"test_only_space",
+"91e7aea658d9dd4d4480cb765b60bd63810409faf289d60f8e5ed96e9dbd7e62"
+],
+[
+"test_underscore",
+"605d26bc43457db6ff50a227443720b25407b708eaad14c365b1ada764d602a1"
+],
+[
+"test_plain",
+"72c3384545672a98107b1cb77e26f6b5968e50737a59e27542584484b74e542d"
+],
+[
+"test_lower",
+"20d64f8360247d63ed0888b149b1d663a59d0cc8f16b3b203576d7815ee7990c"
+],
+[
+"test_upper_is_lost",
+"39033fde34cc9f182089fc5a877f8d9328d2e5e335920fbaa15b03058b44f447"
+],
+[
+"test_twice",
+"7442fac453aced687eaeb411c5b46f3eb118fb24939c3872a839ee9fbc3eb383"
+],
+[
+"test_dash",
+"22806e1f4a6360b2e71a986facdea01e551b7a9b44da107f9e30b955b696786d"
+],
+[
+"test_dot",
+"22ffb960849f8f9c17ac3390fe63657a8528d25f11fd791a643e96f7f2e883ac"
+],
+[
+"test_letters",
+"3ddf08c33657147cff290ac6bc5f295f105940209efb3156d59f0030a9d234c0"
+],
+[
+"test_decode",
+"bdf46eb93348e06d6563e886d6a9fb09f1952550ea2630154727d39ec9e9a5a9"
+],
+[
+"test_long",
+"90626359488b08bf93a7fbde9bc2d6a4b0b4e7a4905ce4096ee831cae8e25080"
+],
+[
+"test_many_underscores",
+"dd3858801503de452f2b64258d027357e10a8cb53bdfcdd79622e4985d5391b0"
+],
+[
+"test_str",
+"1e253a7daad1fda62e5c61683f701babbc96337376aed23dc2314ade662e2385"
+],
+[
+"test_not_bytes",
+"4c55f384fca3a333b548177f781f5694210bb5b9e5b01cb11fca2db7f918b51c"
+],
+[
+"test_identity",
+"f06e4baebd45a5b2bb37948ae852903ef02778222c6c175524b83cd834302fbb"
+]
+]
+},
+"names": [
+"test_space",
+"test_case",
+"test_empty",
+"test_only_space",
+"test_underscore",
+"test_plain",
+"test_lower",
+"test_upper_is_lost",
+"test_twice",
+"test_dash",
+"test_dot",
+"test_letters",
+"test_decode",
+"test_long",
+"test_many_underscores",
+"test_str",
+"test_not_bytes",
+"test_identity"
+],
+"rows": [
+{
+"body": "f62d3fbf82ef8d001224f99aee65eff8204dce7c118fc5526a88ec60f64d8d6d",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_space"
+},
+{
+"body": "b7a34e90a99ed50393af40839ac5bc06452afee10996f9624d031d5247f7b70b",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_case"
+},
+{
+"body": "f8b9b0d30bd8f2fd335be97eceaab222db30cea9a740ebfc388157059423c3a0",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_empty"
+},
+{
+"body": "69a65ca4862b80ef9feb63ab317cd98e0ae0367ea34b45162d30a20c61918d9d",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_only_space"
+},
+{
+"body": "f4d8632d4d43e8e1db58231fe7eea4a29fd6b28db411d3908ac84975b9a75bca",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_underscore"
+},
+{
+"body": "368d4b7c3b33478844b9a7d40146b6401da54f5037dc822f57519e99c8c253a6",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_plain"
+},
+{
+"body": "90005d1f88401aa2f02c32c6c4888291c5a8d9ff9affb546bcc01e92c1ce5089",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_lower"
+},
+{
+"body": "def55c717dcc860dfbd88de3872fb94b65725989dfdab0f018ba72a1890cabbb",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_upper_is_lost"
+},
+{
+"body": "fedc1aa18c60f5bdb9255da1d89c3a184d42909d8841dd9ba14fda75b45f8813",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_twice"
+},
+{
+"body": "5f7d40d8fd67981d757d0b800100fc6a10ca1644a0797a418aab46861fc76619",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_dash"
+},
+{
+"body": "9d61933ee5c3328f4670aa8288a7b6c75465cc70f30c394253430768914bfd42",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_dot"
+},
+{
+"body": "a2123e809a05f649665aae55035fa90e5af72aa4a4a9075d97a1956c90b301dd",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_letters"
+},
+{
+"body": "257c0099ac9cb2f4064a31b2ea1f1906a25afddd0a743a0f6655cedf1daf6661",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_decode"
+},
+{
+"body": "d63e328787b3039e9bca02f0c227aa62d888b4aab1151327a5831e341e4c5325",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_long"
+},
+{
+"body": "bfcf949b438621c6aeaeba2b73c304ea028db22a6b2b40df473cc5ae06ffec13",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_many_underscores"
+},
+{
+"body": "9f4b9458667e7654b50f04769d0264b992eec49cedafe4e42ac652548c86713d",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_str"
+},
+{
+"body": "8f9a4a724ecd3aaae4a65809ab63b750cd1740645122bebe82d8c81a1e2bca6c",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_not_bytes"
+},
+{
+"body": "31ffcd887546312f732121e4935fa11edbbef6c482211762d92932a542b07694",
+"code_sha": "4d02a0c553e4e129b22b5cc5590d98b7585ec643f020c849ccfe8507bb69b0e8",
+"name": "test_identity"
+}
+]
+},
+"py_12_yield_fixture_unicode.py": {
+"digests": {
+"1": [
+[
+"test_nordic_names",
+"64a67b14ad8f46ee430d6948cd9038ec407a28a1fbdf9a92717295baf2246d61"
+],
+[
+"test_japanese_names",
+"94a0f76e80dd6806c04bbc0312d8dc2ad32d2812dbdc2e148b6c245a2322f70b"
+],
+[
+"test_greek_names",
+"8905f9981375f77eb22d30eeb6a6ffb42859bc68a6bf7ee20d8454bf50e8e8cb"
+],
+[
+"test_russian_names",
+"0af7a707010377047dbd7968357c0160854cd0feb836bee8ebc12790d6bab8b3"
+],
+[
+"test_arabic_names",
+"ac05250459719bf65cec90b449ce21922b1dca2d201cba74b3499440cc41b2c5"
+],
+[
+"test_unknown_language",
+"6826a92d60d5f4f5e87a434cc91cdf4e17b9be1508fe5e45a5baee8687c933f6"
+],
+[
+"test_env_language",
+"3846903470c629dc2439dfb025690bcbdea45db11a86658442874f5de8009af6"
+],
+[
+"test_mocked_reader",
+"53d81a238db91ccef519854c4365ded9220367f4b20455c5a3d417d84ade0ea7"
+],
+[
+"test_same_name_twice",
+"ae419db0695dc17b18c621ace06339d4b16ac43ecc9088691dc4427e5787e294"
+],
+[
+"test_emoji_is_not_a_name",
+"839a6104f70873d788d9f38557ab328bfd56d0fb650f8a4229906c2ce3701b10"
+]
+]
+},
+"names": [
+"test_nordic_names",
+"test_japanese_names",
+"test_greek_names",
+"test_russian_names",
+"test_arabic_names",
+"test_unknown_language",
+"test_env_language",
+"test_mocked_reader",
+"test_same_name_twice",
+"test_emoji_is_not_a_name"
+],
+"rows": [
+{
+"body": "241b70120af1bbdcd1a0c7a49653700bcdccb784528bb2e5b37ba010fd708d29",
+"code_sha": "a905a8fad6fbbebf928b9629096fd3d8b8ef55e843ea9357f78a47ffa405f744",
+"name": "test_nordic_names"
+},
+{
+"body": "1ab8e4b25b9d12c6fcf2f22fc90f75f2a1aeaef44928f3d1ab5002273855b0d8",
+"code_sha": "a905a8fad6fbbebf928b9629096fd3d8b8ef55e843ea9357f78a47ffa405f744",
+"name": "test_japanese_names"
+},
+{
+"body": "66d78e93018b14bb9b9bf4be83611e0c2107039dbaf57554528cd9baf25c12c8",
+"code_sha": "a905a8fad6fbbebf928b9629096fd3d8b8ef55e843ea9357f78a47ffa405f744",
+"name": "test_greek_names"
+},
+{
+"body": "e7d27a69a72d3a51dcdee6a0e2fecbcae42dc9ba00544ce5c5c426c0f3f1ce76",
+"code_sha": "a905a8fad6fbbebf928b9629096fd3d8b8ef55e843ea9357f78a47ffa405f744",
+"name": "test_russian_names"
+},
+{
+"body": "202e8bd546b33c27914cffe99588b5578125f3d3ef71a4a9e9b00ff5f51d7ffd",
+"code_sha": "a905a8fad6fbbebf928b9629096fd3d8b8ef55e843ea9357f78a47ffa405f744",
+"name": "test_arabic_names"
+},
+{
+"body": "af3dfdab613fb25c7e09d11bbfbe1c281e62890ef3973b411e2fe2878bfb038d",
+"code_sha": "a905a8fad6fbbebf928b9629096fd3d8b8ef55e843ea9357f78a47ffa405f744",
+"name": "test_unknown_language"
+},
+{
+"body": "641de3d4f3e465f40787f8a6faeb39083f9820b622ba1c5f48f7fc88f8d8c09f",
+"code_sha": "a905a8fad6fbbebf928b9629096fd3d8b8ef55e843ea9357f78a47ffa405f744",
+"name": "test_env_language"
+},
+{
+"body": "bb0caeea74261a4f211e2b96c24c023e470ce781e5fa47502e4b3266ba482463",
+"code_sha": "a905a8fad6fbbebf928b9629096fd3d8b8ef55e843ea9357f78a47ffa405f744",
+"name": "test_mocked_reader"
+},
+{
+"body": "ebea1ca7edf36ec55ad215e928f60c491bee35cc0280163f68397469acad7c4b",
+"code_sha": "a905a8fad6fbbebf928b9629096fd3d8b8ef55e843ea9357f78a47ffa405f744",
+"name": "test_same_name_twice"
+},
+{
+"body": "07545fb631b017b2690193b8f1c5c45ee24ddc60c7aa4a6a1a781a50afdf0dac",
+"code_sha": "a905a8fad6fbbebf928b9629096fd3d8b8ef55e843ea9357f78a47ffa405f744",
+"name": "test_emoji_is_not_a_name"
+}
+]
+},
+"py_13_two_helpers.py": {
+"digests": {
+"1": [
+[
+"test_header_first",
+"9f801cb00a17af47e027639ed9d420c4eadb494807a7ed7c44b37a803e122320"
+],
+[
+"test_every_row",
+"b089e9f31e78624c2dc8e4f1a98fdffff4a9cd1c0fc7d167867ec513ec8869a5"
+],
+[
+"test_round_trip",
+"f45cb40abd1de6303518e205993b3141048c43dbbd355c3beb1bf11688aa9649"
+],
+[
+"test_empty",
+"c2dcabe328207de84781d1bff910fe8857af57ca9ccff3e7701f2296f0fa31fb"
+]
+]
+},
+"names": [
+"test_header_first",
+"test_every_row",
+"test_round_trip",
+"test_empty"
+],
+"rows": [
+{
+"body": "6e1e8484dfc1c81abf4c884c9b6340cfa53f18be0840f706e80ceea22462e156",
+"code_sha": "20047393e304a6400a3eb61f59e32a5649a70aa8d1420a6ca8ae348243e2c5b9",
+"name": "test_header_first"
+},
+{
+"body": "31f2a48ff3e28f4deaa4dc03f9bd8994893c296f0c7a2c6e552412ae47268c3d",
+"code_sha": "20047393e304a6400a3eb61f59e32a5649a70aa8d1420a6ca8ae348243e2c5b9",
+"name": "test_every_row"
+},
+{
+"body": "b206a564affdd297987a108a6166ff6983f3cd1f52d44d840cd99959c8dfd0bc",
+"code_sha": "20047393e304a6400a3eb61f59e32a5649a70aa8d1420a6ca8ae348243e2c5b9",
+"name": "test_round_trip"
+},
+{
+"body": "aa810ff5ec2ab75ab91017768bca7d43d6dde65f44cadcace365177dbc262ec8",
+"code_sha": "20047393e304a6400a3eb61f59e32a5649a70aa8d1420a6ca8ae348243e2c5b9",
+"name": "test_empty"
+}
+]
+},
+"py_14_unicode_literals.py": {
+"digests": {
+"1": [
+[
+"test_spanish",
+"008a7f6036276ced4ac566bbdf0e077cfdb1673ed868152624eb6b5655eab660"
+],
+[
+"test_low_quotes",
+"ec6b583cde7844526e9cc9a2ee7e9bad477307a9181560a5cea2b067e3886db6"
+],
+[
+"test_german",
+"bafb83cf6d429d3ed1611694d2b2fa9ab29dc2d19cf00e392b0bb47597ccd50e"
+],
+[
+"test_french",
+"26b16b5400bd893e539ce48218a155199260e59a576ec7ba0edbff2c232a3e5e"
+],
+[
+"test_hungarian",
+"515f65d799b98060792346a4bdc53e4a64809f1178475be97dcac73b5199d8ff"
+],
+[
+"test_turkish",
+"321f734a030d4c2fb5c5231314e67f16a79006eef412582f01340b43acd96c9c"
+],
+[
+"test_greek",
+"25938dedd66c92560e4d5410eda233926f8c30d284fa413d8f97a2a251d65f6e"
+],
+[
+"test_russian",
+"463220451b3b6ec41192c96191a322c9803f8a1ef094e072f88c2e67eb5b69d0"
+],
+[
+"test_japanese",
+"a1c495f804f90dff17ff8e44159e9fe03c947db65bbd281e77cb30cbf9ac612f"
+],
+[
+"test_chinese",
+"211290eb4650a62556ca52388ae2c91ac2c297945d8deeb43ccd55237983bfa7"
+],
+[
+"test_korean",
+"5ee01195268c6ac73ecfa9a2ce24ca39bebf942c14639f43316b808d1b77fd9a"
+],
+[
+"test_hebrew",
+"b7c0473025382c99106a06b2efc70cd27a0eb329f46ef795cee8f5d57561143d"
+],
+[
+"test_arabic",
+"968ea93cb6e2228bb2b92847fdb71f4633c726764787f17affafab3f1e677629"
+],
+[
+"test_hindi",
+"d375ea0fddaa72f09020e797bf9b51ff8aac60cd57a9aee6d93aae35388f324f"
+],
+[
+"test_emoji",
+"3f0dd30acda715df4a8b06656c388d345cc23752d8c48d8e48b0f5d65b5f2cc4"
+],
+[
+"test_combining_marks",
+"a4f6fe63c60dbfd51dac7b419e9a1167ad4c767c7fe05d0499ec4c7a5888f62f"
+],
+[
+"test_mixed",
+"cb08165abe73d2190e05efcffd0b29771e8ce43c9727b297cfd29ebde917d977"
+]
+]
+},
+"names": [
+"test_spanish",
+"test_low_quotes",
+"test_german",
+"test_french",
+"test_hungarian",
+"test_turkish",
+"test_greek",
+"test_russian",
+"test_japanese",
+"test_chinese",
+"test_korean",
+"test_hebrew",
+"test_arabic",
+"test_hindi",
+"test_emoji",
+"test_combining_marks",
+"test_mixed"
+],
+"rows": [
+{
+"body": "19fa81d0b86c441a49f817f21d778cd534ef3d3ff58983e6e6e4fd67d73f651c",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_spanish"
+},
+{
+"body": "d7c482ddfc011fdfe4e913b1dd53ab8ab23632e7ebede17dbe70ad0b114e8c6a",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_low_quotes"
+},
+{
+"body": "705eb3f53865068ae480acfe25af705e67d0b23c6a3fc03aca3f82a75c65ea1b",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_german"
+},
+{
+"body": "99b23e5e9e00d2a2683d1eda7dce8681b735b13be83e81564d05d716f801b08a",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_french"
+},
+{
+"body": "d803f844a1dbb78f7b4900379261b742737793c7e7cba21ff24f69dbef67a94d",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_hungarian"
+},
+{
+"body": "cade131c45690227d8b270a088ea34b2f534a991906a9c5ca68a87b51ddafaf5",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_turkish"
+},
+{
+"body": "926d58d773eb66edd10823ba987caa9dae6b4112951bedc2b91e312355faaff8",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_greek"
+},
+{
+"body": "6bd2a906d229932072d649564927f081985d0cd8b6b1bd0a6e126406d8d92123",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_russian"
+},
+{
+"body": "622bfbb2bf74bd60be8598fd5b336436c19ce31675389893b521c48eab4f5438",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_japanese"
+},
+{
+"body": "2aa4593a84ff16e44145749a41f836da46033314092075e6a27f33e2d386e8a7",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_chinese"
+},
+{
+"body": "36cd4d3b5f5716e1684791956c4a377863a2a55d07f54173f70dcd3791917593",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_korean"
+},
+{
+"body": "f09282dabdd7b43b378bed3390409c4767ee52e71d5fe81653e53a28de71f4df",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_hebrew"
+},
+{
+"body": "b8ee24918867e56b45d67feab3196100b23d9d4c253f98190db71962cb57b124",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_arabic"
+},
+{
+"body": "cf4744a77e2862113d932b07b80bb00a6ffc3c007d7ffe237e51bd164c2010d3",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_hindi"
+},
+{
+"body": "668af5af6b29c29dad2521fe57d5e4e4a3240170033dc457be0a594d1855ab64",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_emoji"
+},
+{
+"body": "d7f646cbb8c8298b5238545ac90e32b5167e5f142583cbb574ebdcc33d9da2b1",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_combining_marks"
+},
+{
+"body": "76ddf596c4b9787208b400527d224005791867525510ec895e335b0f0f7967a0",
+"code_sha": "ad67f7367a3431576424d7a14976b11f0d867f4d7b1b7468373c712b3ec123bc",
+"name": "test_mixed"
+}
+]
+},
+"py_15_with_heavy_mock.py": {
+"digests": {
+"1": [
+[
+"test_start_hook_prints_state",
+"61a05b94229951547c5df73b0e395054e104e70dc25ca593ce6a6679af533ea5"
+],
+[
+"test_stop_hook_saves",
+"61d95a8cd532c8803647323c9e2d707d71d6bdef990e25d9062cdd02bc978027"
+],
+[
+"test_hook_with_empty_output",
+"eccb62d9dbe4b6ff230f2fa704b29e03745bebb4df2d72bb1801814adada2d53"
+],
+[
+"test_hook_with_bad_json",
+"342a77dd35647b708fb58860d7b3918d78de73c00d5b1d21e436e7116f745e7d"
+],
+[
+"test_hook_cwd_is_passed",
+"f34957cb9aa90bf1c4ea04317ef89eb4805a187551c02e08f31f0c6fc76eeb03"
+],
+[
+"test_hook_payload_is_json",
+"ade517f8c785da58015a217b1c4f867de8c9f2414230517af7af1be6319e821e"
+],
+[
+"test_hook_name_is_second_arg",
+"e4fa6977889e34a69d10e01c45c215999831be77e22b823aa8d581b5af463cab"
+],
+[
+"test_three_levels_of_with",
+"9e1b1b4ec785cd5aa2c11e210db41cc5882654b7bbccfb34d0360d5f47e113f8"
+],
+[
+"test_hook_error_propagates",
+"7b9f4dea0409fffbff6d03647e334689847e9278463432cfd81dabfce7e74872"
+],
+[
+"test_unicode_payload",
+"6921446bb4754e62b30073a691d13fa7693e89fe6df2d91cdfa238674882c5af"
+]
+]
+},
+"names": [
+"test_start_hook_prints_state",
+"test_stop_hook_saves",
+"test_hook_with_empty_output",
+"test_hook_with_bad_json",
+"test_hook_cwd_is_passed",
+"test_hook_payload_is_json",
+"test_hook_name_is_second_arg",
+"test_three_levels_of_with",
+"test_hook_error_propagates",
+"test_unicode_payload"
+],
+"rows": [
+{
+"body": "3441f4d31ad1869144c6a4f20ab951c4f29aed6b2c4d2e639c1f86718865c017",
+"code_sha": "40b35ad827c614250b3ba979028bcb2f7ad20e1f2195df26dd80031b6d209c9d",
+"name": "test_start_hook_prints_state"
+},
+{
+"body": "d268fb9d461e5bdb1f553cb44595dee6a8b0d4b76fa73651e6a3a54e2e9b7633",
+"code_sha": "40b35ad827c614250b3ba979028bcb2f7ad20e1f2195df26dd80031b6d209c9d",
+"name": "test_stop_hook_saves"
+},
+{
+"body": "a16d9a53f68c8489a60edbc59ecd75f5f93028fffb1a176a3f59f78f2310ee00",
+"code_sha": "40b35ad827c614250b3ba979028bcb2f7ad20e1f2195df26dd80031b6d209c9d",
+"name": "test_hook_with_empty_output"
+},
+{
+"body": "c10867f6887ca5d5e2529996c590ec36f2485738a5a3e60de12ad81824e25d8d",
+"code_sha": "40b35ad827c614250b3ba979028bcb2f7ad20e1f2195df26dd80031b6d209c9d",
+"name": "test_hook_with_bad_json"
+},
+{
+"body": "4858a230e3dfa2c5ae83b2617dfc9324dc91aaf06a8d6cecbd85f74a3521ee1c",
+"code_sha": "40b35ad827c614250b3ba979028bcb2f7ad20e1f2195df26dd80031b6d209c9d",
+"name": "test_hook_cwd_is_passed"
+},
+{
+"body": "83580d03bf1fea94c89986170082bb8337097f418397a85c8831a81c4d22bda6",
+"code_sha": "40b35ad827c614250b3ba979028bcb2f7ad20e1f2195df26dd80031b6d209c9d",
+"name": "test_hook_payload_is_json"
+},
+{
+"body": "a6bdffa4e9849e3a767f5c283c82d18f209d8e271d425efdf2bad27708416f66",
+"code_sha": "40b35ad827c614250b3ba979028bcb2f7ad20e1f2195df26dd80031b6d209c9d",
+"name": "test_hook_name_is_second_arg"
+},
+{
+"body": "ffd7d51117641f42485134e1a739aec7965bd1f9c022929dab4a2da6f360914e",
+"code_sha": "40b35ad827c614250b3ba979028bcb2f7ad20e1f2195df26dd80031b6d209c9d",
+"name": "test_three_levels_of_with"
+},
+{
+"body": "90d46ac00cfb364fa0a9ad004f6a92b9e1eac6e1f5dac943d80b62e0c7da7f13",
+"code_sha": "40b35ad827c614250b3ba979028bcb2f7ad20e1f2195df26dd80031b6d209c9d",
+"name": "test_hook_error_propagates"
+},
+{
+"body": "fd3bbb39f120a94f0cc5e5354feb1d331c198b99b68e699a22767dfc0ae70811",
+"code_sha": "40b35ad827c614250b3ba979028bcb2f7ad20e1f2195df26dd80031b6d209c9d",
+"name": "test_unicode_payload"
+}
+]
+},
+"py_16_classes_unicode.py": {
+"digests": {
+"1": [
+[
+"test_french_hit",
+"b99040e54e80db858cade43532dc50d1cb2cea3ef76af758bb888ac19d08f5f2"
+],
+[
+"test_dash_does_not_break",
+"cfb86f97cedc9d4f40ffc685c5329d3c349568eac7e13797fb00475e51051793"
+],
+[
+"test_japanese_hit",
+"4aa12d7bbd23ac6b2fa9f243d62d74b4a7ba9d85217827e5f1b6d0508c41ff07"
+],
+[
+"test_best_first",
+"6be692589db141749c9701b4361688f3d524d6dbda6b10b078ef5766371bf5bf"
+],
+[
+"test_no_hit_keeps_order",
+"04a021c77f9d27d6190ffda6e10342edb402710a6317551215e4c9a08e2e37a4"
+]
+]
+},
+"names": [
+"test_french_hit",
+"test_dash_does_not_break",
+"test_japanese_hit",
+"test_best_first",
+"test_no_hit_keeps_order"
+],
+"rows": [
+{
+"body": "eb5c8e8013c05cac81e371949d2acfc76ae04132ea94aad3231ce43c3acc20ef",
+"code_sha": "cb7b0b20a9341a27276481e47ab76eab62bfaadb9b3e2341e8ec7c061e8a0a9c",
+"name": "test_french_hit"
+},
+{
+"body": "0a866d93148bb6de0d57cb73e5bf558cea234767a3400a139bd0fa86462ee742",
+"code_sha": "cb7b0b20a9341a27276481e47ab76eab62bfaadb9b3e2341e8ec7c061e8a0a9c",
+"name": "test_dash_does_not_break"
+},
+{
+"body": "a8ad678e06a57dd8801ec44ffe5e531b339ee0319baadeb4137c746a721a4d3e",
+"code_sha": "cb7b0b20a9341a27276481e47ab76eab62bfaadb9b3e2341e8ec7c061e8a0a9c",
+"name": "test_japanese_hit"
+},
+{
+"body": "2a4c77e411d7f524b45302286141121155b4d298cdee327fa9ae6f53ae65053c",
+"code_sha": "cb7b0b20a9341a27276481e47ab76eab62bfaadb9b3e2341e8ec7c061e8a0a9c",
+"name": "test_best_first"
+},
+{
+"body": "3215d8d16d5d32531b311bcdbb62a8297b1f64689a062230da2eccc04b7d803f",
+"code_sha": "cb7b0b20a9341a27276481e47ab76eab62bfaadb9b3e2341e8ec7c061e8a0a9c",
+"name": "test_no_hit_keeps_order"
+}
+]
+},
+"py_17_fstring_unicode_semicolon.py": {
+"digests": {
+"1": [
+[
+"test_french",
+"444d075f1f4f3ae8793c25f67feb6f2257263c4569aae5e9bfe2cecd395e7fc9"
+],
+[
+"test_german",
+"f1ccc1af75af45ca586a9aa530c898fbea70adc7a9681a63040daf7920c1bc28"
+],
+[
+"test_japanese",
+"69257e005cda72055681641f425f75a764ac5149bfc35893d9592411c510648d"
+],
+[
+"test_nested_quotes",
+"dbef8cb998fb5fbbbfa2a81e4f29175743c310b905b7374006948927c956c90a"
+],
+[
+"test_format_spec",
+"a2b28a5c45abba2b49a91660c1f57ce6b4d9721e1e7af96723bb54b9dfe4105e"
+],
+[
+"test_semicolon",
+"dc8f4910cc14a464ffbf2ad10340f9ae6668724ee734df0d718129b317357b43"
+],
+[
+"test_braces_escaped",
+"95914ac6b0072e13027ff61116f8a6ba888427d9df8b939df4617e22b44102e9"
+],
+[
+"test_conversion",
+"df456b806ac37e412bc1984739bfc1fb4afff3cb7bfe6921ee944d2705a48a8a"
+],
+[
+"test_multiline_fstring",
+"2b8692a38b2002a1b5a92fe5408acd9e1ca727f8e0606ad95f4e3bca99e692d1"
+],
+[
+"test_missing_key",
+"a200d7332f23eb680cc7f9879269360d917cc9dee4f07accee980a5c7a2bf232"
+]
+]
+},
+"names": [
+"test_french",
+"test_german",
+"test_japanese",
+"test_nested_quotes",
+"test_format_spec",
+"test_semicolon",
+"test_braces_escaped",
+"test_conversion",
+"test_multiline_fstring",
+"test_missing_key"
+],
+"rows": [
+{
+"body": "f5c5d640086bcbd52dff50912bb180e0f64f67f37f1dccf689fc38ac871cde9c",
+"code_sha": "f46116d392258a7b8fff9f006e05ebb4db1b122ab891704a2b8ed757be6d15f8",
+"name": "test_french"
+},
+{
+"body": "3bb141077f5993291abf5239c10f228127e052c33f63fe30e6cff074a58ab2b3",
+"code_sha": "f46116d392258a7b8fff9f006e05ebb4db1b122ab891704a2b8ed757be6d15f8",
+"name": "test_german"
+},
+{
+"body": "ac0101577cec566f4498c76e02f15aaf805130926d3b8381a4d16d5afb0b15b1",
+"code_sha": "f46116d392258a7b8fff9f006e05ebb4db1b122ab891704a2b8ed757be6d15f8",
+"name": "test_japanese"
+},
+{
+"body": "2f0e136954728495f1a5ae3a2d9783f098d86707e6f88fbf6c554a9b0d1551bf",
+"code_sha": "f46116d392258a7b8fff9f006e05ebb4db1b122ab891704a2b8ed757be6d15f8",
+"name": "test_nested_quotes"
+},
+{
+"body": "cccc14b19b1fe169d0f1c679632072fcdef2b0c7be74b698df8c17a40404da9f",
+"code_sha": "f46116d392258a7b8fff9f006e05ebb4db1b122ab891704a2b8ed757be6d15f8",
+"name": "test_format_spec"
+},
+{
+"body": "99e89e7c90df0ddd54dbfeb92a235ed91c015eea94091583672a3bbd7dd0c3d5",
+"code_sha": "f46116d392258a7b8fff9f006e05ebb4db1b122ab891704a2b8ed757be6d15f8",
+"name": "test_semicolon"
+},
+{
+"body": "90432e3b6e3c748ffa789adab87d527d799a4d7f08be5eb2f1448a24401fd397",
+"code_sha": "f46116d392258a7b8fff9f006e05ebb4db1b122ab891704a2b8ed757be6d15f8",
+"name": "test_braces_escaped"
+},
+{
+"body": "5310b6eef8ea8d632dbfecdf84d8dee164e693422c9ef29518606e8c4eae89eb",
+"code_sha": "f46116d392258a7b8fff9f006e05ebb4db1b122ab891704a2b8ed757be6d15f8",
+"name": "test_conversion"
+},
+{
+"body": "f48f05990aebf831dc584cb8306bd2c72d8368d119ea83e053f48856953b47f9",
+"code_sha": "f46116d392258a7b8fff9f006e05ebb4db1b122ab891704a2b8ed757be6d15f8",
+"name": "test_multiline_fstring"
+},
+{
+"body": "ddfa146fbedfe550c3e5d83361d652b990731ffba9c95b979b25d91773c1cb3e",
+"code_sha": "f46116d392258a7b8fff9f006e05ebb4db1b122ab891704a2b8ed757be6d15f8",
+"name": "test_missing_key"
+}
+]
+},
+"py_18_small_raises_mock.py": {
+"digests": {
+"1": [
+[
+"test_start",
+"8a90519f38064fc45cbe4ffe878b26609ff381abf3c30e5f3e468703b9a29a67"
+],
+[
+"test_unknown_topic",
+"d2dcef2b4b20d512b94cb19df226de5985629196f88866c05952ec6d100a3295"
+],
+[
+"test_printed",
+"75fe8f9d58199610f0ecf233bc95434880b36f8e78b04f4d1ce4f56ae4742213"
+],
+[
+"test_mocked_topic",
+"fe2d2425239816895a42ab26ae604addda23f0aabc180cc55f38fe8ba299468f"
+]
+]
+},
+"names": [
+"test_start",
+"test_unknown_topic",
+"test_printed",
+"test_mocked_topic"
+],
+"rows": [
+{
+"body": "8acdf2705494871514c777700857775a87c1aadb54e5e295515825373983d197",
+"code_sha": "f45dd95a227baeb6bb196093ce9358c8bc8bdc2da7733293bdb80ed7283c6cc5",
+"name": "test_start"
+},
+{
+"body": "6a88fd13dce23d595cd4c3cb8582cfb9a156e3c55df76273aa093432e7c735f7",
+"code_sha": "f45dd95a227baeb6bb196093ce9358c8bc8bdc2da7733293bdb80ed7283c6cc5",
+"name": "test_unknown_topic"
+},
+{
+"body": "f3ac2aa5b5d9d4a1e3b4bd84f2cb43b5a0f00ffd85be5f07f9476b96b6e01c74",
+"code_sha": "f45dd95a227baeb6bb196093ce9358c8bc8bdc2da7733293bdb80ed7283c6cc5",
+"name": "test_printed"
+},
+{
+"body": "78906641a02c8de758ae3e8ae37b7522e8911387eadc6e1a5f0b5d8f86c42f7b",
+"code_sha": "f45dd95a227baeb6bb196093ce9358c8bc8bdc2da7733293bdb80ed7283c6cc5",
+"name": "test_mocked_topic"
+}
+]
+},
+"py_19_seven_classes.py": {
+"digests": {
+"1": [
+[
+"test_one",
+"d11055751c21db442342d676f347e3fa80283994b9a00b4d26bc135c510e0fcd"
+],
+[
+"test_two",
+"adf3637da27ba8ffea19475d8c9ac4df51038e73769b267f5953c8f58795fde6"
+],
+[
+"test_duplicate",
+"dc9019cf74e3517f1c02073c3448d71e987c4b61b6e77b5910b0253fa5e6ff7c"
+],
+[
+"test_none",
+"0d295b4b69444c0c63bfa87c7a0dcd72ec97d265bd21e94e98cd1b0eb50a4ec8"
+],
+[
+"test_sorted",
+"5e723153d97caf41b121c47c6df98a547ada84d80528a31a86b15cc43d20a4c0"
+],
+[
+"test_other_subject",
+"5cfc86b6a80e5c1b960ddbbc4d0d8a86fe445b59ec8bfacc6998ef043a942631"
+],
+[
+"test_two_predicates",
+"1689637412135e1c6a3231c163f1d8d416f8434499bdd88d8abec1721339e89d"
+],
+[
+"test_out_ignores_predicate",
+"098e04f3d05a548a00643433f28df41690ec694e19586662880b509d50c0cb3f"
+],
+[
+"test_empty_predicate",
+"e1e8dbfb467e068863cb416fa2a83d40d27689bc85288cd5b0c323508ce032c4"
+],
+[
+"test_self_loop",
+"4e472962ffed346aaf92b2f56ae592a7340711849b2f24f1687a6ec14f4ea990"
+],
+[
+"test_two_cycle",
+"cd6a87a84d07a8bd50a934760785ba11f0f210ecfa24d588bb815bd87f6b0c85"
+],
+[
+"test_no_infinite_loop",
+"a6e1fe704f0f1bbc68496739da2843d8d9a11cf4aaf192fbf9727c6d171a9bf8"
+],
+[
+"test_ints",
+"11eedb11de078a6499b6a1ea3e06976c3a40e38be6a59bcef3371f0ce3c7b533"
+],
+[
+"test_tuple_edges",
+"0dd6806faf255072108d134fa87c2785db3bf3a3218c103d9492ea030249369e"
+],
+[
+"test_set",
+"4baff015c5344566381c9b58b1a866fa48868266c5cc0c514c09ff829217de29"
+],
+[
+"test_names",
+"bd94d5163a03140b3db705f39a66e8bb524f7a8ce5c1eb382adc4ebd708c9adf"
+],
+[
+"test_cjk",
+"12203ee35f96c8c474fa44f7413be942c415b7de43796b88204996ad4ab86232"
+],
+[
+"test_format",
+"37a5aa895e9367635e22de1b30277360b5747f6bc82b81ff0f41026cb43c9d2f"
+],
+[
+"test_many",
+"7990f9a711fa8709400fe7c88c95e10dce675541ac78ecf9e5606162545a4226"
+],
+[
+"test_many_subjects",
+"247f645eb075822e3cf26ccfeacfb4bf087b7fc7ef99c199c612770b3fad5867"
+],
+[
+"test_clear",
+"f28df4d0d3256a46407689abd64271f2261aa2c7704a9cfb57f3703e0879c1c0"
+]
+]
+},
+"names": [
+"test_one",
+"test_two",
+"test_duplicate",
+"test_none",
+"test_sorted",
+"test_other_subject",
+"test_two_predicates",
+"test_out_ignores_predicate",
+"test_empty_predicate",
+"test_self_loop",
+"test_two_cycle",
+"test_no_infinite_loop",
+"test_ints",
+"test_tuple_edges",
+"test_set",
+"test_names",
+"test_cjk",
+"test_format",
+"test_many",
+"test_many_subjects",
+"test_clear"
+],
+"rows": [
+{
+"body": "761fe245beb1824634ae8745fefa4404135905e332900dec852cae1492a533d5",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_one"
+},
+{
+"body": "a8e6aa8282dcfc15db9b8f0a496e6da6a0af0b5ee679d2d22137afb68e5bdd39",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_two"
+},
+{
+"body": "895e17e77af45c658ca0e605cc03cc1cf4a9ed1b25c3158d154661c7ec742db7",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_duplicate"
+},
+{
+"body": "3447de924c53cf9d57fb94b6096996d770cba3f9d73349ef8860a7f9f722fc68",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_none"
+},
+{
+"body": "412637fea27be3e2b719d9eaa3df5c6c14ee4e68da7d70a15db323983fc4e025",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_sorted"
+},
+{
+"body": "b073778462abbd8b15d7776709bad5fefa1e48880f768f833211ceb0eda93a5e",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_other_subject"
+},
+{
+"body": "d298cca5c70e9ec2c9bf166bf6da2808cef8c4a3eee8c68976b1908ea0fbfa95",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_two_predicates"
+},
+{
+"body": "b046fbd961eadd2437d63f78bd7f00f51c54bcc7e24884897b05ebd06453649a",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_out_ignores_predicate"
+},
+{
+"body": "5177e01f1ea0fab2bf892ac6a4741f94931aa2797c6155463fc826220bd38f0e",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_empty_predicate"
+},
+{
+"body": "c5c9c2b739e6a61f2fa7234f842049cc92e9d77fa11d986a9eb8a1b7df35f6f8",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_self_loop"
+},
+{
+"body": "2e6a95c3299ecc8c97ca1f155b0ba0263a10a473811582adf8501524b43942e2",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_two_cycle"
+},
+{
+"body": "5943712de6a9ac640689b3e757989c549389d3befcc55bed6d5efe85850b3f8f",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_no_infinite_loop"
+},
+{
+"body": "ab4469f237bc748b34247726b0a3dccc65d72e19c5b4e539477f698c10d1e4a6",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_ints"
+},
+{
+"body": "59bf5d63c4ea93cd23bcd73d99e7f2acd4b69a67b29c331159aa0747e77fc787",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_tuple_edges"
+},
+{
+"body": "89d1d1b1d3b2b4f9b4c5ec57631439f92c2cd2b731779cb839cd7eb2c9c0b896",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_set"
+},
+{
+"body": "51ed979d04700705fd418f6c4309ff760bf8b5aba281ba0640037f873c8f4510",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_names"
+},
+{
+"body": "5fb3a3723ff30c2744a0da7b0ab4eb7182d58bc4090312f0403275a04aa14185",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_cjk"
+},
+{
+"body": "b9c903cdecd8b6b64cbf8cff7c29af2d2a9e76eb8a8516bfea130d1588d45c3b",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_format"
+},
+{
+"body": "021cc839b95078050ae43982bcf584ac4311f99a4d91ff661808429cbf413ebc",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_many"
+},
+{
+"body": "1567b50fb5098b5ce4b3f674f1071f681b8911bb7158ebb6fa5eb784a6e5a5b7",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_many_subjects"
+},
+{
+"body": "d0452418dd92543cb681ca84dbc0831d786a9391bde552f6edb8fe905106ce0e",
+"code_sha": "641e1f2deb0b00958a5bf45bd237dc4451dec266589a043c14785d580fbfd2b0",
+"name": "test_clear"
+}
+]
+},
+"py_20_docstring_fstring.py": {
+"digests": {
+"1": [
+[
+"test_stdout_holds_only_frames",
+"72f0b1a8fb9cc04e6e9ad408333a76c464d102cab83389ac7ecb73b825dd2afb"
+],
+[
+"test_stderr_gets_the_log",
+"e0832be041fc8c01c1b8cbdbfbbd6b5c182187fe2a07ccb55316b05349d40af2"
+],
+[
+"test_redirected_stdout",
+"6fa6b20355c7f38d2afc105ba6fe9adf26ff717aeaffc0c78763978bbbc5bdd0"
+]
+]
+},
+"names": [
+"test_stdout_holds_only_frames",
+"test_stderr_gets_the_log",
+"test_redirected_stdout"
+],
+"rows": [
+{
+"body": "e1ce57e6a6f6c83853bc8a3f8e72ec9d657239d34bea4139ad98e1d3d3320b28",
+"code_sha": "022eb31113a4e3ab69b822e9e4e2d22fc0358514150fd1b875defd0cc59a3372",
+"name": "test_stdout_holds_only_frames"
+},
+{
+"body": "8fd53f055cd5528cf623286b6872c0444e249a85801d1c1034fb0e49aaf342a9",
+"code_sha": "022eb31113a4e3ab69b822e9e4e2d22fc0358514150fd1b875defd0cc59a3372",
+"name": "test_stderr_gets_the_log"
+},
+{
+"body": "5f2cf4049412e0a9228c54de01ca223066647a55f66348c8e65c49339c80ee4e",
+"code_sha": "022eb31113a4e3ab69b822e9e4e2d22fc0358514150fd1b875defd0cc59a3372",
+"name": "test_redirected_stdout"
+}
+]
+},
+"py_21_nested_def_in_method.py": {
+"digests": {
+"1": [
+[
+"test_hidden_lines_are_dropped",
+"02a51db135969408d811652c1f419595e349ebd7929db45fc74759aa24832697"
+],
+[
+"test_reader_is_mocked",
+"2919382f1648765378b9b90cee8612d7c6133faa487c354198f1b7e15546d735"
+],
+[
+"test_nested_helper",
+"08b683fd3f9c6f2bcff4308e23cdd7060824f71a619f9111fb2e6e1456bd48a0"
+],
+[
+"test_unicode_text",
+"1840b598f55129b9e492d72f753392357e9a593bcbc5df1faf336d1af588e89a"
+]
+]
+},
+"names": [
+"test_hidden_lines_are_dropped",
+"test_reader_is_mocked",
+"test_nested_helper",
+"test_unicode_text"
+],
+"rows": [
+{
+"body": "84379aa909608e5a964328cd80e1cd2c8a74385cee251714b058409f21d64cf0",
+"code_sha": "754bcc247aaaee3487f5bdd306bebc69a452e07b566b6dc4819308aedbae4379",
+"name": "test_hidden_lines_are_dropped"
+},
+{
+"body": "97d7310f163cb3f3a6fd9b95dd8d52d2417999a60e8d793cfcc7dcff2abe47a7",
+"code_sha": "754bcc247aaaee3487f5bdd306bebc69a452e07b566b6dc4819308aedbae4379",
+"name": "test_reader_is_mocked"
+},
+{
+"body": "c45f746955cd646bcfaee28f8ee4df5b3c8ab55ececca610ec85c67ae4c04db9",
+"code_sha": "754bcc247aaaee3487f5bdd306bebc69a452e07b566b6dc4819308aedbae4379",
+"name": "test_nested_helper"
+},
+{
+"body": "df0382fc8b65268809b214299af0334b4ab48ef55b38a227cd2fae13c2aa08c1",
+"code_sha": "754bcc247aaaee3487f5bdd306bebc69a452e07b566b6dc4819308aedbae4379",
+"name": "test_unicode_text"
+}
+]
+},
+"py_22_many_tests_unicode_mock.py": {
+"digests": {
+"1": [
+[
+"test_asks_every_question",
+"e3323e3d7de6d84aa504ea6d197941f3d93a0c53cdf19c003258d31d0cdae2f0"
+],
+[
+"test_name_with_diacritics",
+"8a9a31780676cef165f3fc40ecfab6223dd89c0e3ebf2b847129b007e4f3e8e9"
+],
+[
+"test_language_answer",
+"63ce3312fcfb626102511d6f5206cd36e69caa680a8dadd9da6a810006dd6665"
+],
+[
+"test_folder_answer",
+"4330ce7252aa79be10f3ef3d31d1d1fa240b6cc624065e80d406acd67593fa0a"
+],
+[
+"test_custom_reader",
+"6738953d9029756acbe94f4344038953230c7a54b39510f53957c46db8babad9"
+],
+[
+"test_empty_questions",
+"b25d308f1d4190417a27aa469a2b860d7082cf6593bf6d10c31982c66cb63627"
+],
+[
+"test_japanese_prompt",
+"e1674613fc1c75a6a29858337cf65deb27ca5f8d07d9ae8e8083488c21747cab"
+],
+[
+"test_emoji_answer",
+"78ca0fc3b56df2b79cd11c7248593813c1c30816add3c7e185989b05697293eb"
+],
+[
+"test_order_kept",
+"1907275da194ee4fe458c4defcc6b4cdbc39cf2987e70bdb6f27711165a03be9"
+],
+[
+"test_written_to_file",
+"12f4b88b85c7a67d24321470b64d3143748158b9ef14c256b86439c1b37e125e"
+],
+[
+"test_reader_called_per_question",
+"e1360def57cbc2feb47b92e59580fb17b765dab02ea946715a7d932d8539965a"
+],
+[
+"test_greek_answer",
+"1e755bd4cafb6307f2a9c26dbca944306e0e566dffeccdf8082ac703fb0ed2f7"
+]
+]
+},
+"names": [
+"test_asks_every_question",
+"test_name_with_diacritics",
+"test_language_answer",
+"test_folder_answer",
+"test_custom_reader",
+"test_empty_questions",
+"test_japanese_prompt",
+"test_emoji_answer",
+"test_order_kept",
+"test_written_to_file",
+"test_reader_called_per_question",
+"test_greek_answer"
+],
+"rows": [
+{
+"body": "32b241790b6f796b800d785a8f56320bf6c4a63eb015a25ef6f695faa892805d",
+"code_sha": "19d3f380485046a5abeae828f5f835ae0e28180a69e604de7380a7db388d12a9",
+"name": "test_asks_every_question"
+},
+{
+"body": "93bbb793e739462d5dea207ac3a00e53fa3d1ba3a9085266e4a86df36ee0f81f",
+"code_sha": "19d3f380485046a5abeae828f5f835ae0e28180a69e604de7380a7db388d12a9",
+"name": "test_name_with_diacritics"
+},
+{
+"body": "63c5dfe1cf12e8a13d3c6a29107487d7028b2fc401b5f445d91c6873fa719a56",
+"code_sha": "19d3f380485046a5abeae828f5f835ae0e28180a69e604de7380a7db388d12a9",
+"name": "test_language_answer"
+},
+{
+"body": "46f541523a46cb3e7877ca89c6f83b6afec948abafae1750e937ccdd3c48cb3e",
+"code_sha": "19d3f380485046a5abeae828f5f835ae0e28180a69e604de7380a7db388d12a9",
+"name": "test_folder_answer"
+},
+{
+"body": "b7135813eda1389cbf68772989acfa9f0fdcb18860e092c54acb4701cb34eb8c",
+"code_sha": "19d3f380485046a5abeae828f5f835ae0e28180a69e604de7380a7db388d12a9",
+"name": "test_custom_reader"
+},
+{
+"body": "1dff2c90083a52201f1b793d2f49c18af62cd8145a2920538ebf332f28d9548b",
+"code_sha": "19d3f380485046a5abeae828f5f835ae0e28180a69e604de7380a7db388d12a9",
+"name": "test_empty_questions"
+},
+{
+"body": "a4b1bac00c970b1baec652c0969ccbea4aca7b4a61df170c84d28b7060e3601c",
+"code_sha": "19d3f380485046a5abeae828f5f835ae0e28180a69e604de7380a7db388d12a9",
+"name": "test_japanese_prompt"
+},
+{
+"body": "039751ce43875fe097b6ea5f4225bb87fc7604b05439156ce6e9a8719731e664",
+"code_sha": "19d3f380485046a5abeae828f5f835ae0e28180a69e604de7380a7db388d12a9",
+"name": "test_emoji_answer"
+},
+{
+"body": "67e8b9a2c94693d49bad5e67f80b6c9205e5b1814041e98af2d95f96b0a0b2c5",
+"code_sha": "19d3f380485046a5abeae828f5f835ae0e28180a69e604de7380a7db388d12a9",
+"name": "test_order_kept"
+},
+{
+"body": "5b8e37ce1dbdba28692bea53b15a7ecb3764d6c0161669ad3859eecb3fc0f9e3",
+"code_sha": "19d3f380485046a5abeae828f5f835ae0e28180a69e604de7380a7db388d12a9",
+"name": "test_written_to_file"
+},
+{
+"body": "832bd6e09fe9681f2edfae4d29a30908cc07127f1ef57b25ba402e6a9df0f570",
+"code_sha": "19d3f380485046a5abeae828f5f835ae0e28180a69e604de7380a7db388d12a9",
+"name": "test_reader_called_per_question"
+},
+{
+"body": "c720c74dc6351c285ae9cf41821cfec1d4175a1ca0c22f20d30b2b72202cb86a",
+"code_sha": "19d3f380485046a5abeae828f5f835ae0e28180a69e604de7380a7db388d12a9",
+"name": "test_greek_answer"
+}
+]
+},
+"py_23_multiline_signature_if.py": {
+"digests": {
+"1": [
+[
+"test_link_is_symmetric",
+"de0708ddf97840f6f6d8c7584202a1d91825697adc1717bd0c80f041f932a5bb"
+],
+[
+"test_link_in_reverse_order_replaces_the_label_and_keeps_one_pair",
+"3c61ecf779754e978078ee3c9d4c4bbee405b2d1858d1d1ed65222d3a16df2e7"
+],
+[
+"test_follow_answers_even_when_the_store_lookup_fails",
+"1683c84936d9220f5818c93750a5f7ac730ce1dcca89321bfa2bcfd81856c123"
+],
+[
+"test_no_links",
+"a9c2258630ba3ad30a4373a5730e1b223d1a1dbee97d4cc2631bb7a1cc649b8c"
+],
+[
+"test_sqlite_is_there",
+"f88f0e4c7c2cbc26d3bc229d265361f7195885ed18daa733265f04ec1fbc50a3"
+],
+[
+"test_store_path",
+"ed65ca6bb2b9340123d3aaf32a2e981707096e54f26bb11bacba3879d6da5f58"
+],
+[
+"test_env",
+"e08b177638706426a643ab0d6daa178e134944d0535f95c35a496b91af1edb65"
+],
+[
+"test_raises",
+"1ff90d64631dbf66c8214f66d2aa46825a6212f3b43bf9384b335ce5152f8637"
+],
+[
+"test_label_default",
+"db23c73c1822c817349faea65fe75ef701081a610203d97d573d9eedf3304ca1"
+]
+]
+},
+"names": [
+"test_link_is_symmetric",
+"test_link_in_reverse_order_replaces_the_label_and_keeps_one_pair",
+"test_follow_answers_even_when_the_store_lookup_fails",
+"test_no_links",
+"test_sqlite_is_there",
+"test_store_path",
+"test_env",
+"test_raises",
+"test_label_default"
+],
+"rows": [
+{
+"body": "68722d7d92cf4fbc2807812eadaf62012177b637ef6ecb7765fa0e1d430f5c07",
+"code_sha": "2ccbc2e571ccd1c014afcb556707aa1e6c4e83d389c01f579a7cbaed02dddfd9",
+"name": "test_link_is_symmetric"
+},
+{
+"body": "e0e0922e552721dadfd762f3ce5da4d11db9d94c66d02ea56c98c7d99eef5750",
+"code_sha": "2ccbc2e571ccd1c014afcb556707aa1e6c4e83d389c01f579a7cbaed02dddfd9",
+"name": "test_link_in_reverse_order_replaces_the_label_and_keeps_one_pair"
+},
+{
+"body": "616427e3f4a0d22b18402bf58f767658c58216976e171d636bf579ff23beda12",
+"code_sha": "2ccbc2e571ccd1c014afcb556707aa1e6c4e83d389c01f579a7cbaed02dddfd9",
+"name": "test_follow_answers_even_when_the_store_lookup_fails"
+},
+{
+"body": "1a60eb7c573506330f41793113a8ed9709582e7cdfe1612777fdf310e9318596",
+"code_sha": "2ccbc2e571ccd1c014afcb556707aa1e6c4e83d389c01f579a7cbaed02dddfd9",
+"name": "test_no_links"
+},
+{
+"body": "9b056e143e26ac112a985106fe5bdb4cda52df2468f64fc43d03a5d0eb04e59b",
+"code_sha": "2ccbc2e571ccd1c014afcb556707aa1e6c4e83d389c01f579a7cbaed02dddfd9",
+"name": "test_sqlite_is_there"
+},
+{
+"body": "f8b79731b7089d0fc106a3fbf89b91e5bd66c32626e18ae315fd0404639b4157",
+"code_sha": "2ccbc2e571ccd1c014afcb556707aa1e6c4e83d389c01f579a7cbaed02dddfd9",
+"name": "test_store_path"
+},
+{
+"body": "ac8fc979634989accba9011d11ed86ed10d81aac06b3cee03ade23e25a248839",
+"code_sha": "2ccbc2e571ccd1c014afcb556707aa1e6c4e83d389c01f579a7cbaed02dddfd9",
+"name": "test_env"
+},
+{
+"body": "3869e5d675d3ac3212f9392b847b71620954212a739f1091ef0aa1c3150777ed",
+"code_sha": "2ccbc2e571ccd1c014afcb556707aa1e6c4e83d389c01f579a7cbaed02dddfd9",
+"name": "test_raises"
+},
+{
+"body": "1dbac789ecdb5c2e1a91e7e709ca77660fc2ab4e0b06f40d30ab2a7bccb18ff0",
+"code_sha": "2ccbc2e571ccd1c014afcb556707aa1e6c4e83d389c01f579a7cbaed02dddfd9",
+"name": "test_label_default"
+}
+]
+},
+"py_24_patch_decorators_unicode.py": {
+"digests": {
+"1": [
+[
+"test_missing_store",
+"94e5d286006c0663068a6606ba18d2f0899d62958c2be507b7c74a7624494d13"
+],
+[
+"test_rebuild_called",
+"16bc947c04201267ef86f8fe7449262493716c7443b4d2dd0b919a288c5b84f5"
+],
+[
+"test_three_patches",
+"b14a136c33e94772fe34c553393b745e5676ddd7c1743ef860a26e27ff15218a"
+],
+[
+"test_patch_object",
+"be6f3778f84197ae6a16ee6fd99ae1c776fd63436309e633d8391f1b86fed7db"
+],
+[
+"test_message_has_check_mark",
+"bb52e913e0066f096b336135e298836068a6b6e37c565d963142593f359bae29"
+],
+[
+"test_nothing_printed",
+"88fd0e4ee5020d7363107b9b1194381de19852ae9a9f2d0caacd8f7d369d64c1"
+]
+]
+},
+"names": [
+"test_missing_store",
+"test_rebuild_called",
+"test_three_patches",
+"test_patch_object",
+"test_message_has_check_mark",
+"test_nothing_printed"
+],
+"rows": [
+{
+"body": "ad98570ba09ea7389f256fe2a3bc46bb1acc8837ff38403c9e84f82cc8807893",
+"code_sha": "3087ab694b9bb7ad7ee2b8c00e36aba72b42a7f83374fe281545a0756a19c183",
+"name": "test_missing_store"
+},
+{
+"body": "befd273015c7cfcae21860bc36ef0a5c09a75ddc362d2318f99ee1ae1a4ee1a6",
+"code_sha": "3087ab694b9bb7ad7ee2b8c00e36aba72b42a7f83374fe281545a0756a19c183",
+"name": "test_rebuild_called"
+},
+{
+"body": "dd46e6f6f613dcf17dd2f2e7243b4552b9f5de35468480554fab2ee27e45719b",
+"code_sha": "3087ab694b9bb7ad7ee2b8c00e36aba72b42a7f83374fe281545a0756a19c183",
+"name": "test_three_patches"
+},
+{
+"body": "c51d44bb2525bb627ab460e105755c1492e11ab861d6a78e8e386939df7fe51f",
+"code_sha": "3087ab694b9bb7ad7ee2b8c00e36aba72b42a7f83374fe281545a0756a19c183",
+"name": "test_patch_object"
+},
+{
+"body": "edc83839144d9c18f4cdc2c63f28d9a76bb0ba1c6aafe26a526415cafd849906",
+"code_sha": "3087ab694b9bb7ad7ee2b8c00e36aba72b42a7f83374fe281545a0756a19c183",
+"name": "test_message_has_check_mark"
+},
+{
+"body": "da0fd364ec54c496b55de43d74806696d470ba561940a900ce1d52cd7555173a",
+"code_sha": "3087ab694b9bb7ad7ee2b8c00e36aba72b42a7f83374fe281545a0756a19c183",
+"name": "test_nothing_printed"
+}
+]
+},
+"py_25_class_docstrings.py": {
+"digests": {
+"1": [
+[
+"test_saves_changed_files",
+"cc68922b44b8e7cc47c2161d085d2ed930b1e2b27b58277dad82926796dadfc6"
+],
+[
+"test_skips_unchanged_files",
+"79ef6c746cf0c5eb445cec7ec5832e4196aa1f87084f473f07ec0ab3da1c7e7f"
+]
+]
+},
+"names": [
+"test_saves_changed_files",
+"test_skips_unchanged_files"
+],
+"rows": [
+{
+"body": "c6b6b45fb4a066da23aa02fbd104e4052e7308d8e0d14df70b77073eb7b66e97",
+"code_sha": "685d2e2466bdb25b62543cfc18e6624b3f3819c3a0cc41c2d55dcd179bd06e54",
+"name": "test_saves_changed_files"
+},
+{
+"body": "9d4fcded5453d68f4d9fcbf4dc9be1b82afc80da68219dd29bbe994c600b3952",
+"code_sha": "685d2e2466bdb25b62543cfc18e6624b3f3819c3a0cc41c2d55dcd179bd06e54",
+"name": "test_skips_unchanged_files"
+}
+]
+},
+"py_90_hostile.py": {
+"digests": {
+"1": [
+[
+"test_top_one",
+"8ff436def1451285599a1b1ad70800493b8dcafde2912e1a38345633054e4c26"
+],
+[
+"test_after_class",
+"f39691901fdc4bde1c800db590da8f2953f42cf99f7ea1e978227e1bffa66358"
+],
+[
+"test_late",
+"cf05c3aeb3c07b34c0a8e1c5bb4591782333a8257fadf219b4eab42164a49275"
+],
+[
+"test_outer",
+"83ae7bb02bed4c8f5fddfe1b9256ad65c6138050c5245a20cf789a923564d23b"
+],
+[
+"test_dup",
+"486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade"
+],
+[
+"test_multiline_sig",
+"cf7430c79ee00d7b26d06f71c4f760682fecafaf2063f36beed3050646c84c07"
+],
+[
+"testing_helper",
+"738ad58bac3b2b0fb5a84b12263f280bf404fd28c69f2143f89164f9ed248fde"
+],
+[
+"test_cont",
+"85d99d979cd4c5386c46cd38c199062f71ab3880c34a9ee2f6ba6d853f821f41"
+],
+[
+"test_async_top",
+"276fa8689840ab5e044390fb69b12239868439627f3b854f0af9052712470060"
+],
+[
+"test_two_decorators",
+"6e55e32b35effbbdf1d711952b13f39151fe258f9a9700183ddb7b6d595bbd38"
+],
+[
+"test_no_body_end",
+"0aba2552595dae225fa8b498c96b2efd5b31cdd762d22e60e97e4830fd78307d"
+],
+[
+"test_semicolons",
+"47ba95eca7cd4e5384a7e0e5e29d8ae8203b9f3a5c888b5ee2742f49ee1b7102"
+],
+[
+"test_str_end",
+"7187f0675eb3827939741acf7342ba78836ecec21a31ecf3f34a55309d3bee8a"
+],
+[
+"test_last",
+"486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade"
+],
+[
+"test_method",
+"5f9683941528355bd5b53837e9fc2a2020cda69ffe4b8115ef324ce59fed39e0"
+],
+[
+"test_decorated",
+"ce1133e5c7164f5f0e044e29144d7a331b065bf98cbfc6d05b2a67183adaa425"
+],
+[
+"test_async_method",
+"d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1"
+],
+[
+"test_late",
+"cf05c3aeb3c07b34c0a8e1c5bb4591782333a8257fadf219b4eab42164a49275"
+],
+[
+"test_in_if",
+"d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1"
+],
+[
+"test_in_else",
+"d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1"
+],
+[
+"test_in_try_else",
+"d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1"
+],
+[
+"test_in_finally",
+"d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1"
+],
+[
+"test_in_for",
+"d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1"
+],
+[
+"test_in_for_else",
+"d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1"
+],
+[
+"test_in_with",
+"d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1"
+],
+[
+"test_inner",
+"486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade"
+],
+[
+"test_dup",
+"486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade"
+],
+[
+"test_deep_direct",
+"d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1"
+],
+[
+"test_in_elif",
+"d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1"
+],
+[
+"test_in_elif_else",
+"d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1"
+],
+[
+"test_in_except",
+"9fe539213fee5f73c4535e512a54cd0454b94cb8b22e4948a693ed8b86136ca7"
+],
+[
+"test_in_case",
+"d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1"
+],
+[
+"test_deep_if",
+"d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1"
+]
+]
+},
+"names": [
+"test_top_one",
+"test_after_class",
+"test_late",
+"test_outer",
+"test_dup",
+"test_multiline_sig",
+"testing_helper",
+"test_cont",
+"test_async_top",
+"test_two_decorators",
+"test_no_body_end",
+"test_semicolons",
+"test_str_end",
+"test_last",
+"test_method",
+"test_decorated",
+"test_async_method",
+"test_late",
+"test_in_if",
+"test_in_else",
+"test_in_try_else",
+"test_in_finally",
+"test_in_for",
+"test_in_for_else",
+"test_in_with",
+"test_inner",
+"test_dup",
+"test_deep_direct",
+"test_in_elif",
+"test_in_elif_else",
+"test_in_except",
+"test_in_case",
+"test_deep_if"
+],
+"rows": [
+{
+"body": "ffc6ad8bbcbbfac166f59d0108f35ba7886c5937ad67bac2d41500da5402e3cb",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_top_one"
+},
+{
+"body": "ad8d0c76f995a2efa6a75722c5eba8568a7ba8c0fad106dce857f1c112b6a851",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_after_class"
+},
+{
+"body": "074786ac190754e20c0f11f3522aac987832b1108b635011d9058008c3de3207",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_late"
+},
+{
+"body": "4bf564e957a32c49d6f29df5f06153eaa9fbef851e9df2858a9644183fdffd25",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_outer"
+},
+{
+"body": "c75efa0f041a772c118bec449e5e37111795300cdffa507955c18a3e298d55b0",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_dup"
+},
+{
+"body": "afea2c02acd819b5a07eeccdb1b7701f5a42fe7d8122d43f86713982dbee886b",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_multiline_sig"
+},
+{
+"body": "a5fa7f6deeca7dff2f091e2cb5bba94b4a7486e25b8ae0b68bb1fe73a9202127",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "testing_helper"
+},
+{
+"body": "c15b583b1b3f6265fea1682f8ce4d8fc31ccd8202bd65623bd66da5700c875b9",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_cont"
+},
+{
+"body": "c4828cb8c49d3cc5126125f2da63efb313a09b20a873a0798d148d659d9635c5",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_async_top"
+},
+{
+"body": "83c626cdde6c3d336d8605679ae869e714e24debbcb72468f02c0f369043f4a5",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_two_decorators"
+},
+{
+"body": "d2c8fd0622e165f21460b2ebbc70b2f17a5623543979e1697ae3f6f15ad40044",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_no_body_end"
+},
+{
+"body": "6094464deb65ebad4471eea52e6c3f1f7beefb7c392ac1795b5bbaf7e65496f2",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_semicolons"
+},
+{
+"body": "c9720bbeae18ac82a3e579c3373b96b6d39bb487ed04292fe2d6e1d9a5ace44a",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_str_end"
+},
+{
+"body": "c75efa0f041a772c118bec449e5e37111795300cdffa507955c18a3e298d55b0",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_last"
+},
+{
+"body": "6cfd2b3dd3364dfea3012aabc8d1ddfba13a0e8498447ba0b363bfb478b0d2bc",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_method"
+},
+{
+"body": "eccbbc80d0089bffdddffa3bb8435440b771f04ad2442972d3fbb506601b53c8",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_decorated"
+},
+{
+"body": "f062e58ea0b0fd195ba076613b630d59e67bd470bb19e97a20c902366e5ba0e6",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_async_method"
+},
+{
+"body": "f062e58ea0b0fd195ba076613b630d59e67bd470bb19e97a20c902366e5ba0e6",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_in_if"
+},
+{
+"body": "f062e58ea0b0fd195ba076613b630d59e67bd470bb19e97a20c902366e5ba0e6",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_in_else"
+},
+{
+"body": "f062e58ea0b0fd195ba076613b630d59e67bd470bb19e97a20c902366e5ba0e6",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_in_try_else"
+},
+{
+"body": "f062e58ea0b0fd195ba076613b630d59e67bd470bb19e97a20c902366e5ba0e6",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_in_finally"
+},
+{
+"body": "f062e58ea0b0fd195ba076613b630d59e67bd470bb19e97a20c902366e5ba0e6",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_in_for"
+},
+{
+"body": "f062e58ea0b0fd195ba076613b630d59e67bd470bb19e97a20c902366e5ba0e6",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_in_for_else"
+},
+{
+"body": "f062e58ea0b0fd195ba076613b630d59e67bd470bb19e97a20c902366e5ba0e6",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_in_with"
+},
+{
+"body": "b30866e1bcc5ab76e3ef59012d0ad39a687abe0023b438acb1130a18825e8193",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_inner"
+},
+{
+"body": "f062e58ea0b0fd195ba076613b630d59e67bd470bb19e97a20c902366e5ba0e6",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_deep_direct"
+},
+{
+"body": "f062e58ea0b0fd195ba076613b630d59e67bd470bb19e97a20c902366e5ba0e6",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_in_elif"
+},
+{
+"body": "f062e58ea0b0fd195ba076613b630d59e67bd470bb19e97a20c902366e5ba0e6",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_in_elif_else"
+},
+{
+"body": "347d7e125821ea0e5ae285546a914a8d5bec1c7243db857edfc58371cd5f0817",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_in_except"
+},
+{
+"body": "0f0868d862e596e1fa0a0a5878b050eeafc6e34d0e162be38c6af3b1cbace8fc",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_in_case"
+},
+{
+"body": "0f0868d862e596e1fa0a0a5878b050eeafc6e34d0e162be38c6af3b1cbace8fc",
+"code_sha": "76b3c783e9ceb0b5c621c877ea58d46112df4407a474f1c631b58e801757dad3",
+"name": "test_deep_if"
+}
+]
+},
+"py_91_splitlines.py": {
+"digests": {
+"1": [
+[
+"test_ff",
+"a27825c46b7aacb0245cbf13fafba18d9ed94af61b3d7e0f8e95da64f2c524c4"
+],
+[
+"test_after",
+"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+]
+]
+},
+"names": [
+"test_ff",
+"test_after"
+],
+"rows": [
+{
+"body": "5e9a09c988a9b5a3dd889149e525ea36c86fa490116b214b19eea058cb9d3591",
+"code_sha": "ae996ed19f927b95796b7c29074566426a724907d25bedd4d8264586a10b3f40",
+"name": "test_ff"
+},
+{
+"body": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+"code_sha": "ae996ed19f927b95796b7c29074566426a724907d25bedd4d8264586a10b3f40",
+"name": "test_after"
+}
+]
+},
+"py_92_crlf.py": {
+"digests": {
+"1": [
+[
+"test_crlf",
+"486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade"
+],
+[
+"test_cr",
+"8373f7e086bb27784827ef8f2f4ae118e05d58b67f513f82c2316dc57b0d896c"
+],
+[
+"test_tail",
+"5663d706294d7e4defa203655b5046d931d7c6fefd4931e7f88df2c47bcf9992"
+]
+]
+},
+"names": [
+"test_crlf",
+"test_cr",
+"test_tail"
+],
+"rows": [
+{
+"body": "c75efa0f041a772c118bec449e5e37111795300cdffa507955c18a3e298d55b0",
+"code_sha": "6fc822865e5b3f3bb5b157f196990dd958f29253fa4ebad3339245fa68846185",
+"name": "test_crlf"
+},
+{
+"body": "4edc35864d7d5cf82dfd68b2518a60e044e809f695de28a66c21e47e41608842",
+"code_sha": "6fc822865e5b3f3bb5b157f196990dd958f29253fa4ebad3339245fa68846185",
+"name": "test_cr"
+},
+{
+"body": "358d916f1abf674b745ea820070240b266195b8cbf78efc2e6a97d26dffcafe1",
+"code_sha": "6fc822865e5b3f3bb5b157f196990dd958f29253fa4ebad3339245fa68846185",
+"name": "test_tail"
+}
+]
+},
+"s_test.sh": {
+"digests": {
+"1": [
+[
+"test_one",
+"438d21076a88e5454ede9553450a4520fd37ecca7d740fb9513b8dc626a13d42"
+],
+[
+"test_two",
+"f108bc4cec1aeee2ceea1e4afa225f752c3e611d2dc1d177c3aae7e6fc90dae7"
+],
+[
+"test_three",
+"9ebeb6403c5d9f2606af7543cb0fa5ea50e0e774396923d62eb612583708f808"
+]
+]
+},
+"names": [
+"test_one",
+"test_two",
+"test_three"
+],
+"rows": [
+{
+"body": "864db8fe05df14550ab8b15ca5d02d36e1c315820b1bb01bc4c387e2a2551006",
+"code_sha": "80bf9d56bedd68810a0b0b162e2ae0f7c3fea2902de2f91d879ca0f5e5dda09a",
+"name": "test_one"
+},
+{
+"body": null,
+"code_sha": "80bf9d56bedd68810a0b0b162e2ae0f7c3fea2902de2f91d879ca0f5e5dda09a",
+"name": "test_two"
+},
+{
+"body": "9ebeb6403c5d9f2606af7543cb0fa5ea50e0e774396923d62eb612583708f808",
+"code_sha": "80bf9d56bedd68810a0b0b162e2ae0f7c3fea2902de2f91d879ca0f5e5dda09a",
+"name": "test_three"
+}
+]
+},
+"t_test.py": {
+"digests": {
+"1": [
+[
+"test_a",
+"4c9cf45a7ab22f499dce0a457b8e5b8d23ca48c086bc4dad86416eaf1df08b04"
+],
+[
+"test_b",
+"58c6f26d02b0d0e792693522651b2672edfd65cb101af2e83f744280d19ae64e"
+],
+[
+"test_empty",
+"d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1"
+],
+[
+"test_m",
+"28710d09c8ce42f0d847bb50f1bc3947b62d9626a4d5a42bdf01b8048a4e8ab3"
+]
+]
+},
+"names": [
+"test_a",
+"test_b",
+"test_empty",
+"test_m"
+],
+"rows": [
+{
+"body": "39fe25e75e450006bec9a96fc592a7a5e9a11bfcde49a7e20d57e451c45e1701",
+"code_sha": "aad8c6229dff23d082960d251ec5b434df18b6da91803d2dcf3a165bc80f0caf",
+"name": "test_a"
+},
+{
+"body": "1abbc221d18db042d89a3fc0a042cf892b5126ff28b294bd84579d9d61ef2f2f",
+"code_sha": "aad8c6229dff23d082960d251ec5b434df18b6da91803d2dcf3a165bc80f0caf",
+"name": "test_b"
+},
+{
+"body": "5445e17aded309745ffda329fcd65862d5296c4ed7b0feceb330475f6e274c61",
+"code_sha": "aad8c6229dff23d082960d251ec5b434df18b6da91803d2dcf3a165bc80f0caf",
+"name": "test_empty"
+},
+{
+"body": "39312b9895bb2287544c8d260b829a5a3e68576312df873c7f6ee264a97c3484",
+"code_sha": "aad8c6229dff23d082960d251ec5b434df18b6da91803d2dcf3a165bc80f0caf",
+"name": "test_m"
+}
+]
+}
+}

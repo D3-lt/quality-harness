@@ -1,0 +1,143 @@
+check@2	f7e251b503caefecba11221ad2cc2227706140573bea20d61d9987da7b605256
+body	tests/hook-goldens.test.mjs	a Go golden is kept only where the frozen core answers differently, and names the rule it lacks	38c1f19c3d016253c4e65b88b97a127068e5028fd56bd8edb726d6ec48e5d599
+body	tests/hook-goldens.test.mjs	a mention of push before the turn end does not silence it, and a real publish advice still does	0db5ff40b4f74dd2c6f53d70b6d6836b142abf51aa6cb68e1a466a047eada3ec
+body	tests/hook-goldens.test.mjs	a red check then done, and a changed tree with no check then done, are said at the turn end	c3043a1f1da64c0961a11f06a75e05f686f727a46eae20cbb6e2f574fc82b0f5
+body	tests/hook-goldens.test.mjs	a rule the Go core lacks is skipped by name with its reason, and a stale name is red	2d0ff5c90709679c7de00a1718d48f9115e5e9a2d97f300ecdbe1622e91cd161
+body	tests/hook-goldens.test.mjs	artifacts: a record written badly and a record written well are gated at the write and at the turn end	cb6225a56740a254b9ffbf62faa3de222e944073f08bb4b51dd4426e9295b4c0
+body	tests/hook-goldens.test.mjs	checks: a red check, a same-tree skip, a reuse for prose and an unreadable config say what they said when recorded	ba885aa607e02f6de88ae227f2421b179d3e91283a7af865c302d1d8a6e18746
+body	tests/hook-goldens.test.mjs	edits by every tool the matchers name: before and after Write, Edit, MultiEdit, NotebookEdit and a PowerShell command	cd5d2c406a46e415972e414843beeab6b0d3fe7c107e3192a8b452462ad8a90a
+body	tests/hook-goldens.test.mjs	every registered hook event has a golden	e1bf0a9aaa8fe832ae9ec2582e6005034eb710bd5ce24cc7e0377186ea2188c6
+body	tests/hook-goldens.test.mjs	heredocs: a quoted body only cat or mrw reads is data, an unquoted one and one piped into sh are not	380e6756654d8ca35c22d228d2d3950166d732b3ab5eb78b4f288c7989de72c3
+body	tests/hook-goldens.test.mjs	mrw writes: the read-only guard and the write record see an mrw MCP write	ebb103fff5b210fd430b5ffc8d7467a950ab1d0cfb453de10591779dd50f14a8
+body	tests/hook-goldens.test.mjs	orientation: startup, resume, compact and clear say their standing paragraphs as designed	4a0c23cc2dcc04d0e81d87516747db4964e3da304ca1db8e4ba4e820348bf7fb
+body	tests/hook-goldens.test.mjs	other events: subagents, tasks, compaction, a skill call and an edit to a record	2fe0ca3861f3d278c78fb920c829a06bd83d7782dc1f6a5b1b0c44bfd5869f64
+body	tests/hook-goldens.test.mjs	publish: a full pass, a fast pass and a change after each say what they said when recorded	2e19d97dd3fd3f0df41f99d8d6ce43991f5d674fcc8c1c2fea39fe897c216eee
+body	tests/hook-goldens.test.mjs	publish: every form of a publish command gets the answer it got when the transcript was recorded	4723ff12257f375b7990b1c695f819f67d25a7877cfb0bb1c32781313181c62d
+body	tests/hook-goldens.test.mjs	readiness: an accepted record with a ready task, an evidenced one and a proposed record are said as they were	c3165bdeb3f0dfd8d451d8bbc9b6c7d2035a8d57a2f91fdacfc9dcab1db66a57
+body	tests/hook-goldens.test.mjs	writes and turn ends: what was written, where, and what the turn says about it	13bc9724be7efcc49ef2d62c855502c4a2d7aaa96da26667953c20aea73f4591
+body	tests/lifecycle.test.mjs	--link says what it does NOT handle, instead of "nothing to do"	ff309358913d69dc5d7b785c504c80f21af92da4d746db8b3eccdb61b39cc7dc
+body	tests/lifecycle.test.mjs	EVIDENCE-LIMITED opens the completion gate only with a stated reason, and only over docs	22d6fbbb8ff8f4a6ff363d3024401c082b819f60e86191f1393be87269323e88
+body	tests/lifecycle.test.mjs	PreCompact records what the gates measured, and the compact SessionStart hands it back	d7af4d83634ae9877f702b2532962f8b198acc8673aca0366af00641862b7b09
+body	tests/lifecycle.test.mjs	SessionEnd records what was left unverified, and the next startup here says so	11310f8a1e14bcae01754c7a3e98f8b81c8f55ed5493bcd4e474fbb794146b1d
+body	tests/lifecycle.test.mjs	SessionStart may treat a listing-named corpus dir as a corpus	312bf2f4c9b14992683130c2ab1926b1b930fe77ab310b44a3179ebf7b59e657
+body	tests/lifecycle.test.mjs	SubagentStart states the leaf-role contract, and never blocks	6b9b406ef5a44be0a502378c34a44e97f3e78ad0766c311fb8df9cfc2f057a2f
+body	tests/lifecycle.test.mjs	a Governs declaration that matches nothing tracked is reported, and could-not-look is not	823e46326aeff3e7b630dc272ad9c00194081907d7c51e4814046d5fb885fa44
+body	tests/lifecycle.test.mjs	a JSON payload that is not the object the host sends is named, never a crash	c9862ca8c01a7da6a6bdf84c6391d8af1b22ac0612f0626c91df1ad16d32d258
+body	tests/lifecycle.test.mjs	a Proposed record has no ready tasks, and the router says why it stopped counting	101ab4b419ebed162c86152626e92c66694d0c241ce9216ff6725d60656da965
+body	tests/lifecycle.test.mjs	a Windows python3 that is not Python is refused, not believed	252577190286326e1a3e6bcb70e2ad8f4c5d50ef5451aef69767bc499fac7b20
+body	tests/lifecycle.test.mjs	a bin/ gate is spawned in a way Windows can actually run	e0ce4b8629b67d2da982dcb1c9f22af7ba88e13542264d23ed19678fa9a6c25d
+body	tests/lifecycle.test.mjs	a commit command no longer runs the artifact pass: the pre-merge gate owns it	8bd39957af521678db4dc8192730bcc44cbbca07ff4e51ced2e425fca6817f81
+body	tests/lifecycle.test.mjs	a date-named record is read, and a docs/adr that yields nothing says so	86276e9fb756174ae68f6ed2fa5368449252abd18b76c7fe6544329828a23681
+body	tests/lifecycle.test.mjs	a declaration matches the file, the directory under it, and its globs	7704302f2c1bea7eb4f3f3ca145837c5c9bb4ece1ec4339bd2706710f91e1492
+body	tests/lifecycle.test.mjs	a disk-only corpus dir is not a corpus	3505a035bfd360afbb6850a627a616a3c1d031af0171e85772c2daf85275ff50
+body	tests/lifecycle.test.mjs	a guard that cannot be written stops the sweep instead of running unbounded	4b32a92674de6e8094a707a93f7f1351be4cd876c81dd42d513562e7ae670ede
+body	tests/lifecycle.test.mjs	a hook payload with a BOM is read, and one that is not JSON is said, not swallowed	0d1502066f1dd42fb09cf88da9e0dfc803d9922f3433ddaa6e512c843f58085f
+body	tests/lifecycle.test.mjs	a location key is the realpath of the repository root, case-folded where the filesystem is	8cfa6c52ed7714ae90823452ce0ef5d1393189d7da88c20bed3e68525aea8bfb
+body	tests/lifecycle.test.mjs	a path outside this corpus is said to be outside, never "none governs" (BACKLOG §138)	8a4fda1b8370c1fb5a230175da9621e0222b9dec11308bf2f9c065dc12336992
+body	tests/lifecycle.test.mjs	a project that declares its check is asked for that check	5a2733c8e3bdac4e9060cdcb966d9a40caa610d8bd81d7eda2d430b741fd7b2e
+body	tests/lifecycle.test.mjs	a read-only role is told it is read-only, and an editing role is not	b70b7e76d66fb4b725720e58e650b7cedb9253a760740ee0358a128e2324912e
+body	tests/lifecycle.test.mjs	a record the corpus reader cannot read is reported, not silently dropped	50ac33351528e19c318ddaf850187840d3cec3f54ae85ad8abb51ccca40172ef
+body	tests/lifecycle.test.mjs	a reviewer is denied only a command naming commit or push (ADR-060)	ff959e2cde7900216bd09074460702d45734de4e5f1a2cb2d21d4bee0eeed32f
+body	tests/lifecycle.test.mjs	a scratch corpus beside a project under the temp root does not pull the record gates; one inside it does	07530fb20d1308c5734b31d80acb2a527a97d04a6dcdcb40b440d0096c2c59e3
+body	tests/lifecycle.test.mjs	a session-log sweep that cannot look says where, and never throws	069668402469ca96a0021a318556d6c295ca84cd65d52284007cd7759ba32973
+body	tests/lifecycle.test.mjs	a shell that aborts cannot report a clean gate	d6871337af93b817857843a4d2151a7c428a961b81d79e2b9ab7cec535a73731
+body	tests/lifecycle.test.mjs	a signed-off human-observed task is finished, not ready forever	e503fd938cd8ade8abf0fe25754ccd54c5869c289e0977b2302aebd1c78e2d8c
+body	tests/lifecycle.test.mjs	a slow hook names itself; a fast one says nothing about its time	68f5588c9e1d56548290342480d48f72ab80c1948ee1644a9bd62117a026d703
+body	tests/lifecycle.test.mjs	a spawn is told which role it was asked to be	0c3f6ec24434467400450ac19827cd8a5217a679b714fcd5e4e932b1277c7fa9
+body	tests/lifecycle.test.mjs	a spawn with nothing declared is told nothing	373ae806550d4d12cb8e55ab4ca992d317699ccda541a003b46ae8b12233c176
+body	tests/lifecycle.test.mjs	a sweep that cannot look says where, and never throws	bee5009be1685ad90ce59736561df34a7c85eb287910d7102026f42e88351147
+body	tests/lifecycle.test.mjs	a tree that could not be observed is said at a publish, in PreToolUse and in git's hook	55e97950683d20c5a1f84c5738350c23e2113c6b7bf4527d79b6aa3e7a65e81d
+body	tests/lifecycle.test.mjs	a week-old session log is swept, unless it holds a write git could not see	4adb0af3a8853657984e9a308f7f4807337f0f63b5a94425acc2702cfb034e4d
+body	tests/lifecycle.test.mjs	a week-old statusline cache is swept with the markers, and nothing else of that name	72c115e724bbca14fd2bc41a938abd6fbc4cd81134693b27e9bda90f5b4786d5
+body	tests/lifecycle.test.mjs	adr-context answers which decisions govern a path, and which were killed there	b7106013f564000db78f1c017c043a1784e5175570bc449f78625f5ea6df6906
+body	tests/lifecycle.test.mjs	adr-next reads the task files, not the index that describes them	edb28af47449b67c7cb6fbc39e2a8fab0c26d9162290bcba1353e10e9edc7e95
+body	tests/lifecycle.test.mjs	adr-state derives what is decided now, instead of asking anyone to maintain it	57d2b6ee68c92c125ee733da4cef77a2afa441e8bceb07e5e99636b1816fc3f2
+body	tests/lifecycle.test.mjs	adr-state names a file it could not open as PARTIAL, not as a record without a Status line	a90cc7c4d07e773b9e17d2855e2f61bc8b586771fce02bbd7bce912764eff7ee
+body	tests/lifecycle.test.mjs	adr-state reports the three kinds of record it did not read, separately	6193395184da55e6d1538b8d8eeea7648d1e8e15e08037a6b671bf9cd45f32dc
+body	tests/lifecycle.test.mjs	advisory Python syntax check creates no project bytecode	e62c81aafe8c834ed608bf2d0412e79e12b05138c69a85a2a13e9ad90ab54929
+body	tests/lifecycle.test.mjs	after a compaction the session is told git's refusal is not yet armed	61d717875f2ad56209edb89d7bea0185093e681dc2346bde003243c67e4f0c8b
+body	tests/lifecycle.test.mjs	an interim answer defers the gate at Stop, and never at TaskCompleted	0e8abbfa5f08273bd6b60da939ecc4476facef1a3b201db2ab797bc56c63ba40
+body	tests/lifecycle.test.mjs	an orphan is named at session start, with its evidence	edb66bdd8f42506ef7f850f40009f2a37ba53fb301dbda8059ca21cb0f77cab8
+body	tests/lifecycle.test.mjs	both ways the artifact gate can run out of budget reach the same guidance	2520a45f4ebdb6edc2c171dcdc888042b2c99695a9fa07f1253c9d2ab9fbf27e
+body	tests/lifecycle.test.mjs	command hook advises on subagent completion without later evidence	f680a44ebdd9efa2fa0f4e769ada7082df285a5e3d1f34b1d02fd4d04292e80c
+body	tests/lifecycle.test.mjs	completionClaim reads negation before assertion	076df5c839b83f6dbda0d7201aa9a631509d760b8277d966eefe1085e542a765
+body	tests/lifecycle.test.mjs	decisions reach the code: what governs a file, and what was killed there	a49e62fed7f6c87caa61224245eb240e1473ee43ebd006282090390c39e7098a
+body	tests/lifecycle.test.mjs	every command this harness OFFERS, it also accepts as evidence	32a9a2c08d5d88b41c8532aa58a0b2211afe41d0c08e8dadc1c647003c16bc01
+body	tests/lifecycle.test.mjs	every directory the plugin ships is a directory the scanners look in	0b8d8e1123dfbb3177001c456058a57f63e99fd8b6a0fcea507936f4267f2d60
+body	tests/lifecycle.test.mjs	every hook script the runner accepts has its arguments wired	401c4102a4e7a13ed11ad02148d2e0076e5482fcf8ccb6bdc36cdddc85cc8fe4
+body	tests/lifecycle.test.mjs	every record gate advises, at the edit and at the boundary alike	0c532909bb2d6eda1de9f25bd1462acb444a58e4fd20137b0aaef4f58513df7b
+body	tests/lifecycle.test.mjs	git cannot list is UNPROVEN, not no corpus	083c6bedf84bbee436a80c2e7d15851b95df71ded46602a6cbf6eea09aa61c9a
+body	tests/lifecycle.test.mjs	importing the router does not end the process that imported it	722641e6c8e393285dfb965393428bbcd4af2a0cf97e42d952b6920c047ee48f
+body	tests/lifecycle.test.mjs	inside a read-only role, the plugin-level PreToolUse hook denies a write; elsewhere it does not (BACKLOG §135)	72d2daca4d624e48d5db35737f74b9c5dbc9c4c185b2912b3dbc3054c825abc8
+body	tests/lifecycle.test.mjs	listing-null still names a stale shadow install, not no corpus	66bcfc1ef215322f8824984abe0d446d283577b302779f99a391d264537b6830
+body	tests/lifecycle.test.mjs	no finding is ever hidden: a completion advisory is a systemMessage, and a PreToolUse one reaches the agent in full	7738f161c561ebcf72466afc2528dec5c46fff4145bb28a8e2ec2872a924683e
+body	tests/lifecycle.test.mjs	observe()'s budget is read from the environment, and nonsense keeps the default	9dc45a40a7567e1a87c9c9a1070ceaefaadc2612b410dc9081f77e768952fb18
+body	tests/lifecycle.test.mjs	only a finite guard stamp inside the window holds the sweep	7074b19d6c92dd484bf00729c18b67a616f7d2858f6c0bf4e1bdb8adb05e1e46
+body	tests/lifecycle.test.mjs	optional check hooks survive an unwritable claims ledger	97090e8d5e421b53a287be2d2bc84c776c16ecebe0bb9f1f61a5db99c6c690eb
+body	tests/lifecycle.test.mjs	optional checks impose no branch or publishing policy	f745b8c1a5a8040e696affd72cdad8a783044696f21f2c744f354d780d198a73
+body	tests/lifecycle.test.mjs	optional checks still report an absent claims data directory	7698294068e72a0b5ffbc67f403a31a15f8842dbf09493d56fb9f8a8a5f10f61
+body	tests/lifecycle.test.mjs	optional publishing keeps slow-hook timing visible	2f2565129b289335eaf7bdcb6c8e5fa89cfc9de5e5dadd0c1003d7afe2767307
+body	tests/lifecycle.test.mjs	reported: a PHP repository is not evidenced by a vite build	06a1f2cc2f44685fb6aa049cb7bf9c428d53e3ff20b1a495aebfdc4a8bb6f295
+body	tests/lifecycle.test.mjs	reported: a deletion in one command does not block every commit after it	ad74e36b84f23b3581c678ea637b7a3eeec0f3c4b92e67b60d3da5dfcd2ef4b1
+body	tests/lifecycle.test.mjs	reported: a project that names no check hears nothing from the evidence gates	b7c2a849d8c5ea5845c2318bd153b58dc3e9ce46c2c18f7f44cc17de3cf84e3b
+body	tests/lifecycle.test.mjs	reported: a project that ships a verify script is asked for that script	5d7d8bb8114aebec165f8f86077233c0f77eba7148cdaffa8fb1a4bd9a747e84
+body	tests/lifecycle.test.mjs	reported: a scratch corpus does not pull the record gates	b888b3b39f6f4befa693217e630e8b55a08317ae8176ccce8e8d74d22daab9c5
+body	tests/lifecycle.test.mjs	reported: a session running a cached older plugin is told so	03d3d686fb983fb3a7061c6aa71242cb5b6251eeb7c97798db5989a1c200a483
+body	tests/lifecycle.test.mjs	reported: a shared tasks directory does not make every record claim its neighbours	84aa2b3439054c39821b5f744f7165632251c88cb7e44f731a03b5b31be428c7
+body	tests/lifecycle.test.mjs	reported: a stale standalone copy answering instead of the plugin is named	5664247a0b3c361e94cfe1e3eaa9ff65da8892f1777f8232b81e1f2c990c9ba5
+body	tests/lifecycle.test.mjs	reported: a symlinked checkout is not an empty corpus	aeb32f344c24abe41f1466aadecf6b3eb896f509ab41fc009042543524b3da1a
+body	tests/lifecycle.test.mjs	reported: no advisory claims to have blocked anything	7d6fff449b669bcb639c044f9a36875a15ad90cdf04c63cd90c11bae58a925ad
+body	tests/lifecycle.test.mjs	reported: the layouts and scale a real corpus actually has	02167be211eaa871944bc0cc4636a91798e12030d3c8c22a442ad94d531301ee
+body	tests/lifecycle.test.mjs	reported: the nag says what changed in a form a person can read	a3f7a8514f146dd72b73795260da6d5b314da198d7068c83f940b43f3120ec22
+body	tests/lifecycle.test.mjs	runArtifactGates returns UNPROVEN when a dispatched gate could not run or could not classify	71793b817bda1fd4ea8d1d994daa0eb9c63b1788c27bdc9a1c93750d7da70e15
+body	tests/lifecycle.test.mjs	session orientation states this project, and only this project	7a9e6cbce5d773f9b715d8ac38eb1088e8cc5d10189d543e86f44a2ffab38fc9
+body	tests/lifecycle.test.mjs	shell-hook runner honors Claude Code Git Bash configuration on Windows	344c750260fdd4cd133f2a5956c1138f1c8c57d2410acafdde319aa9222a849b
+body	tests/lifecycle.test.mjs	shell-hook runner normalizes Windows hook paths without changing prose	305871ade9d75726dc03581ba0a3ceb496c8a4d7d03e01d3bfdae926824a6b4e
+body	tests/lifecycle.test.mjs	shell-hook runner rejects scripts outside its fixed hook set	a2243e5ffd133031b9197da094831945cff76184d3aac58a11998fef3fe146ab
+body	tests/lifecycle.test.mjs	shell-hook timeout stays below its host deadline and kills the process tree	0c78ce8fc9ec9f1a0c476d655644cdf435452dde54ee317c99118b031dad149f
+body	tests/lifecycle.test.mjs	stale said-markers are swept once a day; live ones and everything else are kept	34de051f8b8de19ccf3f257d9ac42e51f75eaa50e70bcf23e07d915a6a81c3c6
+body	tests/lifecycle.test.mjs	subagent evidence gate remains active while the parent has background work	c6d66ebddbfe3fc49a3596860430e01aa27a3b0b4629b862d36baf3e84bb2932
+body	tests/lifecycle.test.mjs	the Go core's scratch rule answers as the Node one does	57f72893215b5faca8c216afe1de03a9abd37e930435997bd59d6fe467ec44f8
+body	tests/lifecycle.test.mjs	the armed line is silent on startup and once the hook has run	98e2b9f53a9f2209f3db92e8cbb195aa6ede37f9a0897566bc4a0b3cc8ab5c2c
+body	tests/lifecycle.test.mjs	the artifact gate budget is raisable, and running out of it names the budget	7730061c73779b30e2dde48cdbb79dadba411b62b4f52681c4fcf6b136d05046
+body	tests/lifecycle.test.mjs	the artifact pass never outlives the hook it runs inside	fcadbf456aaa1ad92bd980e96a18b255e89bf4e5999a46d154b6349112aebaa2
+body	tests/lifecycle.test.mjs	the asserted arm is retired and says so	745d2cdd1f7a0f270577089687b5622682f0a3ada9d2fca0128a9bc01f5510b2
+body	tests/lifecycle.test.mjs	the claims ledger gets one row per completion event, classified	a31e7b1e234a04deaa25d07d1b1a41b2f4af9e57881a7bb765e0e6d597e93417
+body	tests/lifecycle.test.mjs	the claims ledger is not written without CLAUDE_PLUGIN_DATA, and says so	e7f18812afcc3908811aad0aa6f883ab49fcf99ecc3f36283bfcd4292fd7af24
+body	tests/lifecycle.test.mjs	the claims ledger row never throws out of the hook	f2eabae35d641ad08b85ce9aca4fe5fb828c7d0a8c55437dba812edb96972a1e
+body	tests/lifecycle.test.mjs	the corpus reader handles the spellings real repositories use	2c1a7663e4c2c8f6189d5cf5c327976a4794fd35521ae658ea19a4a9998e8b64
+body	tests/lifecycle.test.mjs	the decision context is delivered once per path per session, and never as a finding	2e1113dbefb01d37fe7708460545581fe398c64f1021d80dc4a61ee62e8c27cc
+body	tests/lifecycle.test.mjs	the harness has no opinion about git branches	3543c3bc2ae0047f4a3365ad69d3ba7dff8dab67801dea07aef08622b1854032
+body	tests/lifecycle.test.mjs	the lifecycle router reads corpus state, and says so when it cannot	ece2d0136cdaf3f97d87f74dfe4dd50dfc2d9cf7381ea556d10c8620c48aead1
+body	tests/lifecycle.test.mjs	the publish warning advises, never blocks, while this repository is unchecked	8e4a77cacb0fa2fc0c6a735d30160049fa0228bdf217b22bde472b126b851bd4
+body	tests/lifecycle.test.mjs	the publish warning reads commit or push through wrappers and quoting	9c0a612f44b1ab8e481bdc297c3072d3d412757045ab9e9e4b2d1098920693a9
+body	tests/lifecycle.test.mjs	the sync command reports before it writes, and syncs from the newest install	229cbd0ca97115f3926e81ccd2c650feb54a343fb627e528c10fed663d26c2ef
+body	tests/lifecycle.test.mjs	unidentified files are counted, never listed	fb29c96034e47df0bb9cd8435659bad20383de76c087a267a665575567aeff3b
+body	tests/lifecycle.test.mjs	what the drift notice reports is what the repair tool can act on	3571a59c83db720f95485cfb1a7845bc9dbbe5daf2d8e68d34d9a933896324c4
+body	tests/lifecycle.test.mjs	work-next: README shapes adr-lint reads are claims, and a task adr-next never read is not judged by its absence	b76aaa903c8353599ff048b3793f9486c758b0f01758b30bd196bdf416551660
+body	tests/lifecycle.test.mjs	work-next: a done claim adr-next does not honour is unbacked, wherever it is made	c27ca06d1faace40398534211110daa58fcc2baaca55ea02d3e3036dec6d7741
+body	tests/lifecycle.test.mjs	work-next: a task adr-next was never asked about is judged by its own evidence	2e51156e20acd425ed8b2a0a50bda5707a0f5509572c650c2ad1b2619bebc55e
+body	tests/mcp-server.test.mjs	a broken invocation is refused, not dressed up as a finding	68084933642432f7bb57aa11ada8abfb94afae8494eb7f728ade637b0fcaf5fe
+body	tests/mcp-server.test.mjs	a client speaking a different protocol revision is answered in its own revision	c4f1b8a57b855d192273f4f9024ce2d5234b5c663d92e77c9f53634d3e0750c0
+body	tests/mcp-server.test.mjs	a gate is spawned through the interpreter, never as a bare path	02b001f548c6872dd45b64dd3abbb3527c538417e5ca2e15514d8d73217f7515
+body	tests/mcp-server.test.mjs	a gate that ran and found something returns content, and one that could not run does not	e2ee7a4673af8990486a88c6352491635a3c9569f10a019b74cb1e18e8239385
+body	tests/mcp-server.test.mjs	a malformed request is answered, not crashed on	57b2aad432c01f503a264f3f7328059b9ac61b0a4ad4ca9466140ca10bdffb68
+body	tests/mcp-server.test.mjs	a notification is not answered	d84e8aabae199f30ede9ca0c63d4a16ed6bb4fe501f5ce3e55fb2487e953585f
+body	tests/mcp-server.test.mjs	a path the server could not reach is named under the home directory as ~	2d1a160f1a9d8ee3d489d5919241905fdadf6e86248faa4c6119714c1249263a
+body	tests/mcp-server.test.mjs	a reading gate that exits its own could-not-run code reaches the client on the error channel, not as content	00c84d72b026c63af9c31546cdb9d7658be952ae9b89be3a9c629aed17c05fe7
+body	tests/mcp-server.test.mjs	a registered tool can be called and returns content	f2eff0421487f6ee7aa843dc377fe9ed4a6d3076e55cc7c7d8c02879f6d76132
+body	tests/mcp-server.test.mjs	adr-judge that could not read its named path reaches the client as could-not-run	df05109caaca733f68f9e5933a2ad3a639252e356a86ffd69b1d22114574a0bc
+body	tests/mcp-server.test.mjs	adr-retire-check is refused when the call names no single mode	d3c974096830003e7c8b48da443fd97dec094d30a278b741cb062b6c919640c0
+body	tests/mcp-server.test.mjs	every argument a handler honours is declared in that tool schema	fa5966805052d5cd5aaedd62e2a69fcb0c43b2a2c2c74dc909b1d9b8536697e6
+body	tests/mcp-server.test.mjs	every reading gate is listed, and calling it returns that gate's own output	1747b934952424300d56809f26bbc266a5ff22b018a9e1b95f2b4947ee9b8c52
+body	tests/mcp-server.test.mjs	every registered tool is annotated read-only, and nothing can register one that is not	edbb090115bebf016e89d0f9427651b5a59de46d280692a2ba1176f12c21955a
+body	tests/mcp-server.test.mjs	gate output is returned verbatim	ba364b52d596af934fd126f313c0ab6fc82876052aa3dfa997e96573968110b6
+body	tests/mcp-server.test.mjs	initialize returns a serverInfo over a real stdio pipe	a29d5fbef05c322acf5929bb824a8744ccac5de5409d2c88058d36dadaa1dae9
+body	tests/mcp-server.test.mjs	no tool executes text the corpus supplies	5fb2d11b17d2bc58b2c392f5cd940be30f24b1454915443d13a19a7bdb386897
+body	tests/mcp-server.test.mjs	nothing but JSON-RPC reaches stdout	abd32964a3a1859ac55e12aa0aed9d400be86d3853121cef9f7e6cd1427d173b
+body	tests/mcp-server.test.mjs	qh_adr_context answers which decisions govern a path, from the repository the path is in (BACKLOG §135)	981550e01d478a21d5ad414a99809fbee0b0c4c1d1b795a3d97ffadcaf00355a
+body	tests/mcp-server.test.mjs	qh_adr_next advertises the corpus root and reports tasks across its records	2f811f2474d52651dd8de38acb27968b808f28f7b9fd103591c0e7ba4bd222eb
+body	tests/mcp-server.test.mjs	qh_orientation returns the SessionStart orientation for a directory, and names its absence (BACKLOG §136)	f63b4a673f520f28915510368e5f926768e825f23e1d2eb2a3f657557c8f1c4d
+body	tests/mcp-server.test.mjs	qh_orientation's description names what the orientation says, and no ready task	a8e6c8a1105789ef377dffef2b342caa330f58d2f0af91cbd270560243c65570
+body	tests/ready-is-work-next.test.mjs	SessionStart and the compact note name no ready task and start no adr-next where work-next finds one	e62dcbb75ea3ca8533c91b5e1ec73ad237102f6b224531d906c87d32241bc297
+body	tests/ready-is-work-next.test.mjs	the ready-task cache and its recorder are not shipped and nothing shipped names what only they used	2b6b5c3fdc5fbc6f327f5be3c505694290926fae6a9a79f83034e76e19a8eb09

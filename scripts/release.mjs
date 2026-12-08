@@ -191,10 +191,12 @@ export function release({ exec, log = console.log, now = Date.now, sleep, waitMa
     return local.status === 1 ? 1 : 2
   }
   // The full check, then the dead-code scan, both before anything leaves this machine. The check runs here once per release
-  // and is never reused (one push per release, one full check right before it: the owner, 2026-10-13), and its pass counts
-  // only if the machine was not contended across it, sampled with qh-check's own `contention`. v3.8.25 was pushed on a pass
-  // qh-check had itself recorded as unattributable (CLAUDE.md §18, BACKLOG). A contended pass is taken again once the load is
-  // below the core count; a second one stops the release with nothing pushed. A load that cannot be read is not contended.
+  // and is never reused (one push per release, one full check right before it: the owner, 2026-10-13); it is recorded in this
+  // checkout's ledger, and the landing's pre-merge gate below reuses that pass for this sha instead of a second full run.
+  // Its pass counts only if the machine was not contended across it, sampled with qh-check's own `contention`. v3.8.25 was
+  // pushed on a pass qh-check had itself recorded as unattributable (CLAUDE.md §18, BACKLOG). A contended pass is taken again
+  // once the load is below the core count; a second one stops the release with nothing pushed. A load that cannot be read
+  // is not contended.
   // ADR-115: the sample at exit held the run's own load, so every pass on a busy machine read as contended. The end sample
   // is now taken once that load has decayed: the load is read every SETTLE_POLL_MS until it is at or below the core count, and
   // a load still above it at SETTLE_MS is other work.

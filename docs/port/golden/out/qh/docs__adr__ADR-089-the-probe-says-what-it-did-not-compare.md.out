@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-089-the-probe-says-what-it-did-not-compare.md + docs/adr/ADR-089-the-probe-says-what-it-did-not-compare/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-every-diff-line-is-marked.md: T1: lock map was taken by `adr-verify --relock` — weaker than first-red

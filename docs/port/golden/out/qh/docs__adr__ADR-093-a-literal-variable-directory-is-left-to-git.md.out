@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-093-a-literal-variable-directory-is-left-to-git.md + docs/adr/ADR-093-a-literal-variable-directory-is-left-to-git/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-armed-literal-variable-directory.md: T1: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

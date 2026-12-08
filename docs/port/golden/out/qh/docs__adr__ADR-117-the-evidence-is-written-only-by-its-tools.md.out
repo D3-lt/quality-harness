@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-117-the-evidence-is-written-only-by-its-tools.md + docs/adr/ADR-117-the-evidence-is-written-only-by-its-tools/tasks · adr-lint 3.8.85 (<root>)
+  advice: T2-log-rows-carry-receipts.md: T2: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

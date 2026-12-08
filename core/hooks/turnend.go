@@ -627,5 +627,4 @@ func (h *hookRun) onTurnEnd(rec *recorded) {
 		return
 	}
 	h.completionRules(rec)
-	h.artifactRule(rec)
 }

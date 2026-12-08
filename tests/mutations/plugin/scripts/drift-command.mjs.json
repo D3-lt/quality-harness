@@ -1,0 +1,34 @@
+{
+  "mutations": [
+    {
+      "label": "drift: only exit 1 is a finding, so exit 0 says nothing",
+      "file": "plugin/scripts/drift-command.mjs",
+      "tests": [
+        "tests/qh-check-drift.test.mjs"
+      ],
+      "from": "probe.status !== 1) return null",
+      "to": "probe.status !== 0) return null",
+      "only": "^driftReport: exit 1 with lines is a report"
+    },
+    {
+      "label": "drift: more than the shown count is cut to the shown count and counted",
+      "file": "plugin/scripts/drift-command.mjs",
+      "tests": [
+        "tests/qh-check-drift.test.mjs"
+      ],
+      "from": "found.slice(0, SHOWN)",
+      "to": "found",
+      "only": "^driftReport: exit 1 with lines is a report"
+    },
+    {
+      "label": "drift: block comes only from the project's own word",
+      "file": "plugin/scripts/drift-command.mjs",
+      "tests": [
+        "tests/qh-check-drift.test.mjs"
+      ],
+      "from": "?.drift === 'block' } catch",
+      "to": "?.drift !== 'block' } catch",
+      "only": "^driftReport: exit 1 with lines is a report"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-098-what-the-plugin-says-matches-what-it-does.md + docs/adr/ADR-098-what-the-plugin-says-matches-what-it-does/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-one-codex-launcher.md: T1, T2-one-review-contract.md: T2: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

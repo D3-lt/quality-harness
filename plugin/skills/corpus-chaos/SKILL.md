@@ -11,6 +11,9 @@ suite records the checks somebody already thought of; it cannot read the whole o
 shape it has never seen. This skill is the other check: a person or a peer session runs the
 readers as processes over a real repository and pastes back what they printed.
 
+This is the real-corpus lane and runs on a release candidate only. Unit fixtures through a reader come
+first; this is the last probe, run once on the stacked tip.
+
 **Resolving `${CLAUDE_PLUGIN_ROOT}`.** The command below uses it. If it reaches you as
 literal text rather than a directory, this skill was loaded under its bare name from a
 personal skills directory — which is not a plugin, so the placeholder is never substituted
@@ -96,6 +99,8 @@ shape. It does not find what they do with the input nobody wrote a test for, and
 is what an adopter's repository, filesystem, clock and colleagues hand them. So after the
 faithful run, when the asker asks for chaos or says "go wild", do this as well.
 
+A HOTFIX skips chaos: one probe at the door, chaos on the next release candidate.
+
 1. **Only ever a scratch copy.** `git clone --no-local <repo> <scratch>/chaos-<seed>` (on
    Windows, `git clone -c core.longpaths=true --no-local …`, or a long path fails at the clone
    rather than in a reader), or copy the tree including `.git`, into a temporary directory. The
@@ -132,7 +137,7 @@ faithful run, when the asker asks for chaos or says "go wild", do this as well.
    - a verdict (`PASS`, `ready`, `done`, a count) over input it could not read. It must say
      `UNPROVEN`, `PARTIAL` or could-not-look instead;
    - an input silently skipped: counted nowhere, named nowhere;
-   - a different answer from the same seed and the same copy;
+   - an answer that differs from the golden output file kept for that seed and copy (compare once, never by a second run);
    - anything written outside the scratch copy, or an absolute path in the output;
    - an instruction in the output that would be wrong to follow for this input.
    A reader that says honestly it could not look is **not** a finding. That is the reader
@@ -145,7 +150,7 @@ faithful run, when the asker asks for chaos or says "go wild", do this as well.
    and which promise
    it broke. Then give the list of everything you tried that broke nothing, with its codes.
    "I tried these nine and nothing broke" is a result the asker needs as much as a crash.
-6. **Stay bounded.** Every run gets a timeout. Heavy perturbations (F2, F4) run once each.
+6. **Stay bounded.** Every run gets a timeout. Each perturbation runs once, counted in the report; no reruns (test budget: `quality-policy`).
    Install nothing, fetch nothing, and do not fake the clock with a tool you would have to
    install (E5 uses what the host already has). The whole Chaos section, abominations
    included, stops after about 30 minutes, or when your user says so. Report what the
@@ -161,8 +166,8 @@ faithful run, when the asker asks for chaos or says "go wild", do this as well.
 
 - **The first line of your request states that a reply IS the deliverable** and that "it could
   not run because X" is a useful answer. A request that says "no reply needed" gets none.
-- **Probe once per batch, at one sha.** Ask when the batch's fixes are in, the release candidate is
-  pushed, and that push's own CI run is green. Name that sha, and ask each runner once. The roster is by shape, so each run
+- **Probe the stacked tip once, at one sha.** Name the sha the landing step gives; do not wait per batch
+  for fixes or CI. Ask each runner once. The roster is by shape, so each run
   covers something the others do not: Rust, Go, a PHP/Laravel repository, a PHP/React product, a
   JS SPA, a static site, and at least two Windows sessions.
 - **One request, the same for everyone:** "A reply IS the deliverable; 'could not run because X'

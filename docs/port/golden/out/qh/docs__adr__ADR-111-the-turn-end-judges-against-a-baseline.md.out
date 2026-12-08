@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-111-the-turn-end-judges-against-a-baseline.md + docs/adr/ADR-111-the-turn-end-judges-against-a-baseline/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-inference-reads-pytest-config.md: T1, T2-red-is-red-and-no-check-is-said.md: T2, T3-baseline-at-session-start.md: T3, T4-go-core-names-missing-rules.md: T4: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

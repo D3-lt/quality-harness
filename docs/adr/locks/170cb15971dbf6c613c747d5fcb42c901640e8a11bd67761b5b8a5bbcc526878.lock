@@ -1,0 +1,14 @@
+check@2	f7e251b503caefecba11221ad2cc2227706140573bea20d61d9987da7b605256
+body	tests/turn-end-delivery.test.mjs	CLAUDE.md section 3 names a turn that continues as an act, not a refusal	096bd064f13708e99c9469e3cc610243890979c6674599dccb5161463fbf7cff
+body	tests/turn-end-delivery.test.mjs	SubagentStop output is unchanged	07ff9384a3fa9a2476ef2d1602df1c2dccab55a472b00ae2a2ad9d0e3f74b6b7
+body	tests/turn-end-delivery.test.mjs	a Stop that has already continued its turn adds nothing, and the next Stop has no artifact finding to add	c83c223a744ce28d583f062d1efe639946a1a4c8c6c7144a4640cc049026fcf1
+body	tests/turn-end-delivery.test.mjs	a Stop with unchecked work gives the agent the finding and the user a headline	2d52e17946ca2c678632a2d63df032e724d1d0357fc639b6e6bc50b1ea99b886
+body	tests/turn-end-delivery.test.mjs	a bad record is not gated at SubagentStop or Stop, so no turn end says an artifact finding	9623972186e3661d53375e47f2a37cd105ea1542e1f00dfec6bf2cf0a3285b03
+body	tests/turn-end-delivery.test.mjs	a finding delivered to the agent for this tree is not delivered again, and a changed tree is said again	90200bd8c00d0092017424b420a1ca56d27182ff55eba34eb446813d1a53d1ec
+body	tests/turn-end-delivery.test.mjs	a second Stop in the same turn adds nothing	d3f792b0b0f1d8c9468a3d7034158e493afaa9233cb95d491f14a882a82ffc30
+body	tests/turn-end-delivery.test.mjs	a subagent is handed no artifact finding, and neither is the main agent at its Stop	aa4cfb255efed106a544d0be88c61550bf06c76261e4ad3715766562ca95ce1a
+body	tests/turn-end-delivery.test.mjs	an unreadable project configuration means the default, said as such	f43dc62bc370857e2e683ba894429081423ac42205b11f85b9f76287ab03dca7
+body	tests/turn-end-delivery.test.mjs	the task-evidence nudge has an identity and is said once per tree	c89a0b276abe6e695bc162f929b86bb48c78f9981a5ebcbb24fb3031f2e57a1a
+body	tests/turn-end-delivery.test.mjs	turnEnd notify holds when the working directory has been deleted	f185755fb403f03e593fcc884c3c638a5c5ae4d1c663c593c08391fa0aac5b15
+body	tests/turn-end-delivery.test.mjs	turnEnd notify keeps a finding user-only, and any other value means agent	dce1c622d654dbef6b49a9ea282884c8b4d999350b73b24ec95ba7b30ce5e5f4
+unproven	tests/turn-end-delivery.test.mjs	an artifact finding imported on an event that cannot reach the agent stays pending for the next Stop

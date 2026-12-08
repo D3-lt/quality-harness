@@ -43,8 +43,8 @@ when the tree before and after the run is that tree.
 `--commit <git commit arguments>` checks the staged tree and commits it in one call
 (ADR-100): it refuses, with exit 2 and before anything runs, a working tree that
 differs from the index and any argument that commits another tree (a pathspec, `-p`,
-`--interactive`, `-o`, `-i`); runs the `fastCheck` (the full check when none is
-declared); and only on its pass runs `git commit` with those arguments and this
+`--interactive`, `-o`, `-i`); runs the `fastCheck` (with none declared it runs nothing and says
+so: the full check runs once, at plugin/scripts/pre-merge-gate.sh); and only on its pass runs `git commit` with those arguments and this
 gate's stdin. A red check never reaches git and its code is the exit. When the
 commit's tree is not the tree the check ran on (a hook rewrote the index), it says
 so and exits 1.

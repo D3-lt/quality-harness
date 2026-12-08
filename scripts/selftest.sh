@@ -39,15 +39,15 @@ unset QUALITY_HARNESS_WAIT
 unset QH_PLUGIN_ROOT
 # ADR-080: the artifact pass runs in each hook's own process here, so no detached pass outlives
 # the test that started it. Windows will not delete a directory a live process is still using,
-# and a fixture's cleanup failed six times on it. tests/artifact-pass-behind.test.mjs chooses
-# its runner explicitly.
+# and a fixture's cleanup failed six times on it. The gate script pre-merge-gate.sh runs
+# the pass in its own process.
 export QUALITY_HARNESS_ARTIFACT_PASS_RUNNER=inline
 # The same for SessionEnd, which hands its work to a detached copy of the hook (plugin/scripts/lifecycle.mjs `endsBehind`);
 # tests/session-end-behind.test.mjs starts the detached copy explicitly.
 export QUALITY_HARNESS_SESSION_END_RUNNER=inline
 # ADR-111 T3: and for the session-start baseline, a detached `qh-check --baseline` that would otherwise outlive every test that
 # starts a session with a check (tests/late-baseline.test.mjs's cleanup met one, 2026-10-18). tests/baseline.test.mjs chooses
-# its runner explicitly.
+# the pass in its own process.
 export QUALITY_HARNESS_BASELINE_RUNNER=off
 # ADR-126 T3: a test sets the budgets it depends on (CLAUDE.md §7). A hook-spawning test that inherited the product's 5 s
 # observe budget read no decision on a slow runner (three of the week's 29 failed CI jobs, 2026-10-22). Forced, not defaulted:

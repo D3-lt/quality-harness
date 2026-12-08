@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-088-evidence-is-read-against-its-writer.md + docs/adr/ADR-088-evidence-is-read-against-its-writer/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-one-sha-width.md: T1, T2-pass-names-its-record.md: T2: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-145-adr-next-answers-a-batch.md + docs/adr/ADR-145-adr-next-answers-a-batch/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-batch-mode.md: T1, T2-work-next-asks-once.md: T2: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

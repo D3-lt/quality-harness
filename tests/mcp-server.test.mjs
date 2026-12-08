@@ -414,7 +414,8 @@ test('a reading gate that exits its own could-not-run code reaches the client on
     const speak = (name, args) => {
       const input = [INIT, { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: args } }]
         .map(request => JSON.stringify(request)).join('\n') + '\n'
-      const result = runPython([join(dir, 'bin', 'qh-mcp')], { input, encoding: 'utf8', timeout: 60_000 })
+      // The Go door needs no lib/record.py, so only the Python path can show the could-not-run code of a copy without it.
+      const result = runPython([join(dir, 'bin', 'qh-mcp')], { input, encoding: 'utf8', timeout: 60_000, env: { ...process.env, QH_ADR_LINT: 'py' } })
       assert.equal(result.status, 0, result.stderr)
       return result.stdout.split('\n').filter(Boolean).map(line => JSON.parse(line)).find(reply => reply.id === 2)
     }

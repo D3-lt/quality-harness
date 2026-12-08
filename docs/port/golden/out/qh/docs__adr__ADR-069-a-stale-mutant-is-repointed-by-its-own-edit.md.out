@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-069-a-stale-mutant-is-repointed-by-its-own-edit.md + docs/adr/ADR-069-a-stale-mutant-is-repointed-by-its-own-edit/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-the-repoint-rule-and-its-read-only-flag.md: T1, T2-the-write-is-measured-before-it-is-trusted.md: T2: this lock was taken by hasher 1, and hasher 2 reads its JavaScript test files differently (ADR-078) — `adr-verify --relock` takes a hasher-2 lock once nothing has moved

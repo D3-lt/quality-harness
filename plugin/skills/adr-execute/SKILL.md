@@ -1,6 +1,6 @@
 ---
 name: adr-execute
-description: Execute an active Accepted ADR task-by-task, and record the tool-written evidence that a task is finished. Use when the user invokes `/quality-harness:adr-execute` with an active ADR path, asks to implement an accepted current decision, or asks to mark a task done, tick off a task, update a task's status, or record that work passed — marking done without `adr-verify` is the one thing this skill exists to prevent. Do not execute archived, superseded, withdrawn, Proposed, or Draft records; retire records with `adr-retire` instead.
+description: Execute an active Accepted ADR task-by-task, and record the tool-written evidence that a task is finished. Use when the user invokes `/quality-harness:adr-execute` with an active ADR path, asks to implement an accepted current decision, or asks to mark a task done, tick off a task, update a task's status, or record that work passed — marking done without `adr-verify` is the one thing this skill exists to prevent. Do not execute archived, superseded, withdrawn or Proposed records (a Draft runs only in `lane-poc`); retire records with `adr-retire`.
 ---
 
 # ADR Execute
@@ -12,7 +12,16 @@ never substituted there. Run `qh-root` and use what it prints in place of it.
 
 Implement an accepted ADR task-by-task. Use the harness's built-in todo/task tracking (TodoWrite where available, otherwise TaskCreate/TaskUpdate) instead of writing heavy markdown artifacts to disk. Keep execution lean and direct; the executable gates (`adr-lint`, `spec-verify`, task acceptance commands) carry the rigor.
 
-## Preconditions
+## Lanes
+
+The coordinator writes the lane on the first line of the task file. FIX/PoC: `lane-poc`. HOTFIX: `lane-hotfix`.
+READY: this skill in full. Preconditions, ceremony, the Verification Log, review and the mutant bind the READY
+lane only; a PoC starts with the red test and ends "PoC result: works / fails how; waits main". The test budget
+is in `quality-policy` ("Test budget"): this skill follows it and does not restate it.
+
+## Preconditions (READY lane)
+
+These bind the READY lane only. A PoC runs on a Draft record and starts with the red test.
 
 Check these before starting. They are what a plan needs to be executable, not a barrier: run them,
 read what they say, and fix what is real. If something cannot be fixed here — the decision is wrong,
@@ -20,7 +29,7 @@ the plan contradicts the code, a section is missing that only the author can sup
 with the output, and say what you propose instead. Executing anyway is a decision you are allowed to
 make; making it silently is not.
 
-- ADR exists in the active corpus, is linked by its active catalog, and `Status` is `Accepted`.
+- ADR exists in the active corpus, is linked by its active catalog, and `Status` is `Accepted` (READY lane; a PoC may run on a Draft).
   A path under an archive whose `README.md` says `Lifecycle: Frozen historical ADR records` is
   historical evidence, never an executable plan. If new implementation is required, write a new
   active ADR that links the archived decision.
@@ -63,17 +72,17 @@ ignored and the inferred rungs still answer. Write it in POSIX shell syntax: `qh
 `/bin/sh` on POSIX and with Git Bash on Windows (`CLAUDE_CODE_GIT_BASH_PATH` names one explicitly),
 never with cmd.exe. A Windows machine with no bash gets "could not start" and exit 127, not a verdict.
 
-- Run `adr-lint <adr.md>` and paste the run. It mechanically checks template conformance,
+- READY lane, once, after the record is corrected to how it really works: run `adr-lint <adr.md>` and paste the run. It mechanically checks template conformance,
   shell-command acceptance, TDD step 1, README↔task-file consistency, and spec coverage. A finding
   here is nearly always a real gap in the plan — the cheapest moment to close it is before the first
   task. If you execute past one, name which finding and why it does not apply.
-- When the ADR's `Spec:` header names a file: run `spec-verify --spec <spec>` and paste the run
+- READY lane: when the ADR's `Spec:` header names a file: run `spec-verify --spec <spec>` and paste the run
   (every covered fact should have a committed, collectable test). A fact with no test is a fact
   nothing will prove; say which, rather than discovering it at acceptance.
-- Work is represented as a sibling `tasks/` directory with task files and `README.md`, at every size: inline tasks cannot hold tool-written evidence (`adr-write` §Task Layout by Size).
+- In the READY lane, work is represented as a sibling `tasks/` directory with task files and `README.md`, at every size: inline tasks cannot hold tool-written evidence (`adr-write` §Task Layout by Size). A PoC needs one task file at most.
 - Wave table in `tasks/README.md` is required only for >5 tasks; 4–5 tasks use flat sequential order.
 
-**Ask what already governs the code you are about to touch.** Run `node
+**Ask what already governs the code you are about to touch** (a READY-lane read step; a PoC reads the code it touches). Run `node
 ${CLAUDE_PLUGIN_ROOT}/scripts/adr-context.mjs <path>...` for the task's Affected Files. It answers
 from this repository's own corpus — which accepted decisions are authoritative over those paths, and
 which superseded or withdrawn records decided against something there. The second half is the one
@@ -87,9 +96,9 @@ say so when there is none. This skill is the stable process; the memory store is
 learns, and a lesson filed by any session last week applies to this one without anybody editing
 this file.
 
-**Scout every sibling task before executing any of them — not just the one you are starting.** A
+**Scout the task you are starting and its `Consumes`, not every sibling; a sibling is read when its own start comes.** A
 task file is a snapshot of what its author believed when they wrote it, and an accepted ADR can be
-invalidated by a *different* accepted ADR that shipped first. Read every remaining task's Ordered
+invalidated by a *different* accepted ADR that shipped first. Read this task's and its Consumes' Ordered
 Steps and Invariants against the code as it stands now, and look specifically for:
 
 - a step that assumes behaviour a sibling ADR has since changed (this is the common one, and it
@@ -126,6 +135,8 @@ and requires a killed mutant beside the pass — so forging costs about as much 
 `done` as "evidence was recorded in the shape a run produces", never as "a run happened". A
 completed task with an empty Verification Log violates the global anti-pattern list; this is the
 one on-disk write the no-artifacts rule does not cover.
+
+The Verification Log row is a READY-lane requirement. A PoC writes no log.
 
 Three properties of a row are deliberately not checked (ADR-088). A row's sha is not looked up in
 git: the lookup fails on every honest row of a shallow or rebased clone, and a forger defeats it by
@@ -169,6 +180,9 @@ Run the project's required check at the scope the change needs. `qh-check` is an
 runner that records its observation for status and reports; hooks never require it (ADR-130).
 `adr-verify` already runs the task's Acceptance fence, so avoid running that fence twice.
 
+No test runs while coding, except the one red run. Run the touched packages and the root rules once at task end
+(the budget in `quality-policy`).
+
 ⚠ **Chaining is for what does not need a decision between steps.** The check and the evidence run
 belong together — `adr-verify` runs the fence itself and records what it observed, so nothing is
 saved by watching it twice. **The Red step is NOT part of that chain**: you have to see the test
@@ -182,15 +196,15 @@ you then read the result. Both spellings have put a red tree on `main`.
 
 1. **Research & Plan**: Quickly read the task spec and affected files. Resolve ambiguities.
 2. **Red**: Confirm the failing test(s) for the task's `Covers:` IDs exist and fail (Ordered Steps
-   step 1). No production code before a red test — the test-driven-development discipline governs here.
+   step 1). No production code before a red test (a bug: `quality-harness:debug`; budget: `quality-policy`).
    Record the red run with `adr-verify <task.md>` — the expected non-zero entry is
    the TDD-red evidence and stays in the log.
 3. **Implement**: Make the necessary code edits directly, read and edited in batches (the `execution` skill's
-   "Read and edit in batches"). Do not commit yet.
+   "Read and edit in batches"). Commit after every small step on the task branch (work in progress is fine); push and merge stay gated.
 
-   Two checks belong here, and neither is optional:
+   One check belongs at the end of the task, after the code is done, not while coding. It runs only when non-test code changed; a pure test refactor proves itself by the same tests passing and relocked:
 
-   **Prove each new test can fail — with `adr-verify --mutant`, not by hand.**
+   **Prove the tests can fail: ONE mutant per task, with `adr-verify --mutant`, not by hand.**
 
    ```
    adr-verify <task.md> --mutant <file> [--also-restore <generated-file> ...] \
@@ -213,7 +227,7 @@ you then read the result. Both spellings have put a red tree on `main`.
    names them all. `create`/`unlink`/`rename`, the `sha=`/`lines=`/`anchor=` guards and a body line
    starting with `@@` are refused.
 
-   Once a plan has landed and the fence is green, `adr-verify <task.md> --inverse <plan-file>` runs it
+   Opt-in only, not a step of every task: once a plan has landed and the fence is green, `adr-verify <task.md> --inverse <plan-file>` runs it
    backwards, one hunk at a time, as `--mutant-plan` runs with their own rows: a `survived` hunk is a
    change the tests do not see (ADR-109). The original lines come from git at `--before <ref>`
    (default HEAD; `<sha>^` for a committed plan). `--break-invariants <plan-file>` does the same for
@@ -251,7 +265,7 @@ you then read the result. Both spellings have put a red tree on `main`.
    would be the cheap path to the strongest claim in the system, resting on the one field nothing
    can check.
 
-   Break the mechanism the test is about — delete the wiring, invert the condition, alias the new
+   Break the one mechanism the task is about (one mutant covers the task, not one per test): delete the wiring, invert the condition, alias the new
    function to the old one — and let the tool run it. The tool refuses a `--from` that is absent or
    non-unique, refuses a mutant that only changes comments, syntax-checks the mutated file, restores
    it in a `finally`, and grades the run: only `killed` is evidence. `survived` means the fence
@@ -270,7 +284,7 @@ you then read the result. Both spellings have put a red tree on `main`.
    capability that is finished, tested and unreachable: an arm nothing registers, a producer nothing
    calls, a config field nothing reads, a branch no fixture exercises. Unit tests cannot catch it by
    construction — they call the function directly, which is precisely what the caller is failing to
-   do. Ask of every new symbol: what line selects this, and what fails if that line is deleted? If
+   do. Fold this into the choice of the one mutant: what line selects the new thing, and what fails if that line is deleted? If
    nothing fails, the check to write is about the selection, not the component.
 4. **Validate**: Run `adr-verify <task.md>` (it runs the Acceptance fence and
    appends the log entry itself).
@@ -287,7 +301,7 @@ you then read the result. Both spellings have put a red tree on `main`.
    own run always**: it is taken on a different tree, before the code exists, so no later
    invocation can have observed it. A fence run is its command AND the bytes it ran against.
 
-   Iterate until it exits 0. For human-observed acceptance, record
+   Iterate until it exits 0, counting runs per test name: red, green, final. A fourth run of one name stops and says why. For human-observed acceptance, record
    the sign-off with `adr-verify <task.md> --human "<who observed what>"`. Word the note as a
    verdict (`observed`, `approved`, `signed off`), because `adr-next` reads it:
    - A negator directly before an affirmative (`not approved`, `has not yet been approved`) is a
@@ -314,9 +328,9 @@ you then read the result. Both spellings have put a red tree on `main`.
    spec facts, flip those facts' tags `@spec` → `@implemented` in the spec file. Only then may the
    README status flip to `done` — `adr-lint` rejects `done` without a matching exit-0 entry (for a
    human-observed Acceptance, a `· human-observed ·` sign-off), and (for acceptance recorded from
-   2026-08-22) without a `mutant killed` entry in the Mutation Log.
-5. **Review & Sign-off**: Run `git diff` to review your own changes. Ensure no regressions or out-of-scope changes.
-6. **Commit**: Once validated and reviewed, commit the change with message format `{adr-id}: {task-id} — {task-goal}`. Mark the Todo complete.
+   2026-08-22, and only when non-test code changed) without a `mutant killed` entry in the Mutation Log.
+5. **Review & Sign-off** (READY lane; a PoC skips it and ends "waits main"): Run `git diff` to review your own changes. Ensure no regressions or out-of-scope changes.
+6. **Commit**: Commit each small step as you go. After the one validating run and the review, make the final commit with message format `{adr-id}: {task-id} — {task-goal}`. Mark the Todo complete.
 
 ### Subagent escape hatches (Claude Code only)
 
@@ -325,6 +339,7 @@ Prefer inline execution. Use subagents only when they save more parent context t
 - Task touches >5 files or requires reading large files: dispatch one `general-purpose` subagent to research + implement + validate, return a short summary.
 - Final review on a large diff: dispatch a `general-purpose` subagent carrying the `review` skill's rubric on the diff instead of reviewing inline.
 - Small tasks: stay inline.
+- Each dispatched agent gets its own worktree and branch and is the sole writer of its files; the coordinator is the only landing writer.
 
 ### Subagent Discipline
 
@@ -347,7 +362,7 @@ When dispatching a subagent, the prompt must enforce:
 ## Audit the class, not the instance
 
 A fix that lands is one member of a set, and the Verification Log proves only the
-member. Before recording a task done:
+member. Run this sweep when a defect class occurs a second time (twice is a class); record it before that task is done:
 
 1. **Name the class the fix belongs to** — the property that made this code
    wrong, stated so it can be searched for.
@@ -366,14 +381,14 @@ it were new.
 
 Behavior depends on task count:
 
-- **≤5 tasks**: execute sequentially in the order listed. No wave logic needed.
-- **>5 tasks**: execute by wave from `tasks/README.md`. Tasks in the same wave may run in parallel; do not start the next wave until the current wave is fully committed.
+- **≤5 tasks**: no wave logic needed; start tasks side by side, each on its own branch, ordering only a real Produces/Consumes edge.
+- **>5 tasks**: group by wave from `tasks/README.md`. Tasks in the same wave run in parallel; a later task waits only for the tasks whose `Produces` it consumes, not for the whole wave.
 
-**Contract coupling check (mandatory at any size)**: scan every task's `Produces` against siblings' `Consumes`. If task A produces a contract task B consumes, implement and commit A before B — even if they're listed in the same wave or adjacent in sequence. `adr-lint` already enforces this ordering for machine-visible edges (T-id refs, backticked tokens) at the split gate; this execute-time scan is the safety net for prose-only contract references the lint cannot see.
+**Contract coupling check (mandatory at any size)**: scan every task's `Produces` against siblings' `Consumes`. If task A produces a contract task B consumes, B codes against A's stated contract and starts at once; only the LANDING is ordered (A lands before B). A shared file is a rebase cost, not a reason to wait. `adr-lint` already enforces this ordering for machine-visible edges (T-id refs, backticked tokens) at the split gate; this execute-time scan is the safety net for prose-only contract references the lint cannot see.
 
 ## Failure Rules
 
-- **Never commit while a gate is red, and make sure you would notice.** A gate whose result is
+- **Never LAND while a gate is red (a red work-in-progress commit on the task branch is fine), and make sure you would notice.** A gate whose result is
   printed but not branched on is decoration. The specific trap, hit twice in one session: running
   the gate inside a `for` loop and chaining the commit with `&&` — the loop's exit status is the
   last iteration's `echo`, so a printed FAIL sails straight into a commit. Gate the commit on a
@@ -385,7 +400,7 @@ Behavior depends on task count:
   Re-run `adr-verify` on a clean tree and re-record; never edit the log.
   Note that `adr-verify` dirties the tree by writing its own entry, so verifying several tasks in
   one pass marks all but the first dirty — commit between runs if the sha matters.
-- If validation fails, read the error, fix the code, and rerun. Max 3 loops per task.
+- If validation fails, read the error, fix the code, and rerun. A test name runs at most 3 times per task (red, green, final); a 4th run stops and says why. Max 3 loops per task.
 - If a task lacks files, proof, tests, invariants, risks, or stop condition, stop before editing and ask for a better plan.
 - If a task remains blocked or ambiguous after 3 loops, stop, leave its Todo in progress, and ask the user for help.
 
@@ -438,7 +453,7 @@ Read and apply [completion proof](../work/references/completion-proof.md) for su
 
 When all tasks are done:
 
-1. If the ADR has a spec: run `spec-verify --implemented <spec>` — every
-   @implemented fact's test must pass. Paste the run.
+1. Do not run a second suite for completion. If the ADR has a spec, `spec-verify --implemented <spec>` is part of
+   the one task-end run: paste that run.
 2. Provide a short summary: tasks completed, commits created, the spec-verify run, and any manual
    sign-offs or remaining user actions required before merge.

@@ -15,6 +15,8 @@ import { isMainModule } from './main-module.mjs'
 import { firstMentionHere } from './session-notes.mjs'
 import { projectConfigProblem, proseSpecs } from './project-config.mjs'
 import { checkCommandOrigin, fastCheckCommand } from './check-command.mjs'
+import { impactCommand } from './impact-command.mjs'
+import { driftReport } from './drift-command.mjs'
 import { baselineFor, checkEventName, latestFastPass, passedAlready, slowRunLineAfter } from './check-ledger.mjs'
 import { observe, observeBudgetMs } from './tree-facts.mjs'
 import * as leaseModule from './lease.mjs'
@@ -77,7 +79,7 @@ function checkFacts({ cwd, env, fast }) {
   const facts = {
     root, git,
     configProblem: once(() => projectConfigProblem(root)),
-    fastCommand: once(() => (fast ? fastCheckCommand(root) : null)),
+    fastCommand: once(() => (fast ? fastCheckCommand(root) ?? impactCommand(root) : null)),
     named: once(() => (fast ? { command: facts.fastCommand(), origin: 'fast' } : checkCommandOrigin(root))),
     prose: once(() => (git === true && !fast ? proseSpecs(root) : { specs: [], problem: null })),
     passed: once(() => passedAlready({ root, git, command: facts.named().command, env, prose: facts.prose().specs })),
@@ -159,7 +161,7 @@ async function runReleasing({ launch, run, held, leaseStep, lease, look }) {
   return { ...ran, besideAtEnd }
 }
 
-export async function runCheck({ cwd = process.cwd(), env = process.env, platform = process.platform, stdout = process.stdout, stderr = process.stderr, loadavg, cores, wait = false, again = false, fast = false, lease = leaseModule, beforeReuse = () => {} } = {}) {
+export async function runCheck({ cwd = process.cwd(), env = process.env, platform = process.platform, stdout = process.stdout, stderr = process.stderr, loadavg, cores, wait = false, again = false, fast = false, lease = leaseModule, beforeReuse = () => {}, drift = driftReport } = {}) {
   const facts = checkFacts({ cwd, env, fast })
   const plan = checkPlan(facts, { fast, again, env })
   if (plan.code !== undefined) {
@@ -212,7 +214,13 @@ export async function runCheck({ cwd = process.cwd(), env = process.env, platfor
   const kept = tail.kept()
   for (const line of besideAtEnd ? lease.besideLines(besideAtEnd) : []) stderr.write(`qh-check: at its end, ${line}\n`)
   const after = { ...observeNow(), at: new Date().toISOString(), load: sampleLoad(load).load }
-  const { signal, exit, verdict } = classifyRun({ ended, received, kept, command })
+  const classified = classifyRun({ ended, received, kept, command })
+  const { signal } = classified
+  // Tests that reach outside (docs/port/drift.md): advice after a full run; the project's {"drift": "block"} fails a pass. Asked
+  // before the record: a pass recorded first is reused by the next run on the same tree, which then never scans again.
+  const drifted = !fast && !ended.error ? drift(root) : null
+  const driftBlocks = Boolean(drifted?.block) && classified.exit === 0
+  const { exit, verdict } = driftBlocks ? { exit: 1, verdict: 'failed' } : classified
   const contended = contention(before.load, after.load, loadAtStart.cores)
   const record = runRecord({ id: randomUUID(), git, command, origin, before, after, run: { exit, signal, verdict }, cores: loadAtStart.cores,
     contended, beside, besideAtEnd, waitedMs, prose })
@@ -236,6 +244,10 @@ export async function runCheck({ cwd = process.cwd(), env = process.env, platfor
     const hint = fastCheckHint(root)
     if (firstMentionHere(root, hint)) stderr.write(`qh-check: ${hint}\n`)
   }
+  if (drifted) {
+    stderr.write(`qh-check: drift: ${drifted.count} call(s) in unit tests reach outside; wrap each (fake clock / fake service) or say \`qh-drift: ok <why>\`:\n`)
+    for (const line of drifted.lines) stderr.write(`qh-check:   ${line}\n`)
+  }
   stderr.write(`qh-check: ${loadLine(before.load, after.load, loadAtStart.cores)}\n`)
   // ADR-103 T2: a full run that took half again this command's own median says so. A --fast run's record is in
   // fast-checks.jsonl, so slowRunLineAfter, which ends the history at this run's own row in checks.jsonl, finds none and says
@@ -245,6 +257,10 @@ export async function runCheck({ cwd = process.cwd(), env = process.env, platfor
   if (ended.error) {
     stderr.write(`qh-check: the check could not start (${ended.error.code ?? ended.error.message}).\n`)
     return 127
+  }
+  if (driftBlocks) {
+    stderr.write('qh-check: drift is "block" in .quality-harness.json, so the check fails.\n')
+    return 1
   }
   return ended.cleanupConfirmed === false && exit === 0 ? 1 : exit ?? 1
 }
@@ -378,6 +394,13 @@ export async function runCommit({ cwd = process.cwd(), env = process.env, args =
     return 2
   }
   const fast = Boolean(fastCheckCommand(root))
+  const commitIndex = () => spawnSync('git', ['-C', root, 'commit', ...args], { stdio: [stdin, 'inherit', 'inherit'], env, timeout: checkTimeoutMs(env), windowsHide: true })
+  if (!fast) {
+    // proposal.md §3, §7: per commit the fastCheck or nothing; the full check runs once, at the pre-merge gate.
+    stderr.write('qh-check: --commit: no fastCheck is declared, so nothing was checked; the full check runs at the pre-merge gate (plugin/scripts/pre-merge-gate.sh).\n')
+    const plain = commitIndex()
+    return plain.error ? 1 : plain.status ?? 1
+  }
   const code = await runCheck({ cwd: root, env, ...check, fast })
   if (code !== 0) return code
   // The check's exit is not the ledger's verdict: a run whose tree moved while it ran is graded unproven
@@ -391,7 +414,7 @@ export async function runCommit({ cwd = process.cwd(), env = process.env, args =
     stderr.write('qh-check: the check exited 0, but the ledger did not certify the tree as it is now (it moved while the check ran, or a write git cannot see came after the pass), so nothing was committed.\n')
     return 1
   }
-  const committed = spawnSync('git', ['-C', root, 'commit', ...args], { stdio: [stdin, 'inherit', 'inherit'], env, timeout: checkTimeoutMs(env), windowsHide: true })
+  const committed = commitIndex()
   if (committed.error || committed.status !== 0) return committed.status ?? 1
   const tree = listed(root, ['rev-parse', 'HEAD^{tree}'])?.[0]
   if (checked?.ok !== true || tree !== checked.tree) {

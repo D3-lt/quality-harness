@@ -1,0 +1,3 @@
+check@2	f7e251b503caefecba11221ad2cc2227706140573bea20d61d9987da7b605256
+body	tests/corpus-chaos-protocol.test.mjs	the corpus-chaos skill breaks a scratch copy, by a seed, from its own catalogue	97a7cf6a9fe8fc3851c39ff881e15fdca655a985d48e3e224548c78fe8157f30
+body	tests/corpus-chaos-protocol.test.mjs	the corpus-chaos skill carries the release-loop protocol	76f2aa809c6f9779ca9a92e25974b8cc443624ba9cd3b952ff892e5f63e9b6e3

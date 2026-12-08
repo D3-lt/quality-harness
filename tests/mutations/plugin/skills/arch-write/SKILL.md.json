@@ -6,7 +6,7 @@
       "tests": [
         "tests/skill-contract.test.mjs"
       ],
-      "from": "4. Run `arch-lint <architecture.md>` and paste the run.",
+      "from": "4. Run `arch-lint <architecture.md>` once and paste the run.",
       "to": "4. Check the document yourself.",
       "only": "^(?:no skill tells the agent to stop on a gate verdict)$"
     }

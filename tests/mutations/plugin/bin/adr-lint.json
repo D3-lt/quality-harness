@@ -3641,8 +3641,8 @@
       "tests": [
         "tests/test-lock.test.mjs"
       ],
-      "from": "    return readme_done + [t for t in own_done_claims(infos or {}) if t not in readme_done]",
-      "to": "    return readme_done",
+      "from": "    done = readme_done + [t for t in own_done_claims(infos or {}) if t not in readme_done]",
+      "to": "    done = readme_done",
       "only": "^a task file's own done claim keeps its locks, whatever the README says$"
     },
     {
@@ -3742,8 +3742,8 @@
       "label": "adr-lint, BACKLOG §381: Affected Files never reopens a table at a header-shaped body row",
       "file": "plugin/bin/adr-lint",
       "tests": ["tests/gates.test.mjs"],
-      "from": "gfm_table_rows(secs.get(\"Affected Files\", []))",
-      "to": "gfm_table_rows(secs.get(\"Affected Files\", []), readme=True)",
+      "from": "aff = [(ln, change) for ln, change in gfm_table_rows(secs.get(\"Affected Files\", []))",
+      "to": "aff = [(ln, change) for ln, change in gfm_table_rows(secs.get(\"Affected Files\", []), readme=True)",
       "only": "^a pipe-less Affected Files row is a row: a second add still collides, and an ignored path is still named$"
     },
     {

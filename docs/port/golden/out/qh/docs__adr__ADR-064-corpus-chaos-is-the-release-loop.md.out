@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-064-corpus-chaos-is-the-release-loop.md + docs/adr/ADR-064-corpus-chaos-is-the-release-loop/tasks · adr-lint 3.8.85 (<root>)
+  advice: T6-three-fixture-corpora-for-the-shapes-found-in-the-wild.md: T6: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

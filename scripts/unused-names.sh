@@ -68,6 +68,9 @@ while IFS= read -r f; do
     '') continue ;;
     '"'*) echo "UNRUN: git quoted a path this cannot read: $f"; unrun=1; continue ;;
     tests/fixtures/*|docs/*|plugin/workflows/*|scripts/vulture-allowlist.py) continue ;;
+    # A Go package's testdata/ is input its tests read, the way tests/fixtures/ is: hostile on purpose (an unused import,
+    # an unterminated template), so the Go readers are proved on it. A file beside testdata/, not in it, is still read.
+    testdata/*|*/testdata/*) continue ;;
   esac
   [ -f "$f" ] || continue
   case "$f" in

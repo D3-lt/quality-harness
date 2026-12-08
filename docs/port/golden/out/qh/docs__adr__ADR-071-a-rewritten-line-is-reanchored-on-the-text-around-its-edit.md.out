@@ -1,0 +1,3 @@
+[PASS] docs/adr/ADR-071-a-rewritten-line-is-reanchored-on-the-text-around-its-edit.md + docs/adr/ADR-071-a-rewritten-line-is-reanchored-on-the-text-around-its-edit/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-the-reanchor-rule-and-its-replay.md: T1, T2-the-reanchor-flag.md: T2: this lock was taken by hasher 1, and hasher 2 reads its JavaScript test files differently (ADR-078) — `adr-verify --relock` takes a hasher-2 lock once nothing has moved
+  advice: T1-the-reanchor-rule-and-its-replay.md: T1: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

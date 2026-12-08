@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-070-a-peer-attestation-is-imported-and-checked-against-its-commit.md + docs/adr/ADR-070-a-peer-attestation-is-imported-and-checked-against-its-commit/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-attest-import.md: T1 is done, and S6 names [proof: human: …] with no '· human-observed ·' sign-off in its Verification Log; record what a human observed with `adr-verify T1-attest-import.md --human "…"`. This is advice: done is unchanged

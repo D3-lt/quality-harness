@@ -63,6 +63,9 @@ An explicit valid choice wins. Otherwise select and state the lowest honest tier
 | `max` | The broadest single-session question: several coupled decisions, or an xhigh question that needs more depth without delegation. |
 | `ultra` | Broad high-impact architecture, migration/incident strategy, irreversible choice, or an explicitly exhaustive question where automatic delegation materially helps. |
 
+In the PoC and HOTFIX lanes do not ask for advice: the PoC answers the question. Use `xhigh` or `ultra`
+only for an irreversible choice.
+
 Never silently downgrade. Reject other effort strings; the launcher refuses one. On a new or upgraded installation, use
 `"<absolute-codex>" debug models --bundled` to confirm the chosen level under the model; fail clearly if that exact
 combination is unavailable.
@@ -75,6 +78,9 @@ question, constraints and exact paths to inspect, and launch it through the plug
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/host-review.mjs" --host codex --effort <high|xhigh|max|ultra> --repo "<working-directory>" --prompt-file "<contract-file>"
 ```
+
+Run the launcher in the background (it is a long step) under a bounded wait, such as `timeout 300`, and read its
+output when it returns. Do not poll.
 
 The launcher resolves Codex (`CODEX_CLI_PATH`, then the ChatGPT-bundled binary, then `command -v codex`), runs it
 read-only and ephemeral with `-m gpt-6.2-sol` (or the `QUALITY_HARNESS_CODEX_MODEL` name) and the effort, adds `--ignore-user-config` when the installed build lists

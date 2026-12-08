@@ -1,0 +1,50 @@
+adr-lint — executable gate for ADRs + task files (quality-harness templates).
+
+Usage: adr-lint ADR.md [TASKS_DIR]
+       adr-lint --lock-drift ADR.md TASKS_DIR REPO_RELATIVE_TEST
+
+TASKS_DIR defaults to a `tasks/` directory next to the ADR (or `<adr-stem>/tasks/`).
+Without a tasks dir, only ADR-level checks run (inline-task ADRs).
+
+Checks:
+  ADR    : Status line · Alternatives Considered ≥1 · Wiring section non-empty ·
+           Spec: header present; if it names a file, the file must exist ·
+           Out of Scope entries carry a disposition: (permanent: boundary: <reason>),
+           (permanent: fact: <claim>; citation: <typed receipt>), or (deferred: <pointer>)
+  Tasks  : runnable fence under ## Acceptance — ```bash, ```sh or ```shell, the one
+           opener `record.acceptance_fence` every gate reads (or explicit human-observed
+           sentence) · no `## ` heading repeated (a second ## Acceptance blocks; any other
+           repeat advises) ·
+           required sections · Affected Files ≥1 row · Ordered Steps step 1 mentions a test ·
+           Depends-on/Covers/Produces/Consumes headers present · Depends-on targets exist ·
+           every Proof map: v1 step resolves to a Tests row or exact non-test proof ·
+           recognized Go fences can select the PASS marker they require
+  README : listed task IDs ↔ task files match (task files are the source of truth) ·
+           wave table required only for >5 tasks · a row with fewer cells than its
+           table's header advises
+  DAG    : edges from Depends-on + Consumes (T-id refs and backticked contract tokens
+           matching a sibling's Produces) · no cycles · wave/order table is a valid
+           topological leveling: every producer lands in a strictly earlier wave/order
+  Cross  : no file is `add`ed by two tasks (one task owns creation; others edit) ·
+           every T-id in the ADR's Inter-task Contracts table matches a task file ·
+           each contract row names a producing T-id (orphaned-contract guard)
+  V-Log  : entries match the adr-verify grammar
+           ('- YYYY-MM-DD · <sha[*]|no-git> · exit N · `cmd` · acceptance-sha256:<digest>'
+           or '· human-observed · …'; legacy no-digest rows remain parseable) ·
+           README `done` status requires an exit-0 entry whose digest matches the complete
+           current Acceptance fence. Legacy evidence counts only for a single-line fence
+           whose displayed command matches (human-observed tasks: a human-observed entry)
+  Covers : union of task Covers ⊇ spec's @spec/@implemented fact + scenario IDs
+
+Exit: 0 pass · 1 failures found — an unknown flag, no record named, or a missing file ·
+      2 could not run — plugin/lib/record.py not beside this gate's bin/ (a gate copied
+      on its own; ADR-045), a named path that exists but could not be read, or a file that never claimed to be a record (not-recognised).
+      2 is NOT a finding about the record: nothing was checked.
+      3 UNPROVEN — nothing blocks, but something the verdict rests on could not be read (a
+      record whose Status no reader can read), so it is not a pass either (BACKLOG §350 C8).
+
+`--version` prints this gate's name, the version read from the manifest beside
+IT, and that root. Ask the gate whose output you are questioning rather than a
+resolver: `qh-root` and `qh-doctor` answer which copy is newest on the machine,
+which on a box carrying both PATH mechanisms can be a different install from the
+one that just ran (ADR-031).

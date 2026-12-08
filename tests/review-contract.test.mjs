@@ -156,7 +156,8 @@ test('every editing role keeps an explicit publish prohibition', async () => {
   assert.deepEqual(lacksProhibition({ ...files, 'fixture.md': '---\ntools: Read, Edit\n---\nYou fix things.' }), ['fixture.md'], 'a fixture editing agent is reported')
   const ring = await runWorkflow('review-ring.js', { repo: '/repo', evidence }, ringReplies)
   assert.match(ring.calls[1].prompt, /Do not commit or push\./)
-  assert.match(read('skills/execution/SKILL.md'), /Do not commit, push/)
+  // The lanes change: execution commits work in progress after every small step, so it forbids push, deploy, merge and migrate, not commit.
+  assert.match(read('skills/execution/SKILL.md'), /Do not push, deploy, merge/)
 })
 
 // Codex review of v3.8.21..17066d76: the schemas were unified, but the review skill's prose still told Pass 1 to output

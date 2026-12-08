@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-114-the-core-serves-state-as-mcp-resources.md + docs/adr/ADR-114-the-core-serves-state-as-mcp-resources/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-qh-mcp-serves-resources.md: T1: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

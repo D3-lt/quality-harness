@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-080-no-hook-waits-on-the-artifact-pass.md + docs/adr/ADR-080-no-hook-waits-on-the-artifact-pass/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-the-pass-runs-detached.md: T1, T2-findings-reach-the-next-hook.md: T2: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

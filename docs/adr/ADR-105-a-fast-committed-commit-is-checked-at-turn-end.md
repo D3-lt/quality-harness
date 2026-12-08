@@ -127,3 +127,9 @@ Revert T1's commit. No stored format changes; older code ignores `fastPassed`.
 ## Follow-ups
 
 - [x] Owner decision: Accepted by the owner, 2026-10-16 ("accept").
+
+## Amendment (2026-12-08)
+
+What changed: `qh-check --commit` no longer runs the full check per commit; the per-commit check is the declared fast check, and the full check (with the artifact pass and lock drift) runs once in `plugin/scripts/pre-merge-gate.sh`. The turn-end rule R2 stays silent on a commit its fast check passed on, as decided here.
+Why: our-rules.md section 4 (tests at task end and before merge, never the full suite per commit); docs/port/proposal.md.
+Carried by: `plugin/scripts/qh-check.mjs`, `plugin/scripts/pre-merge-gate.sh`; recorded in docs/port/decisions.md. The frozen text above is history and is not rewritten.

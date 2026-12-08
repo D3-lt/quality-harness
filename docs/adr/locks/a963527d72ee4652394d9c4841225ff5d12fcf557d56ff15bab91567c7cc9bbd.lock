@@ -1,0 +1,16 @@
+check@2	f7e251b503caefecba11221ad2cc2227706140573bea20d61d9987da7b605256
+body	tests/qh-core-parity.test.mjs	the Go classifier answers every literal of the classifier's own tests as the Node one does	537ee74bbeb3696dc04cb87753dc09c559bd02ae26d12b2c6c0a7d0388cf8d3d
+body	tests/qh-core-parity.test.mjs	the Go core judges what a context holds as the Node module does	f89ae9f41cfd1ea08c1f27d84fe2affa595573616b3974e324bf4a3600b431d6
+body	tests/qh-core-parity.test.mjs	the Go core reads the same fields and tree as the Node classifier	ff9023347806e91579e57fa3fdaf43208f135d5077da4ef29b393556b9a7fb1e
+body	tests/qh-core-parity.test.mjs	what a session leaves outside the ledgers, and what the next one reads back, is the same from either implementation	ad1e7f77e2b4de111ee021486c24e79e9634e4908277592632cc1dcaebe8d4f2
+body	tests/shell-grammar.test.mjs	a check whose status every POSIX shell fixes is refused, whatever its grouping	b6359a7c67826eee0c5151e49362810273c3e4191fcc09d67d6c4a586de55065
+body	tests/shell-grammar.test.mjs	a compound command the grammar does not read is could-not-look, never a constant success	e0b2e1ba63dc7c18dbd8333460faed1b74e17e363b84aca48e895212d51162ee
+body	tests/shell-grammar.test.mjs	a definition that shadows a command gives its later calls the body's status	773248a7c9176ac7dad33e763c8d163962dd87499f7d1f688f300d9d2e49c7a4
+body	tests/shell-grammar.test.mjs	a function named like a pass-through sink is the function, not the sink	9a488adf1ea5e1449b8adc955e1b3aef1900e3f5d39964c4e42a3673433b3051
+body	tests/shell-grammar.test.mjs	a negated definition head and an exit with extra operands are could-not-look	636151d5ffbfbd9f1d09e0b46fa2b48b1f0eadf4c4da19b6f70c207f84a92859
+body	tests/shell-grammar.test.mjs	a signed exit status is read only where every shell agrees	2bc7d941746006dd20a88272ba9dfae3ade1c280ca8ec7c396f736aed5e2fe77
+body	tests/shell-grammar.test.mjs	an exit status wraps modulo 256, and one past INT_MAX is could-not-look	6f5914baed75efdf9cc346482466174acf3905635f8e4971bc003498670b807d
+body	tests/shell-grammar.test.mjs	bash-only syntax and unclosed text are could-not-look, never constant	8998faeb0209feb06ffb77bf02141677be90d95abe9c6e33aa440403afe52df9
+body	tests/shell-grammar.test.mjs	each refused grouping has a twin that can fail, and it is accepted	d2ec072032c073ab8acdffad7a9e8495e93a61bf7c58dc46a6c0d8fa65e975f0
+body	tests/shell-grammar.test.mjs	only the word exit is the exit builtin, not a path named exit	9e4bee45fa9ad162ef3e1524b173656563ffe87ee3371dba97720c4a242e3a64
+body	tests/shell-grammar.test.mjs	the lexer's new boundary fields leave every existing field unchanged	1169e88cdf168be56baad356045393f4f3f4057ba37bbf69c4a302c3124beced

@@ -1,6 +1,22 @@
 {
   "mutations": [
     {
+      "label": "a red pre-merge gate stops the landing before any push",
+      "file": "scripts/land.mjs",
+      "tests": ["tests/land-gate.test.mjs"],
+      "from": "  if (gate.status !== 0) {",
+      "to": "  if (false) {",
+      "only": "^(?:a malformed committed ADR stops the landing at the pre-merge gate, which names the file, and nothing is pushed)$"
+    },
+    {
+      "label": "a landing that could not spawn sh says only that the gate exited 1",
+      "file": "scripts/land.mjs",
+      "tests": ["tests/land-gate.test.mjs"],
+      "from": "    const why = !gate.error ?",
+      "to": "    const why = true ?",
+      "only": "^a host that cannot spawn sh is told so: the landing names the spawn error, and nothing is pushed$"
+    },
+    {
       "label": "a Windows peer's clone of land/<sha> checks out with autocrlf off",
       "file": "scripts/land.mjs",
       "tests": ["tests/windows-check.test.mjs"],

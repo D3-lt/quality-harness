@@ -1,3 +1,6 @@
+# Go builds of the gates (go/install.sh): one machine, never committed.
+plugin/bin/go/
+
 .mutate-inflight.json
 
 # Generated eval cases: absolute paths, one machine, never committed.

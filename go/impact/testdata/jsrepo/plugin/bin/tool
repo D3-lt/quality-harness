@@ -1,0 +1,2 @@
+#!/usr/bin/env node
+import { help } from '../scripts/helper.mjs'

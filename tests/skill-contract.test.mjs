@@ -257,7 +257,8 @@ test('no skill recommends a shape the evidence chain cannot cover', () => {
   const adrWrite = readFileSync(join(root, 'skills', 'adr-write', 'SKILL.md'), 'utf8')
   assert.doesNotMatch(adrWrite, /No `tasks\/` directory/,
     'adr-write must not recommend an ADR shape adr-verify cannot write evidence into')
-  assert.match(adrWrite, /≤3 tasks.*`tasks\/` directory/s)
+  // Decision of the lanes change: a small change is ONE task file under `tasks/` (no index README); the evidence shape is unchanged.
+  assert.match(adrWrite, /Small change \(one task\)\*\*: one task file under `tasks\/`/)
 })
 
 test('every command and template a skill points at resolves', () => {
@@ -320,10 +321,12 @@ test('no skill tells the agent to stop on a gate verdict', () => {
   // instruction to RUN it would be the opposite failure: silence instead of a
   // block, which is the one the owner called worse than having no plugin.
   const execute = readFileSync(join(root, 'skills', 'adr-execute', 'SKILL.md'), 'utf8')
-  assert.match(execute, /Run `adr-lint <adr\.md>` and paste the run/)
+  // The lanes change: adr-lint is run once, in the READY lane, so the sentence is lower-case after "READY lane, once, ...:".
+  assert.match(execute, /run `adr-lint <adr\.md>` and paste the run/)
   assert.match(execute, /name which finding and why it does not apply/)
   const arch = readFileSync(join(root, 'skills', 'arch-write', 'SKILL.md'), 'utf8')
-  assert.match(arch, /Run `arch-lint <architecture\.md>` and paste the run/)
+  // The lanes change: arch-lint runs once ("Run `arch-lint ...` once and paste the run").
+  assert.match(arch, /Run `arch-lint <architecture\.md>` (?:once )?and paste the run/)
   const post = readFileSync(join(root, 'skills', 'postmortem', 'SKILL.md'), 'utf8')
   assert.match(post, /Run `postmortem-verify [^`]+` and paste the run/)
   const spec = readFileSync(join(root, 'skills', 'spec-write', 'SKILL.md'), 'utf8')

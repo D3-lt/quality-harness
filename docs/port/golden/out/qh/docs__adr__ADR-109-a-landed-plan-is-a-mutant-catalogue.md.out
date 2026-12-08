@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-109-a-landed-plan-is-a-mutant-catalogue.md + docs/adr/ADR-109-a-landed-plan-is-a-mutant-catalogue/tasks · adr-lint 3.8.85 (<root>)
+  advice: T2-adr-verify-runs-a-plans-inverses.md: T2: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

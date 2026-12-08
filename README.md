@@ -130,6 +130,9 @@ Skills, invoked as `/quality-harness:<name>`:
 - `codex-review`, `codex-advise`: a fresh-context Codex review or second opinion.
 - `quality-policy`: the shared scope, simplicity and evidence contract.
 - `operating`: what is installed, whether a gate is stale, how to read a finding's severity.
+- `lane-poc`: the FIX / PoC lane: a red test, the smallest change, a proof of how it works and fails; ends "waits main".
+- `lane-hotfix`: the HOTFIX lane for a production fault: a reversible change behind a door, one probe, a same-day follow-up.
+- `debug`: find the cause of a failure from the real input and fix the whole class.
 
 Gates, on `PATH` while the plugin is enabled:
 

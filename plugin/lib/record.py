@@ -223,6 +223,7 @@ __all__ = [
     "record_placement",
     "record_discriminators",
     "corpus_eligible",
+    "under_uninteresting_directory",
     "UNINTERESTING_DIRECTORY",
 ]
 
@@ -1161,6 +1162,16 @@ def corpus_eligible(relative):
         return False
     return not any(part.lower() == "tasks" or _TEMPLATES_DIRECTORY.fullmatch(part)
                    or UNINTERESTING_DIRECTORY.fullmatch(part) for part in parts[:-1])
+
+
+def under_uninteresting_directory(relative):
+    """Whether a directory between a walked root and the file, `relative` to that root, is a fixture or
+    generated tree (`UNINTERESTING_DIRECTORY`): no record of the repository lives there, and a negative
+    golden fixture there is broken on purpose (a dangling link, a README that is a directory). Only the
+    components below the root count, so a fixture corpus named as the root is still read.
+    uninteresting.mjs's `relativePathIsUninteresting`, in Python. Either separator splits it (CLAUDE.md §7)."""
+    parts = [part for part in re.split(r"[\\/]", str(relative)) if part]
+    return any(UNINTERESTING_DIRECTORY.fullmatch(part) for part in parts[:-1])
 
 
 # Memoised: adr-lint asks for one record's Status several times per run (main, check_adr, the done

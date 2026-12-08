@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-100-a-repeated-procedure-is-one-command.md + docs/adr/ADR-100-a-repeated-procedure-is-one-command/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-a-review-is-recorded.md: T1, T3-one-release-command.md: T3: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

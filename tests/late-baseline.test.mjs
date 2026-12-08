@@ -153,7 +153,7 @@ test('a mention reads the check that ran before it, and is logged as no publish'
   } finally { remove(top) }
 })
 
-test('a mention runs no artifact gate; a publish request does', () => {
+test('a mention or a publish request runs no artifact gate in the hook', () => {
   const top = realpathSync.native(mkdtempSync(join(tmpdir(), 'qh-mention-artifact-')))
   try {
     const { repo, hook, log } = fixture(top, 'mention-artifact')
@@ -164,9 +164,9 @@ test('a mention runs no artifact gate; a publish request does', () => {
     const mention = hook(MENTION)
     assert.doesNotMatch(mention, /Artifact validation/, `a grep gets no publish-time artifact findings: ${mention.slice(0, 300)}`)
     assert.equal(log().filter(entry => entry.event === 'artifact.gated').length, 0, 'a mention dispatched no artifact gate')
-    // Control: the same tree, a publish request — the gate runs and records.
+    // The artifact pass moved from the per-turn hooks into plugin/scripts/pre-merge-gate.sh, so a publish request no longer dispatches it either.
     hook({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'git commit -m x' } })
-    assert.ok(log().some(entry => entry.event === 'artifact.gated'), 'a publish request is gated')
+    assert.equal(log().filter(entry => entry.event === 'artifact.gated').length, 0, 'the hook no longer gates artifacts; the pre-merge gate does')
   } finally { remove(top) }
 })
 

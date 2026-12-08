@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-119-what-the-backlog-still-holds.md + docs/adr/ADR-119-what-the-backlog-still-holds/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-two-fail-opens.md: T1, T2-review-row-pinned-model.md: T2, T3-false-stops-and-refusals.md: T3: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

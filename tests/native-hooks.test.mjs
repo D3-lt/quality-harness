@@ -108,9 +108,16 @@ test('the native artifact pass never credits bytes changed while the runner was 
   hook('SessionStart', { source: 'startup' })
   writeFileSync(record, '# ADR-001: bytes submitted to the gate\n')
   const before = createHash('sha256').update(readFileSync(record)).digest('hex')
-  hook('PostToolUse', { tool_name: 'Write', tool_input: { file_path: record } })
-  hook('PreToolUse', { tool_name: 'Bash', tool_input: { command: 'git push' } })
-  const gated = [...readEvents(repo, 'identity')].filter(row => row.event === 'artifact.gated' && canonical(row.path) === canonical(record)).at(-1)
+  // ADR-080: no hook starts the pass any more (a commit or push command does not), so the pass is run directly, as the detached
+  // runner would run it: `qh hook --artifact-pass <request>`; its ledger carries what it gated.
+  const ledger = path.join(top, 'pass-ledger.jsonl')
+  const request = path.join(top, 'pass-request.json')
+  writeFileSync(request, JSON.stringify({ session: 'identity', cwd: repo, ledger, lock: path.join(top, 'pass.lock'), token: 'tok',
+    budgetMs: 30_000, bases: ['HEAD'], targets: [{ path: record, blob: before }] }))
+  const ran = spawnSync(sourceCore(), ['hook', '--artifact-pass', request], { cwd: repo, env, encoding: 'utf8', timeout: 30_000, windowsHide: true })
+  assert.equal(ran.status, 0, ran.stderr)
+  const gated = readFileSync(ledger, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line))
+    .filter(row => row.event === 'pass.gated' && canonical(row.path) === canonical(record)).at(-1)
   assert.ok(gated, 'the native pass recorded the runner result')
   assert.equal(gated.blob, before)
   assert.equal(gated.complete, false, 'the changed content has not been checked')

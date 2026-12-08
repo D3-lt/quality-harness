@@ -1,0 +1,22 @@
+check@2	f7e251b503caefecba11221ad2cc2227706140573bea20d61d9987da7b605256
+body	tests/foreign-commit.test.mjs	a -C path that reaches this repository's git directory is never foreign	2960fbe4cc1963c94148431c5995afa981939e1de38e5d7f5838b11375fca741
+body	tests/foreign-commit.test.mjs	a commit message repeated as data is masked in each of its words, and a copy that is code still refuses	11bdafec2d5d00b8440f19ce4974cc069be8c0d87eb8b39ecd48c45c4cb5c043
+body	tests/foreign-commit.test.mjs	a literal -C commit into another repository is advised, armed or not, unchecked or fast-pass	a645e49279b5c5d0bd52cbdd3ff6a98aa9b9704fd570c76c762e9a4b64686246
+body	tests/foreign-commit.test.mjs	a literal cd into another repository, then one commit, is advised, and every other cd keeps the refusal	399fad2bfff8be8dd8042a4c56a39bcf810ce02bdda7e937e7506d0f5ffaa880
+body	tests/foreign-commit.test.mjs	a literal repeated as data keeps no refusal, and the three code-again spellings still refuse	0a71270b3870e6675c689febe01dee43d18462e470c5ab53ff5eaa291cd0b78a
+body	tests/foreign-commit.test.mjs	a probe that fails proves nothing, and the probe is bounded and hidden	c9769ad3a766e8446fe1f7f8be8dd6a4f6cdbb76f1bd3e3fc0a51657d7ac4dba
+body	tests/foreign-commit.test.mjs	arithmetic, a here-string and a command before the commit keep the refusal	ef359f2bece31aea2aa679a0328a34df387857dfeec5d81ee321a46236dde6b2
+body	tests/foreign-commit.test.mjs	literal data is not arithmetic, and an expansion of it still is	b37fa081041e251df9ffe2a2d0acda04a3a0956e5cbc9f31c878d1b1d836118b
+body	tests/foreign-commit.test.mjs	tests/foreign-commit.test.mjs is in the declared fast check	455a451544b7354878f510870bae2333a1e370ef0a95f922456fa62fd8e7cd40
+body	tests/foreign-commit.test.mjs	the occurrence masked is the message, not the same spelling run as code before it	5c831cbc938a20b52cde2baef3f53795fa2f07be4df5ba0bbbbfb91695bf8616
+body	tests/foreign-commit.test.mjs	the person told of a commit into another repository is told why it was allowed	3f45ae28ecb8c6fc22f05ba4e28f2943446939c09965798c3351f0ec9dabca0c
+body	tests/foreign-commit.test.mjs	the session helper runs the hook the implementation seam names	d1f3d549553f822798f3d27ceb1f201643c4f727bd8f59434030b6eed09663d1
+body	tests/foreign-commit.test.mjs	what runs beside the commit, or redirects it, keeps the refusal	29d7ed823dad2aefd379352312372c3a41002fb80228ec151c31e4bf741261e1
+body	tests/qh-core-parity.test.mjs	the Go classifier answers every literal of the classifier's own tests as the Node one does	537ee74bbeb3696dc04cb87753dc09c559bd02ae26d12b2c6c0a7d0388cf8d3d
+body	tests/qh-core-parity.test.mjs	the Go core judges what a context holds as the Node module does	f89ae9f41cfd1ea08c1f27d84fe2affa595573616b3974e324bf4a3600b431d6
+body	tests/qh-core-parity.test.mjs	the Go core reads the same fields and tree as the Node classifier	ff9023347806e91579e57fa3fdaf43208f135d5077da4ef29b393556b9a7fb1e
+body	tests/qh-core-parity.test.mjs	what a session leaves outside the ledgers, and what the next one reads back, is the same from either implementation	ad1e7f77e2b4de111ee021486c24e79e9634e4908277592632cc1dcaebe8d4f2
+body	tests/test-hygiene.test.mjs	a remove of a joined path counts, and a test that starts a child is in the class	0574d9950a6b138f77aa04088581fb054b7ff272684a8c6f72f3a391d060e54c
+body	tests/test-hygiene.test.mjs	decision-corpus.mjs no longer holds walk, outsideRoot or GIT_LISTING_BUFFER	3a94e0bdb32982d18ad1bcf636c7974b1c893de46de9ed08a8b627cdb42acb63
+body	tests/test-hygiene.test.mjs	no test outside the locked list removes its directory without the retrying helper	ddb59815402ceb78450cf4dbb690d73a76ce42872447cdc08bd950b76e37f322
+body	tests/test-hygiene.test.mjs	no test outside the locked list spawns a bare bash	8449ebc4c06d3d3165f08558e30461ca768981aefd85b1fb8d85474eecd34ece

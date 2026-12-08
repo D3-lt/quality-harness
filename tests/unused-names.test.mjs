@@ -58,6 +58,18 @@ test('a local inside a test is not a finding: only its imports are read', () => 
   assert.ok(!run.out.includes('tests/locals.test.mjs'), run.out)
 })
 
+// The Go readers' corpora under go/*/testdata hold unused imports and unparseable files on purpose, and the
+// gate read them as product code. testdata/ is data, like tests/fixtures/; the twin is the same file one level up, still read.
+test('a file under a testdata/ directory is data, and the same file beside it is still a finding', () => {
+  const dirty = findings.product['plugin/scripts/imports.mjs']
+  const data = lint(project('testdata', { ...clean, 'go/reader/testdata/imports.mjs': dirty, 'go/reader/testdata/py/hostile.py': 'import os\n' }))
+  assert.equal(data.status, 0, data.out)
+  assert.doesNotMatch(data.out, /testdata/)
+  const code = lint(project('beside-testdata', { ...clean, 'go/reader/imports.mjs': dirty }))
+  assert.equal(code.status, 1, code.out)
+  assert.ok(code.out.includes('go/reader/imports.mjs'), `the file beside testdata/ is not named:\n${code.out}`)
+})
+
 // Every class present and every name read: a class with nothing in it is not clean, so the projects below that are about
 // one thing carry these too.
 const clean = {

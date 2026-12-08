@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-043-layer-from-stages-catalog.md + docs/adr/ADR-043-layer-from-stages-catalog/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-json-layer-from-stages.md: T1: marked done but has no first-red test-lock-sha256 — UNPROVEN, not a skip of the lock; frozen at the first red — run adr-verify again so a later row can carry a recovery lock (weaker than first-red) (advisory: an entry recorded before 2026-09-13)

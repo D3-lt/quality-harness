@@ -1,0 +1,4 @@
+[PASS] docs/adr/ADR-057-every-shipped-element-has-a-named-route.md + docs/adr/ADR-057-every-shipped-element-has-a-named-route/tasks · adr-lint 3.8.85 (<root>)
+  advice: T3-workflows-spawn-the-shipped-agents.md: T3 is done, and S4, S6 name [proof: human: …] with no '· human-observed ·' sign-off in its Verification Log; record what a human observed with `adr-verify T3-workflows-spawn-the-shipped-agents.md --human "…"`. This is advice: done is unchanged
+  advice: T3-workflows-spawn-the-shipped-agents.md: T3: this lock was taken by hasher 1, and hasher 2 reads its JavaScript test files differently (ADR-078) — `adr-verify --relock` takes a hasher-2 lock once nothing has moved
+  advice: T3-workflows-spawn-the-shipped-agents.md: T3: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

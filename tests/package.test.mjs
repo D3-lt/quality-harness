@@ -224,6 +224,7 @@ test('no acceptance fence discards its runner exit status', () => {
   for (const file of tracked()) {
     if (!file.endsWith('.md')) continue
     if (!/docs\/adr\/.*\/tasks\/|templates\//.test(file)) continue
+    if (!existsSync(join(repoRoot, file))) continue // a tracked symlink that dangles on purpose (docs/port/golden/negative/task-dangling-link)
     const text = readFileSync(join(repoRoot, file), 'utf8')
     check(file, text)
     // And the RECOMMENDED form, wherever it is written. The template taught this

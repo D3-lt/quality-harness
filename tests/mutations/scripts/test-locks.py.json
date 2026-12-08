@@ -6,6 +6,20 @@
       "tests": ["tests/test-locks-cp1252.test.mjs"],
       "from": "        _s.reconfigure(encoding=\"utf-8\", errors=\"replace\")",
       "to": "        pass"
+    },
+    {
+      "label": "test-locks reads a broken task under a golden tree",
+      "file": "scripts/test-locks.py",
+      "tests": ["tests/negative-fixtures.test.mjs"],
+      "from": "        if record.under_uninteresting_directory(rel):",
+      "to": "        if False:"
+    },
+    {
+      "label": "test-locks skips a task under a golden tree without saying so",
+      "file": "scripts/test-locks.py",
+      "tests": ["tests/negative-fixtures.test.mjs"],
+      "from": "    if skipped:",
+      "to": "    if False:"
     }
   ]
 }

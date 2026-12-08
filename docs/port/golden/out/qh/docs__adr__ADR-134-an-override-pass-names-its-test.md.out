@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-134-an-override-pass-names-its-test.md + docs/adr/ADR-134-an-override-pass-names-its-test/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-override-names-test.md: T1: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

@@ -6,7 +6,7 @@
 // this test creates (CLAUDE.md §9), must name the test it locked.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
@@ -23,6 +23,7 @@ test('test-locks names the task that locks a test, and nothing for a file no loc
   try {
     mkdirSync(join(dir, dirname(task)), { recursive: true })
     copyFileSync(join(repoRoot, task), join(dir, task))
+    cpSync(join(repoRoot, 'docs', 'adr', 'locks'), join(dir, 'docs', 'adr', 'locks'), { recursive: true })
     assert.equal(spawnSync('git', ['init', '-q'], { cwd: dir, encoding: 'utf8', timeout: 30_000 }).status, 0)
     const run = (...args) => spawnSync(python, [...prefix, join(repoRoot, 'scripts', 'test-locks.py'), ...args, '--root', dir],
       { encoding: 'utf8', timeout: 60_000 })

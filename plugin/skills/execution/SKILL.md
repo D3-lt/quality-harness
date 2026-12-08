@@ -11,9 +11,12 @@ are a leaf role: the plugin's `SubagentStart` hook gives you its contract.
 ## Before editing
 
 1. Restate the requested behavior, owned scope, and non-goals.
-2. Read repository instructions, touched entry points, callers, invariants, side effects, and tests.
-3. Reproduce the bug or create the smallest meaningful failing test when useful.
-4. If the task requires an unresolved product choice, public contract, persistent-state shape,
+2. Write the promise before code: what a caller may believe when this change reports success, and
+   what is DEFERRED (true only later, or not at all). The report is checked against both.
+3. Read repository instructions, touched entry points, callers, invariants, side effects, and tests.
+4. Step 1 of the task is a red test seen to fail once (budget: `quality-policy`); for a bug follow
+   `quality-harness:debug`.
+5. If the task requires an unresolved product choice, public contract, persistent-state shape,
    trust boundary, or costly ownership decision, stop and return it to the main coordinator.
 
 File count alone does not require an ADR. An existing accepted plan or ADR remains authoritative.
@@ -28,6 +31,8 @@ File count alone does not require an ADR. An existing accepted plan or ADR remai
 - Use SOLID as a diagnostic. Add an interface only for demonstrated substitution or multiple real
   consumers, not hypothetical flexibility.
 - Do not bundle adjacent cleanup or refactoring.
+- Shape the change as a pure T plus wrapped outside calls, tested by a fixture file. The rule is in
+  quality-policy "Shape of the code (ETL)"; do not restate it.
 
 
 ## Read and edit in batches
@@ -46,6 +51,14 @@ File count alone does not require an ADR. An existing accepted plan or ADR remai
 - Report the exact command, exit code, and useful output.
 - If no relevant command can run, report `EVIDENCE-LIMITED:` with the concrete reason.
 - Never turn a verification limitation into a clean verdict.
+- Before calling it done, try to disprove the promise: pick a neighbour case the change treats
+  differently from the reported example (a deletion for an addition, a rename source, a mixed change,
+  another tree, a stale cache) and run it through the real entry point, not a helper. It joins the
+  task-end run; it is not a rerun.
+- Test budget (quality-policy "Test budget"): no test runs while coding except the one red run; commit after
+  every small step; at the end run the touched packages and the root rules once, plus one mutant only when
+  non-test code changed; a test name runs at most 3 times, a 4th stops and says why; no `-count>1`, no rerun
+  loops. The full suite belongs to the gate.
 
 ## Return
 
@@ -54,4 +67,5 @@ Read and apply [completion proof](../work/references/completion-proof.md) for su
 - Changed files and why each was necessary.
 - Exact checks and their results.
 - Confirmed remaining risk or evidence limitations.
-- Do not commit, push, deploy, or migrate unless the caller explicitly authorized it.
+- The answer to: what did I run that could have made this look green while it was wrong?
+- Commit work in progress on the task branch after every small step. Do not push, deploy, merge, or migrate unless the caller explicitly authorized it.

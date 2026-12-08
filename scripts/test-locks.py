@@ -15,7 +15,13 @@ It prints each locked test once with the tasks that lock it, by record and task 
 old form, one `<task file>: <test name>` line per lock. A locked test stays
 byte-identical: add a new test beside it, or change a helper it calls.
 Exit 0: the corpus was read (a report, never a gate). Exit 2: git could not list the
-task files, which is could-not-look, never "nothing is locked". REPOSITORY TOOLING.
+task files, or a listed task file could not be read (each is named after the report),
+which is could-not-look, never "nothing is locked". A task under a fixture or generated
+directory (record.UNINTERESTING_DIRECTORY: `fixtures`, `golden`, ...) is not one of the
+repository's, so it is not read: a negative golden fixture there is broken on purpose. The
+report says how many were skipped and names the first few, so a real task there is not
+dropped unseen.
+REPOSITORY TOOLING.
 """
 import re
 import subprocess
@@ -35,22 +41,31 @@ import record  # noqa: E402
 
 
 def locks(target, needle=None, root=HERE):
-    """[(task file, test name)] whose recorded lock names a test in `target`, or None."""
+    """([(task file, test name)] whose recorded lock names a test in `target`, [(task file, why it could not
+    be read)], [task files skipped under a fixture or generated directory]), or None when git could not list
+    the task files."""
     listing = subprocess.run(
         ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard", "--", "*/tasks/*.md"],
         capture_output=True, text=True, timeout=30)
     if listing.returncode != 0:
         return None
-    found = []
+    found, unread, skipped = [], [], []
     for rel in listing.stdout.splitlines():
-        text = (Path(root) / rel).read_text(encoding="utf-8", errors="replace")
+        if record.under_uninteresting_directory(rel):
+            skipped.append(rel)
+            continue
+        try:
+            text = record.read_regular(Path(root) / rel)
+        except OSError as exc:
+            unread.append((rel, record.os_reason(exc)))
+            continue
         _date, lock = record._recorded_lock(record.sections_of(text).get("Verification Log", []), root=str(root))
         if not lock or not lock["map"]:
             continue
         for test_file, name in sorted(lock["map"]["bodies"]):
             if test_file == target and (needle is None or needle in name):
                 found.append((rel, name))
-    return found
+    return found, unread, skipped
 
 
 
@@ -87,13 +102,22 @@ def main(argv):
         print(__doc__)
         return 2
     target = argv[0].replace("\\", "/")
-    found = locks(target, argv[1] if len(argv) > 1 else None, root)
-    if found is None:
+    looked = locks(target, argv[1] if len(argv) > 1 else None, root)
+    if looked is None:
         print("test-locks: UNPROVEN — git could not list the task files, so whether anything is locked is unknown")
         return 2
+    found, unread, skipped = looked
     for line in ([f"{task}: {name}" for task, name in found] if files else grouped(found)):
         print(line)
     print(f"{len(found)} lock(s) on {target}")
+    if skipped:
+        shown = ", ".join(skipped[:3]) + (", ..." if len(skipped) > 3 else "")
+        print(f"test-locks: {len(skipped)} path(s) skipped under fixture or generated directories: {shown}")
+    for task, why in unread:
+        print(f"test-locks: could not read {task} — {why}")
+    if unread:
+        print(f"test-locks: PARTIAL — {len(unread)} task file(s) could not be read, so a lock they hold is unknown")
+        return 2
     return 0
 
 

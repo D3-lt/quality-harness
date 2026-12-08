@@ -57,6 +57,8 @@ export function world(overrides = {}) {
     if (line === 'git ls-remote origin refs/heads/main') return ok(`${state.origin}\trefs/heads/main\n`)
     // A landing deletes the earlier land branches it contains; this forge has none.
     if (line === 'git ls-remote --heads origin refs/heads/land/*') return ok()
+    // The pre-merge gate land runs before it pushes anything (scripts/land.mjs): GREEN unless a test says otherwise.
+    if (cmd === 'sh' && /pre-merge-gate\.sh$/.test(args[0] ?? '')) return { status: state.gate ?? 0, stdout: '', stderr: '' }
     if (line === `git show ${sha}:.github/workflows/selftest.yml`) return ok(state.workflow)
     if (line === `git push origin ${sha}:refs/heads/land/${sha}` || line === `git push origin --delete land/${sha}`) return ok()
     // ADR-147 T2: the tag's own push, and what the forge shows of the tag. `tagPush` is the push's exit, `tagLines` what

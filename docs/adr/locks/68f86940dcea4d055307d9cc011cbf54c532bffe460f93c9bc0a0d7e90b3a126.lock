@@ -1,0 +1,41 @@
+check@2	f7e251b503caefecba11221ad2cc2227706140573bea20d61d9987da7b605256
+body	tests/package.test.mjs	a CLI entry guard resolves on Windows, not only where argv is already a URL path	715454bfb4215dfaaffee675f101a52ce576c29634b4cb389f1dcb5be23c9956
+body	tests/package.test.mjs	a fence whose runner never starts must fail	3e4487f5f37bb6802b33ef2de4833b5614a11ab966836dce9597e98e90394f68
+body	tests/package.test.mjs	a mutation that matches across lines targets a file git checks out with LF	8d8367c9548036daf16b7d8340efeca9ce850edbaf435d527e15ab8c39913323
+body	tests/package.test.mjs	a plugin validate that dies saying nothing is UNRUN, not a finding about the manifest	8dbb52fcdb977402fea383288483186c29c05e9b084a02e3e7b5c5c2d8ca0059
+body	tests/package.test.mjs	adr-execute says the mutation pass already records the verification entry	9a59353eb05fef8bfe08ecc2f4f6f05571bae6848b492b64619ea66d24d4fed1
+body	tests/package.test.mjs	an agent definition's name matches its file	a7d359a5c4b483f1c539e2a274cf2425621dc2c5acce84663a1ff27284b593dd
+body	tests/package.test.mjs	an artifact upload of a dotfile asks for hidden files, or it uploads nothing and says success	ab1b5588535b222ec8a7d369bbf9d1043c2782c201bc1926dcfc557337089571
+body	tests/package.test.mjs	code that ships is checked out LF whatever its extension	96b8208f0945db5924db65bccdc1b4af7a0570e9455915de4ba15af825920b1b
+body	tests/package.test.mjs	continuous integration runs the checks this repository owns	c0dd401049321f9f6fd77db407d1bb0c5b9731675aab9e011496ef678084faf1
+body	tests/package.test.mjs	every Python gate says its output is UTF-8, whatever the console codepage is	6046212f76f9ba66537224693478c3679e1065c3891f1d98ef7e14fe9a358323
+body	tests/package.test.mjs	every catalogue entry names tests the campaign can actually spawn	b9012fd698df9beb9781cc72221f175f3ac882381d7774ebf89afd2e494078d5
+body	tests/package.test.mjs	every catalogue entry still matches the source it mutates, exactly once	973e7d7f968afb2508aab325043c886b9b7c84e6f763b7cac206d8823406c178
+body	tests/package.test.mjs	every catalogue mutant still parses, so a kill is behavioural	c08dd7f80bf6e4a74450a8a15d45e0a09450b0f38172ee19503b15f1fc3f40cd
+body	tests/package.test.mjs	every mutation shard computes its slice from one snapshot, not its own cache lookup	41415561bf775dabf1b083857007232bef10596e3b8cf99ce4937b65ec22d462
+body	tests/package.test.mjs	every path an eval run writes to is ignored, wherever it is run from	76293119c32507a46adfba03ad6cf642b4177a96188c5c6e09b89980c99cd47d
+body	tests/package.test.mjs	every shipped agent definition names a capability class	87d9f109b10065e97ea14bf7e1ed2487781f8d8c4ab80ae2631ae8841016fb67
+body	tests/package.test.mjs	every shipped gate carries at least one mutation	f162868517d85bebf5e59201888094f2eb9d7079be8a05ce6c1d3320f8724a43
+body	tests/package.test.mjs	importing a script runs its CLI on nobody	b60cd4cb45a8c6fb07076163f517e0bbd03bfdd33956087030aa9126f32ede80
+body	tests/package.test.mjs	manifest and hook configuration expose the bundled components	ab69fefa37d898b68a5b9a90343814e7810429371b08399332e92ecd3eee25f9
+body	tests/package.test.mjs	no acceptance fence discards its runner exit status	e978a472eb522926d80b43bd3a29218866bfc9f2ad92015ce3a364973b90d7b9
+body	tests/package.test.mjs	no job in the release workflow is conditioned so a dispatched run skips it	489a75438bde0938076f84efc0f52d7afdc3df9331e290d39bee79ab2ea7a7ed
+body	tests/package.test.mjs	no mutation tool left a gate neutered in this tree	8df026ac03e759c5e6371de0fcecc3fa705bbe9ad00942bde68e3abf31ae2c64
+body	tests/package.test.mjs	no tracked path is long enough to fail a default Windows install	f7e6b7b6fc5f636e24373a8ccf66deaa0cefbd928b8371cac40b36b31c5ac2a5
+body	tests/package.test.mjs	nothing tracked in this repository names a personal filesystem path	74b5a82d8acb806fee4071dd4cac9a2cc7f8ca06c75829291649c8b14206d372
+body	tests/package.test.mjs	selftest prints its verdict as the last thing it does	526126d55f2c273ca473e3a0e507bb8b311a90c4888f35e885d36244cf590293
+body	tests/package.test.mjs	shipped guidance teaches generated restore transactions	974c4acf379fb677c402973fcf1e99a15e96aa9d65ee80a3e7136f6ac2658b22
+body	tests/package.test.mjs	the README names every skill and gate this plugin ships	23b1ae003dcc8396eb8738be64506d4c8c3ff6bbfdb2c8a724b0f9259341a189
+body	tests/package.test.mjs	the backlog index does not undersell what the backlog says it finished	ebe5215f08e63f3f55ae0dca969b983079eb20589530c0b8859405c38348d86e
+body	tests/package.test.mjs	the backlog index does not undersell what the backlog says it finished, archived sections included	0d4ec9c3f0f734fe33ccc49beb57f6a9af07f72a55e57da5c91484a283b5e34b
+body	tests/package.test.mjs	the hook covers shipped .sh and leaves the .cmd shims alone	a92e9a08f3c0696f287ff81ef071482ef48d2412de6ca0616af3762270e47b90
+body	tests/package.test.mjs	the instruction files name paths that exist	59dc7ce69b647ad7aebc1e8153100e4a1b71b040efe7e9e5133dbff97bb8cee7
+body	tests/package.test.mjs	the parse sweep judges the mutant the campaign applies	17688719e787e55de207611e77ed309a47c3ec28e9fb01568242691d4dd78228
+body	tests/package.test.mjs	the plugin contains the complete reusable decision lifecycle	f8d7d0ab94c739f0d367d28bf94e405f487057bbcf7148a7c69b4dd33c8cc483
+body	tests/package.test.mjs	the pre-commit hook refuses a commit taken mid-mutation, and only then	f6db2e4dd04cea2360f5b6e7b454e979de6ce9a0d3871bd46de57f1b1bb1ec5e
+body	tests/package.test.mjs	the pre-commit hook refuses a staged shipped file that nothing mutates	1c7a567bdb2580676ab6bdef6212f439b73eb5e6621410a2d449150189221e78
+body	tests/package.test.mjs	the publishable plugin has no dependency on a personal install or retired package	894cfca2a362ca8a7e961a7aecf45ba08f33f8480c136760048fb2876c005296
+body	tests/package.test.mjs	the selftest and plugin validation jobs install the same pinned Claude Code CLI	6c50d541716c5ac6d0d33ce2f14975d47afdbe8d5bc93138e16d80a88f8d83cd
+body	tests/package.test.mjs	the staged guard reads the catalogue as staged, and falls back only when it cannot	529b6be4d4c9ab0a0b410f6a0b492aa62541cc4cd3a59933191f7b463525669b
+body	tests/package.test.mjs	the staged-mutation guard finds an uncovered addition, and only that	c85ce1e2942b062e69cd50d036a4b9c8e5f448c9f8dec4b0b5384dd35347cb8a
+body	tests/package.test.mjs	what ships is the plugin and nothing else	c87056404d02a183509d555f831c80a5101665565ae59f4b2bb34a7072f6c561

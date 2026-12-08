@@ -51,6 +51,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      # The tests build the native core from the PR's Go source (tests/helpers/source-core.mjs), and the
+      # offline container cannot download a toolchain. It gets this one, installed from the base commit, read-only.
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+          cache: false
       - name: Run adr-verify on a disposable copy of the PR head
         env:
           TASK: ${{ matrix.task.path }}
@@ -62,10 +68,14 @@ jobs:
           git init -q --bare "$snapshot"
           git -C "$snapshot" fetch --no-tags "$(git remote get-url origin)" "$HEAD_SHA:refs/heads/candidate"
           printf 'Replay at %s\n' "$HEAD_SHA"
-          # Only this offline container checks out PR content. It receives no runner files or tokens.
+          # Only this offline container checks out PR content. It receives no runner files or tokens,
+          # only the Go toolchain mounted read-only.
           echo "::stop-commands::$(uuidgen)"
           docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
             --pids-limit 512 --user "$(id -u):$(id -g)" --env HOME=/tmp/home \
+            --mount "type=bind,src=$(go env GOROOT),dst=/opt/go,readonly" \
+            --env PATH=/opt/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            --env GOTOOLCHAIN=local --env GOCACHE=/tmp/gocache --env GOPATH=/tmp/gopath \
             --mount "type=bind,src=$snapshot,dst=/snapshot,readonly" \
             --mount "type=bind,src=$GITHUB_WORKSPACE/plugin,dst=/observer/plugin,readonly" \
             --mount "type=bind,src=$GITHUB_WORKSPACE/scripts/pr-acceptance.py,dst=/observer/scripts/pr-acceptance.py,readonly" \

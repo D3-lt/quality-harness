@@ -23,6 +23,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const lifecycleScript = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'plugin', 'scripts', 'lifecycle.mjs')
+const preMergeGate = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'plugin', 'scripts', 'pre-merge-gate.sh')
 
 const IDENTITY = { GIT_AUTHOR_NAME: 'qh', GIT_AUTHOR_EMAIL: 'qh@example.invalid',
   GIT_COMMITTER_NAME: 'qh', GIT_COMMITTER_EMAIL: 'qh@example.invalid' }
@@ -106,15 +107,21 @@ test('no hook names, or tries to gate, a path spelled in octal escapes', () => {
     git('commit', '-q', '-m', 'a committed awkward name')
     const out = hook({ hook_event_name: 'Stop', session_id: session, cwd: repo })
     const said = `${out.stdout}${out.stderr}`
-    // ADR-130: unchecked work is silent; the malformed artifact below must still be reported.
+    // ADR-130: unchecked work is silent at the turn end.
     assert.doesNotMatch(said, /\\\\?30[0-9]/, `no octal escape reaches the user: ${said.slice(0, 600)}`)
     assert.doesNotMatch(said, /could not classify/, `and the gate is never sent after a path that is not there: ${said.slice(0, 600)}`)
-    assert.match(said, /Artifact validation failed[\s\S]*ADR-900-committ\u00e9d\.md/, `the committed awkward name reached the gate and was judged: ${said.slice(0, 900)}`)
+    // The artifact pass left the turn end for the pre-merge gate, which the landing runs: the committed record is judged
+    // there, under the name the gate's own `git diff -z` hands it.
+    const gated = spawnSync('sh', [preMergeGate, repo, 'HEAD', 'HEAD~1'], { encoding: 'utf8', timeout: 120_000, env, windowsHide: true })
+    const judged = `${gated.stdout}${gated.stderr}`
+    assert.match(gated.stdout, /artifact\+lock-drift=FAIL\(findings\)/, judged)
+    assert.doesNotMatch(judged, /\\\\?30[0-9]/, `no octal escape reaches the gate's reader: ${judged.slice(0, 600)}`)
+    assert.match(judged, /adr-lint is not satisfied for [^\n]*ADR-900-committéd\.md/, `the committed awkward name reached the gate and was judged: ${judged.slice(0, 900)}`)
     // ⚠ AND IT ARRIVED AS ITSELF. The assertion above is a SUBSTRING match, and a
     // mutant that split NUL-separated output on newlines survived it: the "path"
     // became `…committéd.md\0<next>\0`, the gate failed on THAT, and the right
     // filename was still in there to be found. A path with a NUL in it is not a path.
-    assert.doesNotMatch(said, /\u0000|\\u0000/, `no NUL reaches a path or a message: ${JSON.stringify(said.slice(0, 500))}`)
-    assert.match(said, /ADR-900-committ\u00e9d\.md(?![^\s"\\]*\\u0000)[\s":,.]/, 'the name ends where a name ends')
+    assert.doesNotMatch(judged, /\u0000|\\u0000/, `no NUL reaches a path or a message: ${JSON.stringify(judged.slice(0, 500))}`)
+    assert.match(judged, /ADR-900-committéd\.md(?![^\s"\\]*\\u0000)[\s":,.]/, 'the name ends where a name ends')
   } finally { remove(top) }
 })

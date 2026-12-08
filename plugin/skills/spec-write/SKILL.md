@@ -14,13 +14,15 @@ Turn a fuzzy idea into a decision-ready, machine-verifiable spec: grill mints **
 assertions bound to tests), not paragraphs. The most expensive failure is building the wrong thing
 well; the second most expensive is a decision that evaporates into prose a later model re-interprets.
 Chain position: `/quality-harness:spec-write` → `/quality-harness:adr-write` → `/quality-harness:adr-execute`.
+A spec is for behaviour that is still undecided and that a PoC cannot decide; when a PoC can decide it, the
+PoC is the spec and this skill waits for READY.
 
 Template is source of truth — read `${CLAUDE_PLUGIN_ROOT}/templates/spec-template.md` fresh before authoring; do
 not restate from memory. The executable gate is `spec-verify` (exit 0 = gate passes).
 
 ## When to use
 
-- New feature or behavior change where requirements are not yet decided.
+- New feature or behavior change where requirements are not yet decided and a PoC cannot decide them.
 - User asks for spec / requirements / use cases / acceptance scenarios.
 - Before an ADR whose Decision would otherwise rest on unstated assumptions.
 
@@ -66,6 +68,7 @@ Explore codebase, docs, prior ADRs/specs first. **Anything discoverable is never
 read instead of interviewing. Everything established from the repo lands directly as a Facts row:
 `F-n | assertion | evidence: file:line | @draft` (evidence path sits in the Test column until a test
 is bound). Show scouted facts to the user as one batch for veto — never ask them as questions.
+Scouting runs one scout per area, in parallel; only the human grill below stays one stream.
 
 ### Stage 1 — Grill (every question is a proposed fact)
 
@@ -87,7 +90,7 @@ Interview the user about every unresolved aspect:
 - **Coverage checklist drives the stop** — grill until each maps to ≥1 Facts row or an explicit
   `None — <reason>`: actors · trigger + goal per use case · edge/failure paths · invariants ·
   non-goals · contracts touched · risks · success criteria.
-- **The grill ends mechanically:** run `spec-verify --draft <spec>` and paste the output. User says
+- **The grill ends mechanically, in READY:** run `spec-verify --draft <spec>` and paste the output (a PoC runs no spec gate). User says
   "enough" → unanswered items become Open Questions rows, each naming the @draft fact it blocks;
   status stays below Ready-for-ADR. `spec-verify --spec` exits non-zero while Open Questions holds
   a row, and it does not read Status, so nothing stops a hand-edited Status: move it only after
@@ -116,13 +119,14 @@ implementation time.
 
 ### Stage 5 — Bind (Draft → Ready-for-ADR)
 
-For every @draft fact and scenario: commit a collectable test stub — **failing is fine, that is TDD
-red** — and flip the tag to @spec. Then run `spec-verify --spec <spec>`; Status may become
-Ready-for-ADR only on exit 0. Paste the run into the conversation.
+In a PoC, bind a red test only for the facts the PoC must prove. In READY, for every remaining @draft fact
+and scenario: commit a collectable test stub — **failing is fine, that is TDD red** — and flip the tag to
+@spec. Then run `spec-verify --spec <spec>`; Status may become Ready-for-ADR only on exit 0. Paste the run
+into the conversation. The test budget is in `quality-policy`; a bug: `quality-harness:debug`.
 
 ### Handoff
 
-Save to `docs/specs/YYYY-MM-DD-<topic>.md` (project convention overrides). Stop for user review. On
+Save to `docs/specs/YYYY-MM-DD-<topic>.md` (project convention overrides). Commit on the task branch; ask only at acceptance. On
 acceptance → `/quality-harness:adr-write`: the ADR carries a `Spec:` header pointing here and inherits Contracts/
 Non-Goals/Risks by reference (deltas only); tasks carry `Covers:` fact/scenario IDs.
 
@@ -145,7 +149,7 @@ These are the spec's own quality bar. `spec-verify` reports on them so the claim
 rather than remembered; a finding you leave open is one you should name and justify, not one to
 work around.
 
-- Run `spec-verify --draft` before the grill closes and `--spec` before Ready-for-ADR; paste both.
+- In READY, run `spec-verify --draft` before the grill closes and `--spec` before Ready-for-ADR; paste both.
 - Every UC has ≥1 [failure] scenario; every scenario heading parses; Facts table non-empty; every
   Grill Log row cites a Fact ID or `non-behavioral`; Open Questions empty at Ready-for-ADR.
 - No implementation detail (schemas, storage, algorithms) in the spec — but every behavioral
@@ -160,6 +164,7 @@ work around.
 | "I'll bind tests after the ADR" | An unbound fact is prose — it will be re-interpreted. Bind the red test now. |
 | "This decision doesn't need a fact" | Then it is non-behavioral — log it as such, or decompose it until it is falsifiable. |
 | "User is in a hurry — skip the grill" | The grill is the shortcut. Ask fewer, better proposed facts — don't ask none. |
+| "Production is broken now (hotfix)" | One fact at most, no spec file; the spec follows the fix. |
 | "This question is answerable from the code" | Then it must not be asked — Stage 0: scout it into a fact with `evidence: file:line`. |
 | "spec-verify is too strict here" | The gate failing IS the information. Fix the spec, not the gate. |
 

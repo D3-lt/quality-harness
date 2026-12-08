@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-133-completion-claims-name-their-evidence.md + docs/adr/ADR-133-completion-claims-name-their-evidence/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-select-contract.md: T1: lock map was taken by `adr-verify --relock` — weaker than first-red

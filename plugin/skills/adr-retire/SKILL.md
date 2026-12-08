@@ -42,6 +42,7 @@ decision effect controls whether a choice still governs. Archive is not a synony
    corpus as a whole, and this is the view of it: what still governs, what was already replaced, and
    which supersessions point at records that are not there. A candidate that still governs code is a
    different decision from one nothing points at any more.
+   Run it once per batch and read it as a snapshot: it is not re-run per record.
 
 1. Discover the repository's active ADR root, active catalog, archive convention, and task layouts.
    Project convention wins; do not dispatch on a project name.
@@ -67,7 +68,7 @@ decision effect controls whether a choice still governs. Archive is not a synony
    and files whose heading/path identifies the same ADR.
 7. Move the entire decision unit with `git mv`. Do not edit the frozen ADR or task contents during
    the move. A later authority change updates the sidecar catalog, not the archived file.
-8. Run:
+8. Once per batch, after every move in it is done, run:
 
    ```bash
    adr-retire-check <archive-root>/README.md
@@ -75,8 +76,13 @@ decision effect controls whether a choice still governs. Archive is not a synony
    git diff --summary
    ```
 
-   Then lint every active ADR with the repository's current command. Verify the Git summary shows
+   Then lint every active ADR once, with the repository's current command, reading each file once. Verify the Git summary shows
    renames for the retired unit rather than delete-and-recreate or content rewrites.
+
+## Many agents at once
+
+Each retirement agent moves its own decision unit and emits its README row and its backlog receipts as its own file. ONE writer
+merges the archive `README.md`, the active `README.md` and `BACKLOG.md` per batch; agents never append to them.
 
 ## Audit the class, not the instance
 
@@ -117,5 +123,5 @@ historically honest.
 - The active and archive roots overlap.
 
 Report retired ADR IDs, decision effects, moved paths, obligation receipts, exact checks, and any
-legacy archive rows still awaiting reconciliation. Do not commit, push, or modify another project
+legacy archive rows still awaiting reconciliation. Commit the move on the task branch without asking; do not push or modify another project
 unless the user authorized it.

@@ -1,0 +1,8 @@
+check@2	f7e251b503caefecba11221ad2cc2227706140573bea20d61d9987da7b605256
+body	tests/review-contract.test.mjs	a workflow prompt keeps one role sentence and no restated rules	80a367a00aaf159ecf069eea1c9db6eb09e555e68c688ac56ccb66abf833ac55
+body	tests/review-contract.test.mjs	every editing role keeps an explicit publish prohibition	c397f697f408a852f760ad6566dafe0b67db902b7d168f99cabc44be3ac854be
+body	tests/review-contract.test.mjs	every review schema says blocking or advisory	d14fb75599e5144588281b447e4d743ac05cb225575ea749f9143a447ab24699
+body	tests/review-contract.test.mjs	no agent file restates the leaf contract the SubagentStart hook gives	f90ffbd9045630d8d0dcdfbebe75ecf80cac992e286a47b161a4b7db22c9daa5
+body	tests/review-contract.test.mjs	no review surface tells a reviewer the old severity words	40a3362fe404b0cbcaa7476acbf714284fea61260b7154a6805808235efbd911
+body	tests/review-contract.test.mjs	the blocking criteria have one definition and every mirror is its text	2ef6e0a5259358a8d13d411c9a554f3db1ac6d45f8e42e0e520a84165336c55c
+body	tests/review-contract.test.mjs	the canonical blocking block is definition A	cf482862058368639d30eb5e7d0970026a2691d31cb857dce1055941be6e2016

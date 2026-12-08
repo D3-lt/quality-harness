@@ -26,8 +26,8 @@
       "tests": [
         "tests/review-contract.test.mjs"
       ],
-      "from": "Output blocking findings only (`## Blocking findings` above), each with 5-Whys",
-      "to": "Output critical/high only, each with 5-Whys",
+      "from": "Output blocking findings only (`## Blocking findings` above), each with Where / Symptom / Why chain /",
+      "to": "Output critical/high only, each with Where / Symptom / Why chain /",
       "only": "^(?:no review surface tells a reviewer the old severity words)$"
     }
   ]

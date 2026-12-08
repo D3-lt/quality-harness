@@ -95,3 +95,4 @@ Stop and ask if the protocol would ask a runner to send anything the probe does 
 - 2026-09-25 · 286cbb1* · exit 0 · `set -o pipefail …` · acceptance-sha256:766372fd13aa275af22838c773fd6a2649c57ce630f0c91916724d97708c1688 · ms:75
 - 2026-09-25 · 286cbb1* · exit 0 · `set -o pipefail …` · acceptance-sha256:766372fd13aa275af22838c773fd6a2649c57ce630f0c91916724d97708c1688 · ms:78
 - 2026-09-25 · 286cbb1* · exit 0 · `set -o pipefail …` · acceptance-sha256:766372fd13aa275af22838c773fd6a2649c57ce630f0c91916724d97708c1688 · ms:74
+- 2026-12-08 · 911f566c* · exit 0 · `adr-verify --relock --replace-hashes` · acceptance-sha256:766372fd13aa275af22838c773fd6a2649c57ce630f0c91916724d97708c1688 · ms:16 · test-lock-sha256:b3919b88f1fc87bbec77194761d713c29433fb42ef97f71496e698d2c2dec62e · test-lock-file:docs/adr/locks/b3919b88f1fc87bbec77194761d713c29433fb42ef97f71496e698d2c2dec62e.lock · test-lock-kind:replace

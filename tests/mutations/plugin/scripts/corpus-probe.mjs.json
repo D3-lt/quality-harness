@@ -308,8 +308,8 @@
       "tests": [
         "tests/corpus-probe.test.mjs"
       ],
-      "from": "  const adrLint = [...corpus, ...(corpus.unreadable ?? []), ...(corpus.notRecognised",
-      "to": "  const adrLint = [...corpus, ...(corpus.notRecognised",
+      "from": "  const lintRecords = [...corpus, ...(corpus.unreadable ?? []), ...(corpus.notRecognised",
+      "to": "  const lintRecords = [...corpus, ...(corpus.notRecognised",
       "only": "a corpus with records is linted without writing"
     },
     {
@@ -358,7 +358,7 @@
       "tests": [
         "tests/corpus-probe.test.mjs"
       ],
-      "from": "      : /^exit /.test(verdict) ? `${run.stderr ?? ''}`.split('\\n').find(line => line.trim())",
+      "from": "      : /^exit /.test(verdict) ? `${run.stderr || run.stdout || ''}`.split('\\n').find(line => line.trim())",
       "to": "      : /^exit /.test(verdict) ? undefined",
       "only": "only an exit code carries"
     },
@@ -768,8 +768,8 @@
       "tests": [
         "tests/not-recognised-reason.test.mjs"
       ],
-      "from": ", ...(corpus.notRecognised ?? []).map(file => ({ file }))].map(record => {",
-      "to": "].map(record => {",
+      "from": ", ...(corpus.notRecognised ?? []).map(file => ({ file }))]",
+      "to": "]",
       "only": "a not-recognised file is told what it lacks, and the probe carries the reason"
     },
     {

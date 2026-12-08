@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-078-a-lock-reads-javascript-as-javascript.md + docs/adr/ADR-078-a-lock-reads-javascript-as-javascript/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-hasher-2-reads-javascript.md: T1, T2-a-lock-records-its-hasher.md: T2, T3-a-relock-moves-to-hasher-2.md: T3: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

@@ -5,7 +5,7 @@ hypotheses and must be labeled as such.
 
 ## Evidence First — run, don't read
 
-Prefer profiler data, traces, query plans, bundle analysis, or measured timings. Obtain them:
+Prefer profiler data, traces, query plans, bundle analysis, or measured timings. Use the measurement the gate already produced; where none exists, take one run per variant and never re-measure a result you have. Ways to obtain one:
 
 - SQL/N+1 (Postgres): `EXPLAIN (ANALYZE, BUFFERS) <query>;` — look for seq scans on large tables,
   row-estimate misses, nested loops over unbatched IDs.
@@ -23,8 +23,8 @@ Prefer profiler data, traces, query plans, bundle analysis, or measured timings.
 - HTTP waterfalls: browser DevTools Network tab or `curl -w '%{time_starttransfer} %{time_total}\n'`
   per endpoint in sequence.
 
-No baseline → measure one before recommending anything. Do not recommend broad optimization work
-without a baseline number to beat.
+No baseline → use the gate's measurement; with none, measure one before recommending anything
+(one run per variant). Do not recommend broad optimization work without a baseline number to beat.
 
 ## Review Order
 

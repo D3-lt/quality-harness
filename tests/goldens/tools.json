@@ -84,52 +84,6 @@
     }
   ],
   "ledgers": {
-    "passes/tools-1.jsonl": [
-      {
-        "at": "<time>",
-        "pass": "<id>",
-        "event": "pass.started",
-        "pid": "<n>",
-        "targets": [
-          "<repo>/nb.ipynb",
-          "<repo>/src/a.js",
-          "<repo>/src/new.js"
-        ]
-      },
-      {
-        "at": "<time>",
-        "pass": "<id>",
-        "event": "pass.gated",
-        "path": "<repo>/nb.ipynb",
-        "blob": "274b57d69767e4f965e78fe0b9dfb9e4faedf9f1a412cdc02b1455427145565a",
-        "complete": true,
-        "findings": null
-      },
-      {
-        "at": "<time>",
-        "pass": "<id>",
-        "event": "pass.gated",
-        "path": "<repo>/src/a.js",
-        "blob": "8d5fbd470d28ff638512f0b54a9069457a83cc90d25fbe39fee27c8e0e879e79",
-        "complete": true,
-        "findings": null
-      },
-      {
-        "at": "<time>",
-        "pass": "<id>",
-        "event": "pass.gated",
-        "path": "<repo>/src/new.js",
-        "blob": "b881e07c5cb4081834eaead487356247c457ea751f88afd5b1fe3d412d6b58c2",
-        "complete": true,
-        "findings": null
-      },
-      {
-        "at": "<time>",
-        "pass": "<id>",
-        "event": "pass.ended",
-        "reason": "done"
-      }
-    ],
     "sessions/tools-1.jsonl": [
       {
         "at": "<time>",
@@ -182,36 +136,6 @@
           "index": "<sha>",
           "head": "<sha>"
         }
-      },
-      {
-        "at": "<time>",
-        "event": "artifact.pass",
-        "token": "<id>",
-        "targets": 3
-      },
-      {
-        "at": "<time>",
-        "event": "artifact.gated",
-        "path": "<repo>/nb.ipynb",
-        "blob": "274b57d69767e4f965e78fe0b9dfb9e4faedf9f1a412cdc02b1455427145565a",
-        "complete": true,
-        "pass": "<id>"
-      },
-      {
-        "at": "<time>",
-        "event": "artifact.gated",
-        "path": "<repo>/src/a.js",
-        "blob": "8d5fbd470d28ff638512f0b54a9069457a83cc90d25fbe39fee27c8e0e879e79",
-        "complete": true,
-        "pass": "<id>"
-      },
-      {
-        "at": "<time>",
-        "event": "artifact.gated",
-        "path": "<repo>/src/new.js",
-        "blob": "b881e07c5cb4081834eaead487356247c457ea751f88afd5b1fe3d412d6b58c2",
-        "complete": true,
-        "pass": "<id>"
       },
       {
         "at": "<time>",

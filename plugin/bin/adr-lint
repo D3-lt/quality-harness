@@ -50,6 +50,50 @@ resolver: `qh-root` and `qh-doctor` answer which copy is newest on the machine,
 which on a box carrying both PATH mechanisms can be a different install from the
 one that just ran (ADR-031).
 """
+# --- Go door (docs/port/decisions.md 2026-12-08) ------------------------------------------------
+# A Go build of this gate, made by go/install.sh into bin/go/ beside this file, prints the same bytes
+# (docs/port/golden/compare.sh) about ten times faster. It answers only for the exact Python it was
+# proven against: install.sh writes bin/go/adr-lint.pysha = sha256 of this file, and a mismatch (this
+# file edited, binary stale) keeps Python. QH_ADR_LINT=py keeps Python always (the swap back is one
+# variable); QH_ADR_LINT=go refuses to run without a fresh binary, exit 2.
+def _go_door():
+    import hashlib as _h, os as _o, subprocess as _sp, sys as _s
+    mode = _o.environ.get("QH_ADR_LINT", "")
+    if mode == "py":
+        return
+    here = _o.path.realpath(__file__)
+    # A gate copied without lib/ must say it could not run, as the Python gate does (ADR-045): the Go build needs no lib/ and
+    # would run and pass, so without record.py beside bin/ the Python answer stands.
+    if not _o.path.isfile(_o.path.join(_o.path.dirname(_o.path.dirname(here)), "lib", "record.py")):
+        return
+    exe = _o.path.join(_o.path.dirname(here), "go", "adr-lint" + (".exe" if _o.name == "nt" else ""))
+    why = ""
+    try:
+        with open(exe + ".pysha", encoding="utf-8") as f:
+            want = f.read().strip()
+        with open(here, "rb") as f:
+            have = _h.sha256(f.read()).hexdigest()
+        if want != have:
+            why = "built beside another adr-lint (pysha differs): rerun go/install.sh"
+        elif not _o.access(exe, _o.X_OK):
+            why = "not executable"
+    except OSError as e:
+        why = f"not built ({e.strerror}): run go/install.sh"
+    if why:
+        if mode == "go":
+            _s.stderr.write(f"[adr-lint] could not run: QH_ADR_LINT=go but {exe} is {why}\n")
+            _s.exit(2)
+        return
+    _s.stdout.flush()
+    # The binary sits in bin/go/: it would read its plugin root (manifest, sibling gates) one level too deep, so it is told.
+    env = dict(_o.environ)
+    env.setdefault("ADR_LINT_PLUGIN_ROOT", _o.path.dirname(_o.path.dirname(here)))
+    if _o.name == "nt":  # execv on Windows starts a child and returns 0 to the caller: wait for the real code
+        _s.exit(_sp.run([exe] + _s.argv[1:], env=env).returncode)
+    _o.execve(exe, [exe] + _s.argv[1:], env)
+if __name__ == "__main__":  # a test or tool that loads this file as a library gets the Python functions, never an exec of the binary
+    _go_door()
+# ---------------------------------------------------------------------------------------------------
 import ast
 import hashlib
 import ipaddress
@@ -1755,7 +1799,8 @@ def check_task(path, all_stems, errors, root, tracked):
         return set(), None
     secs = sections_of(text)
     lock_inputs = task_lock_inputs(path, text, secs)
-    check_step_proof_map(path, text, secs, errors)
+    if not task_lane(text):
+        check_step_proof_map(path, text, secs, errors)
     check_task_path_length(path, root, errors)
     for s in TASK_SECTIONS:
         if s not in secs:
@@ -2772,6 +2817,38 @@ def implausibly_fast(ms, command):
 OWN_DONE_RE = re.compile(r"^[^\S\r\n]*[-*]?[^\S\r\n]*\*{0,2}(?:Status|State):?\*{0,2}:?[^\S\r\n]*done\b", re.M | re.I)
 
 
+# docs/port/semantics.md section 2: the first line of a task file may name its lane.
+LANE_RE = re.compile(r"^\s*LANE:\s*(poc|hotfix)\s*$", re.I)
+
+
+def task_lane(text):
+    """`poc` or `hotfix` when the task file's FIRST line says so, else None (a READY task)."""
+    match = LANE_RE.match((text or "").split("\n", 1)[0])
+    return match.group(1).lower() if match else None
+
+
+# docs/port/semantics.md section 1: what counts as a test file for the mutant rule.
+TEST_DIR_NAMES = {"test", "tests", "__tests__", "spec", "specs"}
+TEST_NAME_RE = re.compile(r"(_test\.|\.test\.|\.spec\.|^test_|^test-)")
+
+
+def task_needs_mutant(text):
+    """Whether `done` asks this task for a `mutant killed` row: unless every Affected Files path is a test path.
+
+    No data row means unknown, and unknown requires the mutant."""
+    secs = sections_of(text or "")
+    paths = []
+    for ln, _change in gfm_table_rows(secs.get("Affected Files", [])):
+        paths += re.findall(r"`([^`]+)`", ln)[:1]
+    if not paths:
+        return True
+    for p in paths:
+        parts = p.replace("\\", "/").split("/")
+        if not (TEST_DIR_NAMES & {x.lower() for x in parts[:-1]} or TEST_NAME_RE.search(parts[-1].lower())):
+            return True
+    return False
+
+
 def own_done_claims(infos):
     """Task ids whose own header says `**Status:** done`."""
     return [tid for tid, inf in sorted(infos.items())
@@ -2784,7 +2861,9 @@ def claimed_done_ids(readme_text, infos):
     The task files win (CLAUDE.md §10), so a check that read only the README let a task marked done in its own file,
     beside a README saying pending or no README at all, past the lock, Status, filter and Produces checks."""
     readme_done = list(done_task_ids(readme_text)) if readme_text else []
-    return readme_done + [t for t in own_done_claims(infos or {}) if t not in readme_done]
+    done = readme_done + [t for t in own_done_claims(infos or {}) if t not in readme_done]
+    # A PoC / hotfix lane task is never judged as a READY done claim; check_verification refuses its done mark.
+    return [t for t in done if not task_lane(((infos or {}).get(t) or {}).get("text"))]
 
 
 def check_receipts(infos, errors, committed=committed_lines, receipts=receipt_digests, absent=head_absent, anywhere=head_rows):
@@ -2841,6 +2920,11 @@ def check_verification(infos, readme_text, errors, committed=committed_lines):
     for tid in readme_done + [t for t in own_done_claims(infos) if t not in readme_done]:
         inf = infos.get(tid)
         if inf is None:
+            continue
+        lane = task_lane(inf.get("text"))
+        if lane:
+            errors.append(f"{inf['path'].name}: {tid} is in lane {lane} and is marked done; a PoC ends "
+                          f"\"waits main\", only the READY lane reaches done")
             continue
         where = "README.md" if tid in readme_done else inf["path"].name
         # ADR-074 T4: a step that promised a human look, on a task done without a human sign-off.
@@ -3303,7 +3387,7 @@ def check_mutation_evidence(infos, readme_text, errors):
     """
     for tid in evidenced_task_ids(infos, readme_text):
         inf = infos.get(tid)
-        if inf is None or inf.get("human"):
+        if inf is None or inf.get("human") or not task_needs_mutant(inf.get("text")):
             continue
         dates = [b[2:12] for b in inf.get("vlog", []) if VLOG_RE.match(b)]
         if not dates or max(dates) < MUTATION_REQUIRED_FROM:
@@ -3354,7 +3438,7 @@ def evidenced_task_ids(infos, readme_text):
             continue
         if any(VLOG_RE.match(b) and "· exit 0 ·" in b and not vlog_row_is_lock_snapshot(b) for b in inf.get("vlog", [])):
             ids.add(tid)
-    return sorted(ids)
+    return sorted(t for t in ids if not task_lane((infos.get(t) or {}).get("text")))
 
 
 # What may precede a `/` that opens a regex rather than dividing. Duplicated

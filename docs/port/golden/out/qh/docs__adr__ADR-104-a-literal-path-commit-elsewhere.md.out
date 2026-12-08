@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-104-a-literal-path-commit-elsewhere.md + docs/adr/ADR-104-a-literal-path-commit-elsewhere/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-literal-path-commit-advised.md: T1, T3-cd-literal-then-commit.md: T3: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

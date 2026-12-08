@@ -1,0 +1,3 @@
+[PASS] docs/adr/ADR-091-the-catalogue-is-a-file-per-source.md + docs/adr/ADR-091-the-catalogue-is-a-file-per-source/tasks · adr-lint 3.8.85 (<root>)
+  advice: T3-the-catalogue-moves-in-one-commit.md: T3: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red
+  advice: T3-the-catalogue-moves-in-one-commit.md: T3 declares `the single file is gone` in **Rests-on:** and no `mutant killed` row bound to the current Acceptance digest names it — nothing has shown the fence can fail for that reason. Bind one with `adr-verify <task.md> --mutant <file> --from … --to … --why … --covers 'the single file is gone'`. This is advice: `done` asks for one killed mutant against the current fence, which this task already has.

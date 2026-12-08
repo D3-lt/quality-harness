@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-068-git-refuses-in-a-linked-worktree-and-says-when-it-is-armed.md + docs/adr/ADR-068-git-refuses-in-a-linked-worktree-and-says-when-it-is-armed/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-git-refuses-in-a-linked-worktree.md: T1, T2-sessionstart-says-git-not-armed.md: T2: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

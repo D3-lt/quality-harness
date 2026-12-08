@@ -1,0 +1,47 @@
+check@2	f7e251b503caefecba11221ad2cc2227706140573bea20d61d9987da7b605256
+body	tests/dead-code-scan.test.mjs	an empty list is UNRUN under set -u, not an unbound-variable abort	c2acb798c841daff9a78e7c4bb6462a667eefc60d590dabd80e12928fa7774a5
+body	tests/post-edit-check.test.mjs	JSONC is read as TypeScript reads it	ebd51301d2362cc657a103c0721d56f97d0922c99219e5eaf9e22725e6241d35
+body	tests/post-edit-check.test.mjs	a .js file draws nothing, whether it is a Workflow script, a module or broken	0f9bd64b66b3567da1b4b16947b76a4da7eca3450384a517a8dd50e37ef37dd3
+body	tests/post-edit-check.test.mjs	a CommonJS finding is the error, not node's stack	5c654dad3514fb65d2abecae652ac421936c653d73ce2232e7450f6e51ebd45e
+body	tests/post-edit-check.test.mjs	a JSON file with nothing in it reads the same with and without jq	ff59ed8ff56e3439f519da3890dfd5111af95b9b4c46a0b66993d7935ee678bf
+body	tests/post-edit-check.test.mjs	a JSON finding from node is one line	c13faa00aad41351c9013cf9165e36f8ecf542517ea7dab4657751f4fed726a4
+body	tests/post-edit-check.test.mjs	a JSON finding from node names the file's line and column	321081a56a3f3eb705e1218ae400d32ed45ec62e9f27849993f9fa894e2a9cde
+body	tests/post-edit-check.test.mjs	a PHP finding is said once	cbd5180511de5521b97bbde33e1f760eb73b7413dea476662344ec890c5a263f
+body	tests/post-edit-check.test.mjs	a Python finding survives a console that cannot encode its line	8768637461cd9c7e0580331e5242d39ced5e35c1acefe0c520dcf1c8b0d30d47
+body	tests/post-edit-check.test.mjs	a checker that could not run is UNRUN, never a finding about the file	bb70ab7abe5c1b6c4132046fa4e267880fe3386330005c1307fca48167fa88ef
+body	tests/post-edit-check.test.mjs	a checker that fails without a word is UNRUN, and the hook exits 0	30aa79b5280f7f56d7722266c4e15ba9b5805639c37524d297ba8c3abb693ded
+body	tests/post-edit-check.test.mjs	a clean file says nothing, and a broken one is still named	d36bd43a8e453cc51522ff5506fcb9e8c27ac57c6fb1c27c8de6d9367c7ec5e7
+body	tests/post-edit-check.test.mjs	a comma with no value before it is not a trailing comma	19609ac616b116b72bf3b8fd5c95bb213ebdc6d739892625caf58b0bac36bfcf
+body	tests/post-edit-check.test.mjs	a dying checker cannot pass itself off as complete by printing the marker	88e1ce3cb4d1c40ae9d2d5e051eb809ee1acb5c4ec5199c7b4f267f5b11db5f1
+body	tests/post-edit-check.test.mjs	a file type the hook does not handle is silent, not an error	1db09292eb595b9381bb11eb64c85587a5a78d272d09bfe9e70f59e801d3a4ef
+body	tests/post-edit-check.test.mjs	a finding comes only from the file's own parser	9cc454e6a4aceb5153fcfcf6375261df3c7eb32bf06932fb715af94635591f14
+body	tests/post-edit-check.test.mjs	a finding is read from the reader's own output, not node's	76822c3e80e8b94aefd73a4da95c1002e45d9219569c7dc9ab60977fd0be62e6
+body	tests/post-edit-check.test.mjs	a finding names the edited file and gives the error alone	a64fe34a25f51efe6f6729264e41449f5cb32bdf4439c6eacd68faa0e3b24764
+body	tests/post-edit-check.test.mjs	a line comment ends at U+2028 and U+2029, as TypeScript reads one	dd25a173142774e033215b0564c98ca0ddffee58685c8eeedf5cd08ccaa0c672
+body	tests/post-edit-check.test.mjs	a node that cannot start says nothing about a .cjs file	62d8f852b3e1c52f7f71d64c7d53bc809c7e1f642db5b496f10e135baf264a31
+body	tests/post-edit-check.test.mjs	a node that cannot start says nothing about the file	7bf4169ea23fc9787a2acd6edb03d9c6eb0e18aa338b38832d37fb4a4db38f83
+body	tests/post-edit-check.test.mjs	a python3 that is not Python is not a checker	3feec8c182e1584a2371e9f2f04dffd6e5e6ca51e134f2449d506cc9d9d2126e
+body	tests/post-edit-check.test.mjs	a syntax finding at the edit reaches the agent, and a clean edit hands it nothing	8153ce83c23a8596e784b01b85fb4f816382c1ddcbf2712d4e9591dd55cd80aa
+body	tests/post-edit-check.test.mjs	an UNRUN line names node, not the file, as what failed	ddf7a8f87ebae57b72a5bf6af28c826965545abee28b705c39f4a7f8f4271e17
+body	tests/post-edit-check.test.mjs	the hook only acts on the tools it is for, and on files that exist	03f26dad4f485e06c40d4b4426a70103d0b806f96e0e91b5f951869fb9300eeb
+body	tests/post-edit-check.test.mjs	the hook picks the parse goal from the extension, and diagnostics cannot forge the marker	40bcf6ff492c42fe7ef8806fb3ab863d53591ee9367951b9f9da625d55b77fe5
+body	tests/post-edit-check.test.mjs	the hook reports a syntax error without failing the edit	a1a59aabd1b7ffc1cf10a76d1c11ba9edd7f9f18046090a310baef96cc738e7d
+body	tests/post-edit-check.test.mjs	without jq, node reads JSON as JSONC	a6a29c9f36e10f87f125d44228a2031f6151010c436e7b85cae9944dbe9a5644
+body	tests/review-contract.test.mjs	a workflow prompt keeps one role sentence and no restated rules	80a367a00aaf159ecf069eea1c9db6eb09e555e68c688ac56ccb66abf833ac55
+body	tests/review-contract.test.mjs	every editing role keeps an explicit publish prohibition	c397f697f408a852f760ad6566dafe0b67db902b7d168f99cabc44be3ac854be
+body	tests/review-contract.test.mjs	every review schema says blocking or advisory	d14fb75599e5144588281b447e4d743ac05cb225575ea749f9143a447ab24699
+body	tests/review-contract.test.mjs	no agent file restates the leaf contract the SubagentStart hook gives	f90ffbd9045630d8d0dcdfbebe75ecf80cac992e286a47b161a4b7db22c9daa5
+body	tests/review-contract.test.mjs	no review surface tells a reviewer the old severity words	40a3362fe404b0cbcaa7476acbf714284fea61260b7154a6805808235efbd911
+body	tests/review-contract.test.mjs	the blocking criteria have one definition and every mirror is its text	2ef6e0a5259358a8d13d411c9a554f3db1ac6d45f8e42e0e520a84165336c55c
+body	tests/review-contract.test.mjs	the canonical blocking block is definition A	cf482862058368639d30eb5e7d0970026a2691d31cb857dce1055941be6e2016
+body	tests/unused-names.test.mjs	a file past the first hundred is read, and each batch gives its own verdict	b805650396edbb8507685c204106db865fe5129c928bfa01bacb9d9c55296913
+body	tests/unused-names.test.mjs	a linter that is present but cannot start is UNRUN, never a finding	59b0f0a32ed1ed81edf4a50967c5becda69d03cb2deb5952432f29f940144134
+body	tests/unused-names.test.mjs	a local inside a test is not a finding: only its imports are read	b0966f5948a1af43e504f0a1444665b128386f88b17d8e1d42942851f7cff0e8
+body	tests/unused-names.test.mjs	a path git quotes is named as unread, not skipped	bfdb888ac737830683c42cac6d386c345157b5e1fd91d700c9b842e57652ddb9
+body	tests/unused-names.test.mjs	a ruff that is not the pinned version is not used	c8f807d1d2190e7d6914e1ac147f935605923addd5fa421ac2233b199a736d1b
+body	tests/unused-names.test.mjs	a tree with no file of a class read nothing there, which is UNRUN, not clean	ed1673879143d7bfcccd8f8aec0316f09900a854a56c576ef05c8d1bbf66dd94
+body	tests/unused-names.test.mjs	a verdict is the tool's own summary line, not its words anywhere in the output	74d56d7f6fbea7e07fe69f5ecc7bd3c430e5a1ece0963e19bdf6d7289c5b0884
+body	tests/unused-names.test.mjs	an unreachable statement is a finding, and its clean twin is not	3783917b4752ab162df6ed8d9aea4da705041f7fb87d07e7211c7385ae3ffb91
+body	tests/unused-names.test.mjs	the gate, the release scan and every CI job that runs the tests are wired to it	0770d009912a233aeac15b705a58f86bf3ff11ec0bbbcc4d0752194a8f411a30
+body	tests/unused-names.test.mjs	the same files with every name read are clean	c170c024db98aa33a08141f7286edc222feabc06e86ecb5426b103d6c8d2ff0e
+body	tests/unused-names.test.mjs	with no tools on PATH it is UNRUN, naming each linter, never clean	c811167aeb8571cfd95b38543b8c79532e34326ea5aa700ef833d297eb98fd26

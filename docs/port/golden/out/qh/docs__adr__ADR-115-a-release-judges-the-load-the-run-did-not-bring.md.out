@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-115-a-release-judges-the-load-the-run-did-not-bring.md + docs/adr/ADR-115-a-release-judges-the-load-the-run-did-not-bring/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-the-end-sample-waits-for-the-run.md: T1: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-050-a-locked-test-body-is-not-rewritten.md + docs/adr/ADR-050-a-locked-test-body-is-not-rewritten/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-writer-records-first-red-hashes.md: T1, T2-done-refuses-a-moved-lock.md: T2, T3-is-done-reads-the-same-hashes.md: T3: marked done but has no first-red test-lock-sha256 — UNPROVEN, not a skip of the lock; frozen at the first red — run adr-verify again so a later row can carry a recovery lock (weaker than first-red) (advisory: an entry recorded before 2026-09-13)

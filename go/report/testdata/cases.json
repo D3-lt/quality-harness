@@ -1,0 +1,1662 @@
+{
+ "group": [
+  {
+   "in": [],
+   "out": []
+  },
+  {
+   "in": [
+    "a.md: T1: the fence does not run"
+   ],
+   "out": [
+    "a.md: T1: the fence does not run"
+   ]
+  },
+  {
+   "in": [
+    "a.md: T1: the fence does not run",
+    "b.md: T2: the fence does not run",
+    "b.md: T2: the fence does not run"
+   ],
+   "out": [
+    "T1, T2: the fence does not run"
+   ]
+  },
+  {
+   "in": [
+    "a.md: T1: the fence does not run",
+    "b.md: T2: the fence does not run",
+    "b.md: T2: the fence does not run",
+    "c.md: T1: other finding",
+    "c.md: T3: the fence does not run"
+   ],
+   "out": [
+    "T1, T2, T3: the fence does not run",
+    "c.md: T1: other finding"
+   ]
+  },
+  {
+   "in": [
+    "a.md: T1: the fence does not run",
+    "b.md: T2: the fence does not run",
+    "b.md: T2: the fence does not run",
+    "c.md: T1: other finding",
+    "c.md: T3: the fence does not run",
+    "d.md: T1: multi\nline rest"
+   ],
+   "out": [
+    "T1, T2, T3: the fence does not run",
+    "c.md: T1: other finding",
+    "d.md: T1: multi\nline rest"
+   ]
+  },
+  {
+   "in": [
+    "a.md: T1: the fence does not run",
+    "b.md: T2: the fence does not run",
+    "b.md: T2: the fence does not run",
+    "c.md: T1: other finding",
+    "c.md: T3: the fence does not run",
+    "d.md: T1: multi\nline rest",
+    "README.md: lists 'T9' but no task file matches it",
+    "x.txt: T1: not a md file",
+    "has space.md: T1: file with a space"
+   ],
+   "out": [
+    "T1, T2, T3: the fence does not run",
+    "c.md: T1: other finding",
+    "d.md: T1: multi\nline rest",
+    "README.md: lists 'T9' but no task file matches it",
+    "x.txt: T1: not a md file",
+    "has space.md: T1: file with a space"
+   ]
+  },
+  {
+   "in": [
+    "a.md: T1: the fence does not run",
+    "b.md: T2: the fence does not run",
+    "b.md: T2: the fence does not run",
+    "c.md: T1: other finding",
+    "c.md: T3: the fence does not run",
+    "d.md: T1: multi\nline rest",
+    "README.md: lists 'T9' but no task file matches it",
+    "x.txt: T1: not a md file",
+    "has space.md: T1: file with a space",
+    "e.md: t1: lowercase t",
+    "f.md: T\u0663: arabic-indic digit",
+    "g.md: T12: \u00fcn\u00efcode rest \u2713 \ud835\udd18"
+   ],
+   "out": [
+    "T1, T2, T3: the fence does not run",
+    "c.md: T1: other finding",
+    "d.md: T1: multi\nline rest",
+    "README.md: lists 'T9' but no task file matches it",
+    "x.txt: T1: not a md file",
+    "has space.md: T1: file with a space",
+    "e.md: t1: lowercase t",
+    "f.md: T\u0663: arabic-indic digit",
+    "g.md: T12: \u00fcn\u00efcode rest \u2713 \ud835\udd18"
+   ]
+  },
+  {
+   "in": [
+    "a.md: T1: the fence does not run",
+    "b.md: T2: the fence does not run",
+    "b.md: T2: the fence does not run",
+    "c.md: T1: other finding",
+    "c.md: T3: the fence does not run",
+    "d.md: T1: multi\nline rest",
+    "README.md: lists 'T9' but no task file matches it",
+    "x.txt: T1: not a md file",
+    "has space.md: T1: file with a space",
+    "e.md: t1: lowercase t",
+    "f.md: T\u0663: arabic-indic digit",
+    "g.md: T12: \u00fcn\u00efcode rest \u2713 \ud835\udd18",
+    "h.md:T1: no space after colon",
+    "i.md: T1: ",
+    "j\u00a0k.md: T1: no-break space in the name",
+    "k.md: T1: a",
+    "l.md: T1: a"
+   ],
+   "out": [
+    "T1, T2, T3: the fence does not run",
+    "c.md: T1: other finding",
+    "d.md: T1: multi\nline rest",
+    "README.md: lists 'T9' but no task file matches it",
+    "x.txt: T1: not a md file",
+    "has space.md: T1: file with a space",
+    "e.md: t1: lowercase t",
+    "f.md: T\u0663: arabic-indic digit",
+    "g.md: T12: \u00fcn\u00efcode rest \u2713 \ud835\udd18",
+    "h.md:T1: no space after colon",
+    "i.md: T1: ",
+    "j\u00a0k.md: T1: no-break space in the name",
+    "k.md: T1: a"
+   ]
+  },
+  {
+   "in": [
+    "a.md: T1: the fence does not run"
+   ],
+   "out": [
+    "a.md: T1: the fence does not run"
+   ]
+  },
+  {
+   "in": [
+    "b.md: T2: the fence does not run"
+   ],
+   "out": [
+    "b.md: T2: the fence does not run"
+   ]
+  },
+  {
+   "in": [
+    "b.md: T2: the fence does not run"
+   ],
+   "out": [
+    "b.md: T2: the fence does not run"
+   ]
+  },
+  {
+   "in": [
+    "c.md: T1: other finding"
+   ],
+   "out": [
+    "c.md: T1: other finding"
+   ]
+  },
+  {
+   "in": [
+    "c.md: T3: the fence does not run"
+   ],
+   "out": [
+    "c.md: T3: the fence does not run"
+   ]
+  },
+  {
+   "in": [
+    "d.md: T1: multi\nline rest"
+   ],
+   "out": [
+    "d.md: T1: multi\nline rest"
+   ]
+  },
+  {
+   "in": [
+    "README.md: lists 'T9' but no task file matches it"
+   ],
+   "out": [
+    "README.md: lists 'T9' but no task file matches it"
+   ]
+  },
+  {
+   "in": [
+    "x.txt: T1: not a md file"
+   ],
+   "out": [
+    "x.txt: T1: not a md file"
+   ]
+  },
+  {
+   "in": [
+    "has space.md: T1: file with a space"
+   ],
+   "out": [
+    "has space.md: T1: file with a space"
+   ]
+  },
+  {
+   "in": [
+    "e.md: t1: lowercase t"
+   ],
+   "out": [
+    "e.md: t1: lowercase t"
+   ]
+  },
+  {
+   "in": [
+    "f.md: T\u0663: arabic-indic digit"
+   ],
+   "out": [
+    "f.md: T\u0663: arabic-indic digit"
+   ]
+  },
+  {
+   "in": [
+    "g.md: T12: \u00fcn\u00efcode rest \u2713 \ud835\udd18"
+   ],
+   "out": [
+    "g.md: T12: \u00fcn\u00efcode rest \u2713 \ud835\udd18"
+   ]
+  },
+  {
+   "in": [
+    "h.md:T1: no space after colon"
+   ],
+   "out": [
+    "h.md:T1: no space after colon"
+   ]
+  },
+  {
+   "in": [
+    "i.md: T1: "
+   ],
+   "out": [
+    "i.md: T1: "
+   ]
+  },
+  {
+   "in": [
+    "j\u00a0k.md: T1: no-break space in the name"
+   ],
+   "out": [
+    "j\u00a0k.md: T1: no-break space in the name"
+   ]
+  },
+  {
+   "in": [
+    "k.md: T1: a"
+   ],
+   "out": [
+    "k.md: T1: a"
+   ]
+  },
+  {
+   "in": [
+    "l.md: T1: a"
+   ],
+   "out": [
+    "l.md: T1: a"
+   ]
+  }
+ ],
+ "visible": [
+  {
+   "in": "plain",
+   "keep": "",
+   "out": "plain"
+  },
+  {
+   "in": "plain",
+   "keep": "\t",
+   "out": "plain"
+  },
+  {
+   "in": "tab\there",
+   "keep": "",
+   "out": "tab\\u{9}here"
+  },
+  {
+   "in": "tab\there",
+   "keep": "\t",
+   "out": "tab\there"
+  },
+  {
+   "in": "nl\nhere",
+   "keep": "",
+   "out": "nl\\u{a}here"
+  },
+  {
+   "in": "nl\nhere",
+   "keep": "\t",
+   "out": "nl\\u{a}here"
+  },
+  {
+   "in": "cr\rhere",
+   "keep": "",
+   "out": "cr\\u{d}here"
+  },
+  {
+   "in": "cr\rhere",
+   "keep": "\t",
+   "out": "cr\\u{d}here"
+  },
+  {
+   "in": "nul\u0000x",
+   "keep": "",
+   "out": "nul\\u{0}x"
+  },
+  {
+   "in": "nul\u0000x",
+   "keep": "\t",
+   "out": "nul\\u{0}x"
+  },
+  {
+   "in": "del\u007fx",
+   "keep": "",
+   "out": "del\\u{7f}x"
+  },
+  {
+   "in": "del\u007fx",
+   "keep": "\t",
+   "out": "del\\u{7f}x"
+  },
+  {
+   "in": "c1\u0080\u009fx",
+   "keep": "",
+   "out": "c1\\u{80}\\u{9f}x"
+  },
+  {
+   "in": "c1\u0080\u009fx",
+   "keep": "\t",
+   "out": "c1\\u{80}\\u{9f}x"
+  },
+  {
+   "in": "bom\ufeffx",
+   "keep": "",
+   "out": "bom\\u{feff}x"
+  },
+  {
+   "in": "bom\ufeffx",
+   "keep": "\t",
+   "out": "bom\\u{feff}x"
+  },
+  {
+   "in": "zw\u200b\u200f\u202a\u202e\u2060\u2069x",
+   "keep": "",
+   "out": "zw\\u{200b}\\u{200f}\\u{202a}\\u{202e}\\u{2060}\\u{2069}x"
+  },
+  {
+   "in": "zw\u200b\u200f\u202a\u202e\u2060\u2069x",
+   "keep": "\t",
+   "out": "zw\\u{200b}\\u{200f}\\u{202a}\\u{202e}\\u{2060}\\u{2069}x"
+  },
+  {
+   "in": "edge\u1fff\u2070",
+   "keep": "",
+   "out": "edge\u1fff\u2070"
+  },
+  {
+   "in": "edge\u1fff\u2070",
+   "keep": "\t",
+   "out": "edge\u1fff\u2070"
+  },
+  {
+   "in": "keep \u00fcn\u00ef \ud835\udd18 \u2713",
+   "keep": "",
+   "out": "keep \u00fcn\u00ef \ud835\udd18 \u2713"
+  },
+  {
+   "in": "keep \u00fcn\u00ef \ud835\udd18 \u2713",
+   "keep": "\t",
+   "out": "keep \u00fcn\u00ef \ud835\udd18 \u2713"
+  },
+  {
+   "in": "\u001b[31mred\u001b[0m",
+   "keep": "",
+   "out": "\\u{1b}[31mred\\u{1b}[0m"
+  },
+  {
+   "in": "\u001b[31mred\u001b[0m",
+   "keep": "\t",
+   "out": "\\u{1b}[31mred\\u{1b}[0m"
+  }
+ ],
+ "findings": [
+  {
+   "name": "pass-empty",
+   "ops": [],
+   "demotion": "",
+   "withdrawn": [],
+   "adr": "ADR-001.md",
+   "tasks": "docs/adr/tasks",
+   "identity": "adr-lint 3.8.85 (~/plugin)",
+   "state": {
+    "blocking": [],
+    "advice": [],
+    "unproven": []
+   },
+   "lines": [
+    "[PASS] ADR-001.md + docs/adr/tasks \u00b7 adr-lint 3.8.85 (~/plugin)"
+   ],
+   "exit": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "pass-no-tasks-dir",
+   "ops": [
+    [
+     "advise",
+     "README.md: no index"
+    ]
+   ],
+   "demotion": "",
+   "withdrawn": [],
+   "adr": "ADR-001.md",
+   "tasks": "",
+   "identity": "adr-lint 3.8.85 (~/plugin)",
+   "state": {
+    "blocking": [],
+    "advice": [
+     "README.md: no index"
+    ],
+    "unproven": []
+   },
+   "lines": [
+    "[PASS] ADR-001.md (no tasks dir \u2014 ADR-level checks only; its Status is not checked against evidence here) \u00b7 adr-lint 3.8.85 (~/plugin)",
+    "  advice: README.md: no index"
+   ],
+   "exit": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "fail-grouped",
+   "ops": [
+    [
+     "append",
+     "a.md: T1: the fence does not run"
+    ],
+    [
+     "append",
+     "b.md: T2: the fence does not run"
+    ],
+    [
+     "append",
+     "b.md: T2: the fence does not run"
+    ],
+    [
+     "append",
+     "c.md: T1: other finding"
+    ],
+    [
+     "append",
+     "c.md: T3: the fence does not run"
+    ],
+    [
+     "append",
+     "d.md: T1: multi\nline rest"
+    ],
+    [
+     "advise",
+     "a.md: T1: the fence does not run"
+    ],
+    [
+     "advise",
+     "b.md: T2: the fence does not run"
+    ],
+    [
+     "advise",
+     "b.md: T2: the fence does not run"
+    ],
+    [
+     "advise",
+     "c.md: T1: other finding"
+    ],
+    [
+     "advise",
+     "c.md: T3: the fence does not run"
+    ],
+    [
+     "advise",
+     "d.md: T1: multi\nline rest"
+    ],
+    [
+     "unprove",
+     "x could not be listed"
+    ]
+   ],
+   "demotion": "",
+   "withdrawn": [],
+   "adr": "ADR-001.md",
+   "tasks": "docs/adr/tasks",
+   "identity": "adr-lint 3.8.85 (~/plugin)",
+   "state": {
+    "blocking": [
+     "a.md: T1: the fence does not run",
+     "b.md: T2: the fence does not run",
+     "b.md: T2: the fence does not run",
+     "c.md: T1: other finding",
+     "c.md: T3: the fence does not run",
+     "d.md: T1: multi\nline rest"
+    ],
+    "advice": [
+     "a.md: T1: the fence does not run",
+     "b.md: T2: the fence does not run",
+     "b.md: T2: the fence does not run",
+     "c.md: T1: other finding",
+     "c.md: T3: the fence does not run",
+     "d.md: T1: multi\nline rest"
+    ],
+    "unproven": [
+     "x could not be listed"
+    ]
+   },
+   "lines": [
+    "[FAIL] ADR-001.md + docs/adr/tasks \u00b7 adr-lint 3.8.85 (~/plugin)",
+    "  T1, T2, T3: the fence does not run",
+    "  c.md: T1: other finding",
+    "  d.md: T1: multi\\u{a}line rest",
+    "  unproven: x could not be listed",
+    "  advice: T1, T2, T3: the fence does not run",
+    "  advice: c.md: T1: other finding",
+    "  advice: d.md: T1: multi\\u{a}line rest"
+   ],
+   "exit": 1,
+   "status": "FAIL"
+  },
+  {
+   "name": "unproven-only",
+   "ops": [
+    [
+     "unprove",
+     "plugin/x could not be listed"
+    ],
+    [
+     "advise",
+     "a.md: T1: advice"
+    ]
+   ],
+   "demotion": "",
+   "withdrawn": [],
+   "adr": "ADR-001.md",
+   "tasks": "docs/adr/tasks",
+   "identity": "adr-lint 3.8.85 (~/plugin)",
+   "state": {
+    "blocking": [],
+    "advice": [
+     "a.md: T1: advice"
+    ],
+    "unproven": [
+     "plugin/x could not be listed"
+    ]
+   },
+   "lines": [
+    "[UNPROVEN] ADR-001.md + docs/adr/tasks \u00b7 adr-lint 3.8.85 (~/plugin)",
+    "  unproven: plugin/x could not be listed",
+    "  advice: a.md: T1: advice"
+   ],
+   "exit": 3,
+   "status": "UNPROVEN"
+  },
+  {
+   "name": "demoted",
+   "ops": [
+    [
+     "append",
+     "record shape"
+    ],
+    [
+     "evidence",
+     "a.md: T1: done with no run"
+    ],
+    [
+     "unprove",
+     "no status"
+    ],
+    [
+     "append",
+     "x"
+    ]
+   ],
+   "demotion": "ADR-0002 predates strictFrom ADR-0012; evidence checks still block",
+   "withdrawn": [],
+   "adr": "ADR-001.md",
+   "tasks": "docs/adr/tasks",
+   "identity": "adr-lint 3.8.85 (~/plugin)",
+   "state": {
+    "blocking": [
+     "a.md: T1: done with no run"
+    ],
+    "advice": [
+     "record shape [advisory: ADR-0002 predates strictFrom ADR-0012; evidence checks still block]",
+     "unproven: no status [advisory: ADR-0002 predates strictFrom ADR-0012; evidence checks still block]",
+     "x [advisory: ADR-0002 predates strictFrom ADR-0012; evidence checks still block]"
+    ],
+    "unproven": []
+   },
+   "lines": [
+    "[strictFrom] ADR-0002 predates strictFrom ADR-0012; evidence checks still block",
+    "[FAIL] ADR-001.md + docs/adr/tasks \u00b7 adr-lint 3.8.85 (~/plugin)",
+    "  a.md: T1: done with no run",
+    "  advice: record shape [advisory: ADR-0002 predates strictFrom ADR-0012; evidence checks still block]",
+    "  advice: unproven: no status [advisory: ADR-0002 predates strictFrom ADR-0012; evidence checks still block]",
+    "  advice: x [advisory: ADR-0002 predates strictFrom ADR-0012; evidence checks still block]"
+   ],
+   "exit": 1,
+   "status": "FAIL"
+  },
+  {
+   "name": "demoted-protected",
+   "ops": [
+    [
+     "protected_begin"
+    ],
+    [
+     "append",
+     "inside"
+    ],
+    [
+     "unprove",
+     "inside unproven"
+    ],
+    [
+     "protected_end"
+    ],
+    [
+     "append",
+     "outside"
+    ],
+    [
+     "unprove",
+     "outside unproven"
+    ]
+   ],
+   "demotion": "ADR-0002 predates strictFrom ADR-0012; evidence checks still block",
+   "withdrawn": [],
+   "adr": "ADR-001.md",
+   "tasks": "docs/adr/tasks",
+   "identity": "adr-lint 3.8.85 (~/plugin)",
+   "state": {
+    "blocking": [
+     "inside"
+    ],
+    "advice": [
+     "outside [advisory: ADR-0002 predates strictFrom ADR-0012; evidence checks still block]",
+     "unproven: outside unproven [advisory: ADR-0002 predates strictFrom ADR-0012; evidence checks still block]"
+    ],
+    "unproven": [
+     "inside unproven"
+    ]
+   },
+   "lines": [
+    "[strictFrom] ADR-0002 predates strictFrom ADR-0012; evidence checks still block",
+    "[FAIL] ADR-001.md + docs/adr/tasks \u00b7 adr-lint 3.8.85 (~/plugin)",
+    "  inside",
+    "  unproven: inside unproven",
+    "  advice: outside [advisory: ADR-0002 predates strictFrom ADR-0012; evidence checks still block]",
+    "  advice: unproven: outside unproven [advisory: ADR-0002 predates strictFrom ADR-0012; evidence checks still block]"
+   ],
+   "exit": 1,
+   "status": "FAIL"
+  },
+  {
+   "name": "demoted-nested",
+   "ops": [
+    [
+     "protected_begin"
+    ],
+    [
+     "protected_begin"
+    ],
+    [
+     "protected_end"
+    ],
+    [
+     "append",
+     "still inside"
+    ],
+    [
+     "protected_end"
+    ],
+    [
+     "append",
+     "outside"
+    ]
+   ],
+   "demotion": "d",
+   "withdrawn": [],
+   "adr": "ADR-001.md",
+   "tasks": "docs/adr/tasks",
+   "identity": "adr-lint 3.8.85 (~/plugin)",
+   "state": {
+    "blocking": [
+     "still inside"
+    ],
+    "advice": [
+     "outside [advisory: d]"
+    ],
+    "unproven": []
+   },
+   "lines": [
+    "[strictFrom] d",
+    "[FAIL] ADR-001.md + docs/adr/tasks \u00b7 adr-lint 3.8.85 (~/plugin)",
+    "  still inside",
+    "  advice: outside [advisory: d]"
+   ],
+   "exit": 1,
+   "status": "FAIL"
+  },
+  {
+   "name": "withdrawn",
+   "ops": [
+    [
+     "advise",
+     "T3.md: T3: add a fence"
+    ],
+    [
+     "advise",
+     "T3.md: more"
+    ],
+    [
+     "advise",
+     "T4.md: T4: other"
+    ],
+    [
+     "advise",
+     "T5.md: T5: kept"
+    ],
+    [
+     "append",
+     "T3.md: T3: blocking stays"
+    ]
+   ],
+   "demotion": "",
+   "withdrawn": [
+    [
+     "T4.md",
+     "Withdrawn"
+    ],
+    [
+     "T3.md",
+     "Superseded"
+    ]
+   ],
+   "adr": "ADR-001.md",
+   "tasks": "docs/adr/tasks",
+   "identity": "adr-lint 3.8.85 (~/plugin)",
+   "state": {
+    "blocking": [
+     "T3.md: T3: blocking stays"
+    ],
+    "advice": [
+     "T3.md: T3: add a fence",
+     "T3.md: more",
+     "T4.md: T4: other",
+     "T5.md: T5: kept"
+    ],
+    "unproven": []
+   },
+   "lines": [
+    "[FAIL] ADR-001.md + docs/adr/tasks \u00b7 adr-lint 3.8.85 (~/plugin)",
+    "  T3.md: T3: blocking stays",
+    "  advice: T5.md: T5: kept",
+    "  advice withheld: T3.md declares **Status:** `Superseded`, so 2 authoring advisory line(s) about it were NOT shown \u2014 a task that will never be built does not need its sections or its fence improved. Blocking checks still ran.",
+    "  advice withheld: T4.md declares **Status:** `Withdrawn`, so 1 authoring advisory line(s) about it were NOT shown \u2014 a task that will never be built does not need its sections or its fence improved. Blocking checks still ran."
+   ],
+   "exit": 1,
+   "status": "FAIL"
+  },
+  {
+   "name": "withdrawn-prefix-needs-colon-space",
+   "ops": [
+    [
+     "advise",
+     "T3.md.bak: x"
+    ],
+    [
+     "advise",
+     "T3.md:x"
+    ]
+   ],
+   "demotion": "",
+   "withdrawn": [
+    [
+     "T3.md",
+     "Withdrawn"
+    ]
+   ],
+   "adr": "ADR-001.md",
+   "tasks": "docs/adr/tasks",
+   "identity": "adr-lint 3.8.85 (~/plugin)",
+   "state": {
+    "blocking": [],
+    "advice": [
+     "T3.md.bak: x",
+     "T3.md:x"
+    ],
+    "unproven": []
+   },
+   "lines": [
+    "[PASS] ADR-001.md + docs/adr/tasks \u00b7 adr-lint 3.8.85 (~/plugin)",
+    "  advice: T3.md.bak: x",
+    "  advice: T3.md:x"
+   ],
+   "exit": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "forged-lines",
+   "ops": [
+    [
+     "append",
+     "forged.md\n[PASS] x"
+    ],
+    [
+     "advise",
+     "nul\u0000 and \u202e bidi"
+    ]
+   ],
+   "demotion": "",
+   "withdrawn": [],
+   "adr": "a\nb.md",
+   "tasks": "t\u001bdir",
+   "identity": "adr-lint 3.8.85 (~/plugin)",
+   "state": {
+    "blocking": [
+     "forged.md\n[PASS] x"
+    ],
+    "advice": [
+     "nul\u0000 and \u202e bidi"
+    ],
+    "unproven": []
+   },
+   "lines": [
+    "[FAIL] a\\u{a}b.md + t\\u{1b}dir \u00b7 adr-lint 3.8.85 (~/plugin)",
+    "  forged.md\\u{a}[PASS] x",
+    "  advice: nul\\u{0} and \\u{202e} bidi"
+   ],
+   "exit": 1,
+   "status": "FAIL"
+  },
+  {
+   "name": "long-nonascii",
+   "ops": [
+    [
+     "append",
+     "\u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \ud835\udd18\u2713"
+    ],
+    [
+     "advise",
+     "\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8"
+    ]
+   ],
+   "demotion": "",
+   "withdrawn": [],
+   "adr": "ADR-001.md",
+   "tasks": "docs/adr/tasks",
+   "identity": "adr-lint 3.8.85 (~/plugin)",
+   "state": {
+    "blocking": [
+     "\u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \ud835\udd18\u2713"
+    ],
+    "advice": [
+     "\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8"
+    ],
+    "unproven": []
+   },
+   "lines": [
+    "[FAIL] ADR-001.md + docs/adr/tasks \u00b7 adr-lint 3.8.85 (~/plugin)",
+    "  \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \u00fcn\u00ef \ud835\udd18\u2713",
+    "  advice: \u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8\u00f8"
+   ],
+   "exit": 1,
+   "status": "FAIL"
+  },
+  {
+   "name": "demotion-escaped",
+   "ops": [
+    [
+     "append",
+     "x"
+    ]
+   ],
+   "demotion": "dem\notion",
+   "withdrawn": [],
+   "adr": "ADR-001.md",
+   "tasks": "docs/adr/tasks",
+   "identity": "adr-lint 3.8.85 (~/plugin)",
+   "state": {
+    "blocking": [],
+    "advice": [
+     "x [advisory: dem\notion]"
+    ],
+    "unproven": []
+   },
+   "lines": [
+    "[strictFrom] dem\\u{a}otion",
+    "[PASS] ADR-001.md + docs/adr/tasks \u00b7 adr-lint 3.8.85 (~/plugin)",
+    "  advice: x [advisory: dem\\u{a}otion]"
+   ],
+   "exit": 0,
+   "status": "PASS"
+  }
+ ],
+ "identity": [
+  {
+   "key": "docs/adr/ADR-001.md",
+   "message": "a.md: T1: x",
+   "id": "f0c2914da70efe7c"
+  },
+  {
+   "key": "",
+   "message": "",
+   "id": "01ba4719c80b6fe9"
+  },
+  {
+   "key": "k\n",
+   "message": "m",
+   "id": "48f60c5db6193dfa"
+  },
+  {
+   "key": "k",
+   "message": "\nm",
+   "id": "48f60c5db6193dfa"
+  },
+  {
+   "key": "\u00fcn\u00ef/\ud835\udd18.md",
+   "message": "\u2713 \u00f8",
+   "id": "9011cae44d27bd29"
+  },
+  {
+   "key": "a",
+   "message": "b\nc",
+   "id": "ea7fb08b7a2dc461"
+  }
+ ],
+ "survival": [
+  {
+   "name": "three-runs",
+   "initial": null,
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "docs/adr/ADR-001.md",
+     "messages": [
+      "a.md: T1: first",
+      "a.md: T2: second"
+     ],
+     "pairs": [
+      [
+       "a.md: T1: first",
+       1
+      ],
+      [
+       "a.md: T2: second",
+       1
+      ]
+     ],
+     "file": "{\"records\": {\"docs/adr/ADR-001.md\": {\"2755825da8fb1d16\": {\"message\": \"a.md: T1: first\", \"runs\": 1}, \"c413010e4153ae11\": {\"message\": \"a.md: T2: second\", \"runs\": 1}}}}",
+     "lines": [
+      "  survival: 1 run(s) unchanged \u00b7 a.md: T1: first",
+      "  survival: 1 run(s) unchanged \u00b7 a.md: T2: second"
+     ]
+    },
+    {
+     "key": "docs/adr/ADR-001.md",
+     "messages": [
+      "a.md: T1: first",
+      "a.md: T2: second",
+      "\u00fcn\u00ef \u2713 \ud835\udd18 \"quoted\" back\\slash\ttab\u007f"
+     ],
+     "pairs": [
+      [
+       "a.md: T1: first",
+       2
+      ],
+      [
+       "a.md: T2: second",
+       2
+      ],
+      [
+       "\u00fcn\u00ef \u2713 \ud835\udd18 \"quoted\" back\\slash\ttab\u007f",
+       1
+      ]
+     ],
+     "file": "{\"records\": {\"docs/adr/ADR-001.md\": {\"2755825da8fb1d16\": {\"message\": \"a.md: T1: first\", \"runs\": 2}, \"404f457bbe5ba32c\": {\"message\": \"\\u00fcn\\u00ef \\u2713 \\ud835\\udd18 \\\"quoted\\\" back\\\\slash\\ttab\\u007f\", \"runs\": 1}, \"c413010e4153ae11\": {\"message\": \"a.md: T2: second\", \"runs\": 2}}}}",
+     "lines": [
+      "  survival: 2 run(s) unchanged \u00b7 a.md: T1: first",
+      "  survival: 2 run(s) unchanged \u00b7 a.md: T2: second",
+      "  survival: 1 run(s) unchanged \u00b7 \u00fcn\u00ef \u2713 \ud835\udd18 \"quoted\" back\\slash\\u{9}tab\\u{7f}"
+     ]
+    },
+    {
+     "key": "docs/adr/ADR-001.md",
+     "messages": [
+      "a.md: T2: second"
+     ],
+     "pairs": [
+      [
+       "a.md: T2: second",
+       3
+      ]
+     ],
+     "file": "{\"records\": {\"docs/adr/ADR-001.md\": {\"c413010e4153ae11\": {\"message\": \"a.md: T2: second\", \"runs\": 3}}}}",
+     "lines": [
+      "  survival: 3 run(s) unchanged \u00b7 a.md: T2: second"
+     ]
+    },
+    {
+     "key": "docs/adr/ADR-002.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": [
+      [
+       "a.md: T1: first",
+       1
+      ]
+     ],
+     "file": "{\"records\": {\"docs/adr/ADR-001.md\": {\"c413010e4153ae11\": {\"message\": \"a.md: T2: second\", \"runs\": 3}}, \"docs/adr/ADR-002.md\": {\"eac2e42f32aed5d8\": {\"message\": \"a.md: T1: first\", \"runs\": 1}}}}",
+     "lines": [
+      "  survival: 1 run(s) unchanged \u00b7 a.md: T1: first"
+     ]
+    },
+    {
+     "key": "docs/adr/ADR-001.md",
+     "messages": [
+      "a.md: T1: first",
+      "a.md: T2: second"
+     ],
+     "pairs": [
+      [
+       "a.md: T1: first",
+       1
+      ],
+      [
+       "a.md: T2: second",
+       4
+      ]
+     ],
+     "file": "{\"records\": {\"docs/adr/ADR-001.md\": {\"2755825da8fb1d16\": {\"message\": \"a.md: T1: first\", \"runs\": 1}, \"c413010e4153ae11\": {\"message\": \"a.md: T2: second\", \"runs\": 4}}, \"docs/adr/ADR-002.md\": {\"eac2e42f32aed5d8\": {\"message\": \"a.md: T1: first\", \"runs\": 1}}}}",
+     "lines": [
+      "  survival: 4 run(s) unchanged \u00b7 a.md: T2: second",
+      "  survival: 1 run(s) unchanged \u00b7 a.md: T1: first"
+     ]
+    },
+    {
+     "key": "docs/adr/ADR-001.md",
+     "messages": [],
+     "pairs": [],
+     "file": "{\"records\": {\"docs/adr/ADR-002.md\": {\"eac2e42f32aed5d8\": {\"message\": \"a.md: T1: first\", \"runs\": 1}}}}",
+     "lines": []
+    }
+   ]
+  },
+  {
+   "name": "duplicates-in-one-run",
+   "initial": null,
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first",
+      "a.md: T1: first",
+      "a.md: T2: second"
+     ],
+     "pairs": [
+      [
+       "a.md: T1: first",
+       1
+      ],
+      [
+       "a.md: T1: first",
+       1
+      ],
+      [
+       "a.md: T2: second",
+       1
+      ]
+     ],
+     "file": "{\"records\": {\"k.md\": {\"472ca326525df2cd\": {\"message\": \"a.md: T2: second\", \"runs\": 1}, \"cf3cd6e721856482\": {\"message\": \"a.md: T1: first\", \"runs\": 1}}}}",
+     "lines": [
+      "  survival: 1 run(s) unchanged \u00b7 a.md: T1: first",
+      "  survival: 1 run(s) unchanged \u00b7 a.md: T1: first",
+      "  survival: 1 run(s) unchanged \u00b7 a.md: T2: second"
+     ]
+    },
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first",
+      "a.md: T1: first",
+      "a.md: T2: second"
+     ],
+     "pairs": [
+      [
+       "a.md: T1: first",
+       2
+      ],
+      [
+       "a.md: T1: first",
+       2
+      ],
+      [
+       "a.md: T2: second",
+       2
+      ]
+     ],
+     "file": "{\"records\": {\"k.md\": {\"472ca326525df2cd\": {\"message\": \"a.md: T2: second\", \"runs\": 2}, \"cf3cd6e721856482\": {\"message\": \"a.md: T1: first\", \"runs\": 2}}}}",
+     "lines": [
+      "  survival: 2 run(s) unchanged \u00b7 a.md: T1: first",
+      "  survival: 2 run(s) unchanged \u00b7 a.md: T1: first",
+      "  survival: 2 run(s) unchanged \u00b7 a.md: T2: second"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "order-by-runs",
+   "initial": null,
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": [
+      [
+       "a.md: T1: first",
+       1
+      ]
+     ],
+     "file": "{\"records\": {\"k.md\": {\"cf3cd6e721856482\": {\"message\": \"a.md: T1: first\", \"runs\": 1}}}}",
+     "lines": [
+      "  survival: 1 run(s) unchanged \u00b7 a.md: T1: first"
+     ]
+    },
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": [
+      [
+       "a.md: T1: first",
+       2
+      ]
+     ],
+     "file": "{\"records\": {\"k.md\": {\"cf3cd6e721856482\": {\"message\": \"a.md: T1: first\", \"runs\": 2}}}}",
+     "lines": [
+      "  survival: 2 run(s) unchanged \u00b7 a.md: T1: first"
+     ]
+    },
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T2: second",
+      "a.md: T1: first",
+      "\u00fcn\u00ef \u2713 \ud835\udd18 \"quoted\" back\\slash\ttab\u007f"
+     ],
+     "pairs": [
+      [
+       "a.md: T2: second",
+       1
+      ],
+      [
+       "a.md: T1: first",
+       3
+      ],
+      [
+       "\u00fcn\u00ef \u2713 \ud835\udd18 \"quoted\" back\\slash\ttab\u007f",
+       1
+      ]
+     ],
+     "file": "{\"records\": {\"k.md\": {\"40820f41f5aaf501\": {\"message\": \"\\u00fcn\\u00ef \\u2713 \\ud835\\udd18 \\\"quoted\\\" back\\\\slash\\ttab\\u007f\", \"runs\": 1}, \"472ca326525df2cd\": {\"message\": \"a.md: T2: second\", \"runs\": 1}, \"cf3cd6e721856482\": {\"message\": \"a.md: T1: first\", \"runs\": 3}}}}",
+     "lines": [
+      "  survival: 3 run(s) unchanged \u00b7 a.md: T1: first",
+      "  survival: 1 run(s) unchanged \u00b7 a.md: T2: second",
+      "  survival: 1 run(s) unchanged \u00b7 \u00fcn\u00ef \u2713 \ud835\udd18 \"quoted\" back\\slash\\u{9}tab\\u{7f}"
+     ]
+    },
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T2: second",
+      "a.md: T1: first",
+      "\u00fcn\u00ef \u2713 \ud835\udd18 \"quoted\" back\\slash\ttab\u007f"
+     ],
+     "pairs": [
+      [
+       "a.md: T2: second",
+       2
+      ],
+      [
+       "a.md: T1: first",
+       4
+      ],
+      [
+       "\u00fcn\u00ef \u2713 \ud835\udd18 \"quoted\" back\\slash\ttab\u007f",
+       2
+      ]
+     ],
+     "file": "{\"records\": {\"k.md\": {\"40820f41f5aaf501\": {\"message\": \"\\u00fcn\\u00ef \\u2713 \\ud835\\udd18 \\\"quoted\\\" back\\\\slash\\ttab\\u007f\", \"runs\": 2}, \"472ca326525df2cd\": {\"message\": \"a.md: T2: second\", \"runs\": 2}, \"cf3cd6e721856482\": {\"message\": \"a.md: T1: first\", \"runs\": 4}}}}",
+     "lines": [
+      "  survival: 4 run(s) unchanged \u00b7 a.md: T1: first",
+      "  survival: 2 run(s) unchanged \u00b7 a.md: T2: second",
+      "  survival: 2 run(s) unchanged \u00b7 \u00fcn\u00ef \u2713 \ud835\udd18 \"quoted\" back\\slash\\u{9}tab\\u{7f}"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "control-chars",
+   "initial": null,
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k\n.md",
+     "messages": [
+      "m\nx",
+      "\u0000\u001f\u007f\u0080\u2028"
+     ],
+     "pairs": [
+      [
+       "m\nx",
+       1
+      ],
+      [
+       "\u0000\u001f\u007f\u0080\u2028",
+       1
+      ]
+     ],
+     "file": "{\"records\": {\"k\\n.md\": {\"4900d3848acb599e\": {\"message\": \"\\u0000\\u001f\\u007f\\u0080\\u2028\", \"runs\": 1}, \"ecc8f229ead9b051\": {\"message\": \"m\\nx\", \"runs\": 1}}}}",
+     "lines": [
+      "  survival: 1 run(s) unchanged \u00b7 m\\u{a}x",
+      "  survival: 1 run(s) unchanged \u00b7 \\u{0}\\u{1f}\\u{7f}\\u{80}\u2028"
+     ]
+    },
+    {
+     "key": "k\n.md",
+     "messages": [
+      "m\nx"
+     ],
+     "pairs": [
+      [
+       "m\nx",
+       2
+      ]
+     ],
+     "file": "{\"records\": {\"k\\n.md\": {\"ecc8f229ead9b051\": {\"message\": \"m\\nx\", \"runs\": 2}}}}",
+     "lines": [
+      "  survival: 2 run(s) unchanged \u00b7 m\\u{a}x"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "empty-record-removed",
+   "initial": null,
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": [
+      [
+       "a.md: T1: first",
+       1
+      ]
+     ],
+     "file": "{\"records\": {\"k.md\": {\"cf3cd6e721856482\": {\"message\": \"a.md: T1: first\", \"runs\": 1}}}}",
+     "lines": [
+      "  survival: 1 run(s) unchanged \u00b7 a.md: T1: first"
+     ]
+    },
+    {
+     "key": "k.md",
+     "messages": [],
+     "pairs": [],
+     "file": "{\"records\": {}}",
+     "lines": []
+    }
+   ]
+  },
+  {
+   "name": "valid-existing-keeps-others",
+   "initial": "{\"records\": {\"z.md\": {\"deadbeef\": {\"runs\": 2, \"message\": \"old\"}}, \"a.md\": {}}}",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": [
+      [
+       "a.md: T1: first",
+       1
+      ]
+     ],
+     "file": "{\"records\": {\"a.md\": {}, \"k.md\": {\"cf3cd6e721856482\": {\"message\": \"a.md: T1: first\", \"runs\": 1}}, \"z.md\": {\"deadbeef\": {\"message\": \"old\", \"runs\": 2}}}}",
+     "lines": [
+      "  survival: 1 run(s) unchanged \u00b7 a.md: T1: first"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "existing-empty-file",
+   "initial": "",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": null,
+     "file": "",
+     "lines": [
+      "  survival: UNKNOWN \u2014 the note at qh-advice-survival.json could not be read as this version's, or not stored. Nothing has been shown to be seen before or not, which is NOT \"every finding is new\" (ADR-005)."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "existing-not-json",
+   "initial": "{nope",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": null,
+     "file": "{nope",
+     "lines": [
+      "  survival: UNKNOWN \u2014 the note at qh-advice-survival.json could not be read as this version's, or not stored. Nothing has been shown to be seen before or not, which is NOT \"every finding is new\" (ADR-005)."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "existing-array",
+   "initial": "[]",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": null,
+     "file": "[]",
+     "lines": [
+      "  survival: UNKNOWN \u2014 the note at qh-advice-survival.json could not be read as this version's, or not stored. Nothing has been shown to be seen before or not, which is NOT \"every finding is new\" (ADR-005)."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "existing-null",
+   "initial": "null",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": null,
+     "file": "null",
+     "lines": [
+      "  survival: UNKNOWN \u2014 the note at qh-advice-survival.json could not be read as this version's, or not stored. Nothing has been shown to be seen before or not, which is NOT \"every finding is new\" (ADR-005)."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "existing-extra-key",
+   "initial": "{\"records\": {}, \"x\": 1}",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": null,
+     "file": "{\"records\": {}, \"x\": 1}",
+     "lines": [
+      "  survival: UNKNOWN \u2014 the note at qh-advice-survival.json could not be read as this version's, or not stored. Nothing has been shown to be seen before or not, which is NOT \"every finding is new\" (ADR-005)."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "existing-records-array",
+   "initial": "{\"records\": []}",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": null,
+     "file": "{\"records\": []}",
+     "lines": [
+      "  survival: UNKNOWN \u2014 the note at qh-advice-survival.json could not be read as this version's, or not stored. Nothing has been shown to be seen before or not, which is NOT \"every finding is new\" (ADR-005)."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "existing-entries-not-dict",
+   "initial": "{\"records\": {\"a\": []}}",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": null,
+     "file": "{\"records\": {\"a\": []}}",
+     "lines": [
+      "  survival: UNKNOWN \u2014 the note at qh-advice-survival.json could not be read as this version's, or not stored. Nothing has been shown to be seen before or not, which is NOT \"every finding is new\" (ADR-005)."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "existing-entry-not-dict",
+   "initial": "{\"records\": {\"a\": {\"i\": 3}}}",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": null,
+     "file": "{\"records\": {\"a\": {\"i\": 3}}}",
+     "lines": [
+      "  survival: UNKNOWN \u2014 the note at qh-advice-survival.json could not be read as this version's, or not stored. Nothing has been shown to be seen before or not, which is NOT \"every finding is new\" (ADR-005)."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "existing-runs-bool",
+   "initial": "{\"records\": {\"a\": {\"i\": {\"runs\": true, \"message\": \"m\"}}}}",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": null,
+     "file": "{\"records\": {\"a\": {\"i\": {\"runs\": true, \"message\": \"m\"}}}}",
+     "lines": [
+      "  survival: UNKNOWN \u2014 the note at qh-advice-survival.json could not be read as this version's, or not stored. Nothing has been shown to be seen before or not, which is NOT \"every finding is new\" (ADR-005)."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "existing-runs-float",
+   "initial": "{\"records\": {\"a\": {\"i\": {\"runs\": 1.0, \"message\": \"m\"}}}}",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": null,
+     "file": "{\"records\": {\"a\": {\"i\": {\"runs\": 1.0, \"message\": \"m\"}}}}",
+     "lines": [
+      "  survival: UNKNOWN \u2014 the note at qh-advice-survival.json could not be read as this version's, or not stored. Nothing has been shown to be seen before or not, which is NOT \"every finding is new\" (ADR-005)."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "existing-runs-zero",
+   "initial": "{\"records\": {\"a\": {\"i\": {\"runs\": 0, \"message\": \"m\"}}}}",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": null,
+     "file": "{\"records\": {\"a\": {\"i\": {\"runs\": 0, \"message\": \"m\"}}}}",
+     "lines": [
+      "  survival: UNKNOWN \u2014 the note at qh-advice-survival.json could not be read as this version's, or not stored. Nothing has been shown to be seen before or not, which is NOT \"every finding is new\" (ADR-005)."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "existing-message-int",
+   "initial": "{\"records\": {\"a\": {\"i\": {\"runs\": 1, \"message\": 3}}}}",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": null,
+     "file": "{\"records\": {\"a\": {\"i\": {\"runs\": 1, \"message\": 3}}}}",
+     "lines": [
+      "  survival: UNKNOWN \u2014 the note at qh-advice-survival.json could not be read as this version's, or not stored. Nothing has been shown to be seen before or not, which is NOT \"every finding is new\" (ADR-005)."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "existing-no-runs",
+   "initial": "{\"records\": {\"a\": {\"i\": {\"message\": \"m\"}}}}",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": null,
+     "file": "{\"records\": {\"a\": {\"i\": {\"message\": \"m\"}}}}",
+     "lines": [
+      "  survival: UNKNOWN \u2014 the note at qh-advice-survival.json could not be read as this version's, or not stored. Nothing has been shown to be seen before or not, which is NOT \"every finding is new\" (ADR-005)."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "existing-no-records-key",
+   "initial": "{}",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": [
+      [
+       "a.md: T1: first",
+       1
+      ]
+     ],
+     "file": "{\"records\": {\"k.md\": {\"cf3cd6e721856482\": {\"message\": \"a.md: T1: first\", \"runs\": 1}}}}",
+     "lines": [
+      "  survival: 1 run(s) unchanged \u00b7 a.md: T1: first"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "existing-extra-entry-key-ok",
+   "initial": "{\"records\": {\"a\": {\"i\": {\"runs\": 4, \"message\": \"m\", \"extra\": [1, null]}}}}",
+   "write_fails": false,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": [
+      [
+       "a.md: T1: first",
+       1
+      ]
+     ],
+     "file": "{\"records\": {\"a\": {\"i\": {\"extra\": [1, null], \"message\": \"m\", \"runs\": 4}}, \"k.md\": {\"cf3cd6e721856482\": {\"message\": \"a.md: T1: first\", \"runs\": 1}}}}",
+     "lines": [
+      "  survival: 1 run(s) unchanged \u00b7 a.md: T1: first"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "write-fails",
+   "initial": null,
+   "write_fails": true,
+   "no_path": false,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": null,
+     "file": null,
+     "lines": [
+      "  survival: UNKNOWN \u2014 the note at qh-advice-survival.json could not be read as this version's, or not stored. Nothing has been shown to be seen before or not, which is NOT \"every finding is new\" (ADR-005)."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "no-note-path",
+   "initial": null,
+   "write_fails": false,
+   "no_path": true,
+   "steps": [
+    {
+     "key": "k.md",
+     "messages": [
+      "a.md: T1: first"
+     ],
+     "pairs": null,
+     "file": null,
+     "lines": [
+      "  survival: UNKNOWN \u2014 no git metadata directory here. Nothing has been shown to be seen before or not, which is NOT \"every finding is new\" (ADR-005)."
+     ]
+    }
+   ]
+  }
+ ]
+}

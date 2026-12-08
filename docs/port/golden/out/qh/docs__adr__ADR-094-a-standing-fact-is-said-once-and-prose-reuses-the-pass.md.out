@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-094-a-standing-fact-is-said-once-and-prose-reuses-the-pass.md + docs/adr/ADR-094-a-standing-fact-is-said-once-and-prose-reuses-the-pass/tasks · adr-lint 3.8.85 (<root>)
+  advice: T4-outside-root-writes-unseen.md: T4, T2-standing-paragraphs-said-once.md: T2, T3-prose-only-change-reuses-pass.md: T3: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

@@ -169,7 +169,7 @@ export function trackedJavaScript(root = ROOT, run = spawnSync) {
     { encoding: 'utf8', timeout: 30_000 })
   if (listing.error || listing.status !== 0) return null
   return listing.stdout.split(/\r?\n/).filter(Boolean)
-    .filter(file => !/^tests\/fixtures\//.test(file))
+    .filter(file => !/^tests\/fixtures\/|\/testdata\//.test(file)) // fixtures, and the Go packages' testdata (some are meant not to parse)
     .map(file => path.join(root, file))
 }
 

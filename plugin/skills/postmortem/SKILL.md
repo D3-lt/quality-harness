@@ -13,6 +13,7 @@ Document a consequential failure or reusable lesson so it can be used for model 
 - You resolved a material failure with meaningful user, business, data, security, or operational impact
 - You resolved a recurrent failure or a production incident / production-relevant failure mode
 - A test or code review exposed a genuinely reusable lesson that applies beyond this one fix
+- It is the second member of one failure class (twice is a class)
 
 ## Do Not Invoke When
 
@@ -30,9 +31,12 @@ docs/postmortems/YYYY-MM-DD-<slug>.md
 
 Create `docs/postmortems/` if it doesn't exist. The slug should be 2-4 words, lowercase, hyphenated (e.g., `null-guard-vat-accessor`, `invoice-emails-silent-failure`).
 
+Agents write distinct slugs. Any shared index of postmortems is written by ONE landing writer, never by each agent.
+A failure seen a second time moves its rule into a gate or check: `quality-harness:debug` step 7.
+
 ## Document Structure
 
-Every postmortem MUST follow this exact structure. Do not skip sections. Do not reorder. This schema is parsed programmatically for fine-tuning datasets.
+Every READY-lane postmortem MUST follow this exact structure (a HOTFIX uses the short form below). Do not skip sections. Do not reorder. This schema is parsed programmatically for fine-tuning datasets.
 
 ```markdown
 ---
@@ -85,12 +89,23 @@ What was changed and why. Include before/after code blocks:
 
 Explain WHY this fix is correct, not just what changed.
 
+Name the fixture case that stays in the suite (a real sample -> expected result), or say why none can exist.
+
 ## Lesson
 
 One generalized takeaway — something applicable beyond this specific bug.
 Write it as an instruction: "Always X when Y" or "Never X without checking Y".
 This is the single most important line for fine-tuning — make it crisp.
+
+Then name the gate: the check, hook or tool that now refuses this mistake, tested both ways, or `none yet`.
+A lesson held only in text becomes noise.
 ```
+
+## Short Form (HOTFIX lane)
+
+Production is broken: write the record the same day, after the fix is live. Same frontmatter and same six
+headings, each one or two sentences: the symptom, the cause, the fix (a short Before/After and the fixture case
+that stays), the lesson, and the gate that refuses it (or `none yet`). The full template is for READY.
 
 ## How To Write Each Section
 
@@ -108,9 +123,9 @@ Before writing, collect:
 - **The Investigation section is the highest-value section.** It teaches reasoning, not just answers.
 - **The Lesson must generalize.** "Always null-guard model accessors that divide raw attributes" is trainable. "Fix Order.php line 451" is not.
 
-### Multiple bugs in one session
+### Many bugs in one session
 
-If a session found multiple bugs, create ONE postmortem per bug. Each gets its own file. Don't combine unrelated issues into one document.
+If a session found several bugs, name the property they share: ONE postmortem per CLASS, with the member list (a command that enumerates them) and the count. Write a separate file only for a bug of a distinct class.
 
 ## After Writing
 
@@ -119,5 +134,6 @@ If a session found multiple bugs, create ONE postmortem per bug. Each gets its o
    code fences. Take its findings seriously: a malformed doc silently poisons the fine-tuning
    corpus, and the script sees what a read-back does not. Report what it said either way.
 2. Verify the frontmatter `files_changed` matches the actual files touched
-3. Do NOT commit automatically — the user may want to review first
-4. Report: "Postmortem written to `docs/postmortems/<filename>`, postmortem-verify exit 0. Review and commit when ready."
+3. Commit the document on the task branch without asking; ask only before a push or a deploy
+4. Report: "Postmortem written to `docs/postmortems/<filename>`, postmortem-verify exit 0, committed on the branch."
+

@@ -88,7 +88,6 @@ func (h *hookRun) onSessionEnd(rec *recorded) {
 			note.Set("compaction", compaction)
 			replaceSessionNote(h.session, note)
 		}
-		h.artifactRule(rec)
 		return
 	}
 	home := os.Getenv("CLAUDE_PLUGIN_DATA")

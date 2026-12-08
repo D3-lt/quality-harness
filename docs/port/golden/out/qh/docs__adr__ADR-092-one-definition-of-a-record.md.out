@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-092-one-definition-of-a-record.md + docs/adr/ADR-092-one-definition-of-a-record/tasks · adr-lint 3.8.85 (<root>)
+  advice: T3-the-js-mirror.md: T3: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

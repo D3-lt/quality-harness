@@ -24,6 +24,8 @@ function world({ pushFails = false } = {}) {
     if (line === 'git status --porcelain' || line === 'git fetch -q origin main') return ok()
     if (line.startsWith('git merge-base --is-ancestor')) return { status: origin === SHA ? 0 : 1, stdout: '', stderr: '' }
     if (line === `git show ${SHA}:.github/workflows/selftest.yml`) return ok(WORKFLOW)
+    // The pre-merge gate land runs before it pushes anything (scripts/land.mjs): GREEN here.
+    if (cmd === 'sh' && /pre-merge-gate\.sh$/.test(args[0] ?? '')) return ok()
     if (line === LANDING) return pushFails ? { status: 1, stdout: '', stderr: 'rejected' } : ok()
     if (line.startsWith(`gh api repos/{owner}/{repo}/commits/${SHA}/check-runs`)) return ok(JSON.stringify([{ total_count: 1, check_runs: green }]))
     if (line === `git push origin ${SHA}:refs/heads/main`) { origin = SHA; return ok() }

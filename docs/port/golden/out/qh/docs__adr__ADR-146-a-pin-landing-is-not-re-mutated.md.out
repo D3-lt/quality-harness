@@ -1,0 +1,3 @@
+[PASS] docs/adr/ADR-146-a-pin-landing-is-not-re-mutated.md + docs/adr/ADR-146-a-pin-landing-is-not-re-mutated/tasks · adr-lint 3.8.85 (<root>)
+  advice: T3-measured.md: Ordered Steps step 1 must establish the failing test (TDD red) — currently: 1. [S1] Land T1 and T2 through `node scripts/land.mjs`. Read that run: the seed…
+  advice: T1-landing-class.md: T1, T2-workflow-skips.md: T2: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

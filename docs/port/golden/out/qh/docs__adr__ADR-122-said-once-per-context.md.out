@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-122-said-once-per-context.md + docs/adr/ADR-122-said-once-per-context/tasks · adr-lint 3.8.85 (<root>)
+  advice: T2-the-said-per-context-helper.md: T2: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

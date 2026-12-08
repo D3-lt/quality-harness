@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-126-one-run-per-release.md + docs/adr/ADR-126-one-run-per-release/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-one-run-per-release.md: T1: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

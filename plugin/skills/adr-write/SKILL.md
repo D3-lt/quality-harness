@@ -11,6 +11,12 @@ from a personal skills directory — which is not a plugin, so the placeholder i
 never substituted there. Run `qh-root` and use what it prints in place of it.
 
 Create a short ADR that is reviewable first and executable later. Templates are source of truth; do not restate them from memory.
+Order of a new mechanism: record + task DRAFT -> PoC -> correct the record to how it really works -> lint ->
+ready. No Accepted record for an idea not yet tried, so a killed PoC costs no rework of an accepted record.
+The coordinator writes the lane (`PoC`, `READY` or `HOTFIX`) in line 1 of each task file; PoC is the default
+for a bug or a new mechanism. Lint, judge, cold review, Proof map and red stubs run after the PoC, in READY.
+Order between tasks is a real Produces/Consumes edge only. The test budget is in `quality-policy`; do not
+restate it here.
 
 ## When to use
 
@@ -112,11 +118,13 @@ careful read of all of it. What is being removed is round trips, never attention
    Component/Boundary Impact inherits from its Module Map by reference (deltas only); an ADR
    that adds/moves modules updates the map in the same commit. Structural change + no arch doc →
    recommend `/quality-harness:arch-write` first.
-2. Draft the ADR as `Proposed`. When a spec exists: set the `Spec:` header to its path; inherit
+2. Draft the ADR as `Draft`: the idea in words, one proof line ("what shows it works"), one failure line
+   ("how it may fail"). Full template sections wait for READY. When a spec exists: set the `Spec:` header to its path; inherit
    Contracts/Non-Goals/Risks by reference (deltas only — never re-transcribe the tables); distribute
    every @spec fact/scenario ID into task `Covers:` headers so the union covers the spec.
-3. Create `tasks/README.md` plus one task file per independently executable task, at every size (see
-   Task Layout by Size). Task files are the source of truth; the README is a derived index.
+3. Create one task file per independently executable task (a small change is one file; see Task Layout by
+   Size). Line 1 of each task file is its lane, written by the coordinator. An agent writes only its own task
+   file; the landing step writes the derived `tasks/README.md` index. Task files are the source of truth.
 
    Four things an author gets wrong by default. Each cost a real debug cycle:
 
@@ -142,15 +150,21 @@ careful read of all of it. What is being removed is round trips, never attention
    is unfalsifiable a month later and actively misleading once the data changes; a task that copies
    such a figure into a source comment ships evidence that no longer exists. Write "measured
    YYYY-MM-DD against <what>" or do not write the number.
-4. Run `adr-lint <adr.md>` and paste the output. Exit 0 is the authoring gate — fix
+4. PoC, on the task branch. Red test first (a bug: `quality-harness:debug`), the smallest change, a commit after every
+   small step, one run of the touched package, one probe of how it fails. No lint, judge, cold review, Proof
+   map or mutant here. The lane ends "PoC result: works / fails how; waits main", never "done".
+5. READY, after the user accepts the PoC result: correct the record to how it really works (what worked,
+   what failed) and fill every template section. A PoC that failed ends here with the Draft withdrawn.
+6. Run `adr-lint <adr.md>` and paste the output. Exit 0 is the authoring gate — fix
    findings, don't hand-wave them.
-5. For a split-task ADR, or one touching security, public contracts, migrations, parsers,
+7. For a split-task ADR, or one touching security, public contracts, migrations, parsers,
    concurrency, or other high-risk boundaries, run one cold read-only review before presenting it.
    Give the reviewer only the ADR, its linked spec/architecture sources, and its task files. Ask for
    concrete findings about completeness, ordering, ambiguity, risk, and missing proof; validate each
    finding against source, amend the same artifacts, and rerun `adr-lint`. Do not create a separate
    review document.
-6. Present paths, summary, and the lint run. Stop for user review/acceptance; do not commit.
+8. Commit on the task branch (push and merge stay gated). Present paths, summary, and the lint run. Stop
+   only for acceptance.
 
 
 ## What a complete record contains
@@ -159,6 +173,8 @@ These are the record's own quality bar, checked by `adr-lint` so nobody has to t
 it. Each one exists because a record missing it could not be executed or could not be proved. Write
 the record so they hold; where one genuinely does not apply, say so in the record itself rather than
 leaving the reader to guess.
+The full bar below applies in READY. A PoC record is a Draft: the idea, one proof line, one failure line, at
+most one task file.
 
 - Include every template section, or write `None — <reason>`.
 - Include at least one alternative.
@@ -166,13 +182,14 @@ leaving the reader to guess.
 - C4 and bounded context checks are required when components change.
 - Wiring must list all contracts/events/schema/config/public API changes; write `None — implementation-internal only` only when true.
 - Rollback is required for persistent state, contracts, or external integrations.
-- Each task needs: Goal, Affected Files, Ordered Steps, Produces, Consumes, Acceptance command, Tests, Invariants, Risks, Out of Scope, Stop Condition.
+- Each task needs: Goal, Affected Files, Ordered Steps, Produces, Consumes, Acceptance command, Tests, Invariants, Risks, Out of Scope, Stop Condition, plus two fields: outside calls (the port and its Fake named) and fixture (input -> T -> expected).
 - Acceptance is a shell command with meaningful exit code, unless explicitly `human-observed` with sign-off.
 - Each task file carries a `## Mutation Log` section. It is TOOL-WRITTEN by `adr-verify --mutant` at
-  execution time and empty at authoring — but the section has to exist, because `adr-verify` refuses
-  to record a mutant into a task that has nowhere to put it, and `adr-lint` requires a `mutant
-  killed` entry before a task recorded from 2026-08-22 can be `done`.
+  execution time and empty at authoring. One mutant runs once at the end of the task, and only when
+  non-test code changed; a test-only or doc task pays no mutant. `adr-verify` refuses to record a mutant
+  into a task with no such section, so the section has to exist.
 - A plan may not say "implement X" unless it also states how execution proves X is done.
+- The Proof map below is written in READY; a PoC keeps one red test line instead.
 - Every new task retains `**Proof map:** v1`. Each top-level Ordered Step starts with a stable
   `[S<n>]` identity, independent of its list ordinal, and the Tests table uses the exact header
   `| Test name | File | Verifies | Covers | Steps |`. Each `Steps` cell is `—` or a comma-separated
@@ -181,17 +198,17 @@ leaving the reader to guess.
   `[proof: human: <reason>]`. Do not invent a test for procedural or human proof. The linter checks
   identities and references, not whether a mapped test or reason is semantically adequate; mutation
   and review still own that judgement.
-- Ordered Steps start with the failing test (TDD red) for the task's `Covers:` IDs.
+- Ordered Steps start with the failing test (TDD red) for the task's `Covers:` IDs. The red run counts once in the test budget.
 - When a spec exists: `Spec:` header set, inherited sections by reference, and the union of task
   `Covers:` must include every @spec fact/scenario — `adr-lint` blocks Accepted on uncovered IDs.
-- Run `adr-judge <adr.md>` too and paste the run. It checks the two axes a schema cannot see —
+- In READY, run `adr-judge <adr.md>` too and paste the run. It checks the two axes a schema cannot see —
   whether the record rests on anything observable, and whether a reader in a year will know what was
   decided. It never blocks and never can: these are heuristics about prose, and a model verdict must
   never enter this corpus's evidence chain. Close what is real, or say in the record why it stands.
   `adr-judge --rubric` prints the questions rather than answering them; read the record against them
   yourself when the rules pass but the decision still feels thin — that is the judgement the rules
   cannot make, and you are the one qualified to make it.
-- Run `adr-lint <adr.md>` before presenting the ADR and paste the run; present any finding you did
+- In READY, run `adr-lint <adr.md>` before presenting the ADR and paste the run; present any finding you did
   not close, with your reason. Mechanically checked: Status, Spec
   header, Alternatives ≥1, Wiring non-empty, Out of Scope dispositions, task sections/headers,
   bash-fence Acceptance, TDD step 1, README↔task-file consistency, task-DAG cycles,
@@ -199,7 +216,7 @@ leaving the reader to guess.
   README `done` ⇔ matching exit-0 adr-verify entry, spec coverage. Still
   review-enforced (the lint does NOT check them): primitives audit, C4/bounded-context, Rollback,
   `None — <reason>` completeness — verify these by reading, don't assume the exit code covers them.
-- **Contract coupling scan is mandatory at any size.** If task A's `Produces` matches task B's `Consumes`, A must complete before B regardless of grouping. `adr-lint` catches the edges it can see (T-id refs and backticked tokens in `Consumes` matching a sibling's `Produces`) — write `Consumes` with the producing task's id in parens (`Resolver.resolve() (T2)`) so every edge is machine-visible; prose-only contract references are invisible to the gate.
+- **Contract coupling scan is mandatory at any size.** If task A's `Produces` matches task B's `Consumes`, that is a real edge: B codes against A's stated contract and only the LANDING of A comes first. Name an edge only for a true data or contract dependency; a shared file is a rebase cost, never a reason to wait. `adr-lint` catches the edges it can see (T-id refs and backticked tokens in `Consumes` matching a sibling's `Produces`) — write `Consumes` with the producing task's id in parens (`Resolver.resolve() (T2)`) so every edge is machine-visible; prose-only contract references are invisible to the gate.
 - **Out of Scope entries carry a disposition** — use `(permanent: boundary: <reason>)` for a
   limit this ADR chooses, `(permanent: fact: <claim>; citation: <typed receipt>)` for an external
   premise, and `(deferred: <pointer>)` for punted work. A typed receipt is `file` followed by a
@@ -218,10 +235,9 @@ detour or weakens the proof.
 
 ## Task Layout by Size
 
-- **≤3 tasks**: `tasks/` directory with task files and a flat `README.md`, same as 4–5. It is
-  three small files, and it is the only shape the evidence chain can cover: `adr-verify` appends its
-  Verification Log and Mutation Log to a task file, and without a tasks directory `adr-lint` runs
-  ADR-level checks only.
+- **Small change (one task)**: one task file under `tasks/`, no index README, the same exit line. A task
+  file is the only shape the evidence chain can cover: `adr-verify` appends its Verification Log and
+  Mutation Log to a task file, and without one `adr-lint` runs ADR-level checks only.
 - **4–5 tasks**: `tasks/` directory with task files + a flat `README.md` listing tasks in execution order with `Depends-on` per task. Skip the ASCII DAG diagram.
 - **>5 tasks**: full `tasks/README.md` with wave table (parallel-safe groups); ASCII DAG only when it clarifies complex branching (matches the template).
 
@@ -230,6 +246,7 @@ detour or weakens the proof.
 - Paths created/changed.
 - Task count (and wave count if >5 tasks).
 - Decision summary in one paragraph.
+- PoC lane: "PoC result: works / fails how; waits main".
 - `Ready for /quality-harness:adr-execute <path>` only after user marks the ADR `Accepted`.
 
 ## Lessons

@@ -6,7 +6,7 @@
 **Spec:** docs/specs/2026-10-01-no-hook-waits-on-the-artifact-pass.md
 **Cross-references:** docs/adr/ADR-060-advisories-react-to-observed-events.md, docs/adr/ADR-061-an-unchecked-publish-is-refused.md, docs/adr/ADR-077-a-heavy-run-holds-a-lease-and-names-its-neighbours.md
 **Governs:** core/hooks/lifecycle.go, plugin/scripts/run-shell-hook.mjs, core/hooks/artifact.go
-**Enforced-by:** `tests/artifact-pass-behind.test.mjs::no boundary waits for the artifact pass`
+**Enforced-by:** `tests/hook-no-artifact-pass.test.mjs::no turn, compaction or commit boundary starts the artifact pass`
 **Invalidates:** ADR-060 — rule A's gating moves from in line to behind the boundary, and its verdicts reach the session log by import; what it gates, what it says and how severe a finding is are unchanged.
 **Served-path change:** the lifecycle hook (shipped) no longer gates artifacts in line at a publish request, Stop, SubagentStop, TaskCompleted or PreCompact; it starts one detached pass per session, which writes its own ledger, and the session's hooks import from it and say its findings.
 
@@ -74,7 +74,7 @@ Inherited from docs/specs/2026-10-01-no-hook-waits-on-the-artifact-pass.md §Con
 
 | Contract | Producing task | Consuming task(s) | Breaking? |
 |----------|----------------|-------------------|-----------|
-| the `pass.gated` ledger line, with its findings | T1 | T2 | No — new file |
+| none | T1 | none | No |
 
 ## Implementation
 
@@ -108,3 +108,9 @@ Revert the commits. The ledger directory is then read by nothing, and the in-lin
 ## Follow-ups
 
 - [ ] Measure the replayed adopter session's commit before and after (44.9 s at 3.4.1), and record both in the release notes.
+
+## Amendment (2026-12-08)
+
+What changed: no hook starts the artifact pass at all. `artifactRule` is no longer called from Stop, SubagentStop, TaskCompleted, PreCompact or the commit hooks (`core/hooks`); the detached per-session pass this record built is not started from them. The pass, the lock-drift check and the full check run once, in `plugin/scripts/pre-merge-gate.sh`, before a merge. This keeps the decision (no hook waits on the pass) and removes its machinery: the findings no longer arrive "at the next hook" but at the one gate.
+Why: our-rules.md sections 4 to 6 (test budget, lanes) and docs/port/proposal.md: advisory gating at every boundary is work repeated per commit for a result only the merge needs; the rule is one gate at the end, not one per commit.
+Carried by: `core/hooks/artifact.go`, `core/hooks/lifecycle.go`, `plugin/scripts/pre-merge-gate.sh`; recorded in docs/port/decisions.md. The frozen text above is history and is not rewritten.

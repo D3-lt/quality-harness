@@ -1,0 +1,34 @@
+{
+  "mutations": [
+    {
+      "label": "impact: only exit 0 is a script to run, so exit 3 (does not apply) is null",
+      "file": "plugin/scripts/impact-command.mjs",
+      "tests": [
+        "tests/impact-command.test.mjs"
+      ],
+      "from": "probe.status !== 0 ||",
+      "to": "probe.status === 99 ||",
+      "only": "^impactCommand: exit 0 with a script"
+    },
+    {
+      "label": "impact: an empty answer is null, not an eval of nothing",
+      "file": "plugin/scripts/impact-command.mjs",
+      "tests": [
+        "tests/impact-command.test.mjs"
+      ],
+      "from": "|| !String(probe.stdout ?? '').trim()) return null",
+      "to": ") return null",
+      "only": "^impactCommand: exit 0 with a script"
+    },
+    {
+      "label": "impact: a path with a quote in it is quoted, not cut",
+      "file": "plugin/scripts/impact-command.mjs",
+      "tests": [
+        "tests/impact-command.test.mjs"
+      ],
+      "from": "s.replaceAll(\"'\", \"'\\\\''\")",
+      "to": "s",
+      "only": "^impactCommand: exit 0 with a script"
+    }
+  ]
+}

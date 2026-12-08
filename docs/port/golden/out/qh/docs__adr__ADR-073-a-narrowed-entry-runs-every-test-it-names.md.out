@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-073-a-narrowed-entry-runs-every-test-it-names.md + docs/adr/ADR-073-a-narrowed-entry-runs-every-test-it-names/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-a-short-baseline-is-stale.md: T1: this lock was taken by hasher 1, and hasher 2 reads its JavaScript test files differently (ADR-078) — `adr-verify --relock` takes a hasher-2 lock once nothing has moved

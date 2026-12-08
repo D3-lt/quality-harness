@@ -49,7 +49,7 @@
     ], "reason": "ADR-096: a turn-end finding reaches the agent and continues its turn once; ADR-096's Follow-up measures whether a continued turn acts" },
     "PreToolUse \u00b7 Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit|mcp__mrw__mrw_write \u00b7 sh ${CLAUDE_PLUGIN_ROOT}/scripts/qh-hook.sh hook PreToolUse": { "consumers": [
       {"kind": "refusal", "by": "core/hooks/publish.go", "token": "permissionDecision"},
-      {"kind": "tool", "by": "core/hooks/publish.go", "token": "publish.requested"}
+      {"kind": "tool", "by": "core/hooks/lifecycle.go", "token": "publish.requested"}
     ] },
     "PreToolUse \u00b7 Skill \u00b7 sh ${CLAUDE_PLUGIN_ROOT}/scripts/qh-hook.sh hook PreToolUse": { "consumers": [
       {"kind": "tool", "by": "plugin/scripts/ledger-report.mjs", "token": "'skill.invoked'"}

@@ -1,6 +1,6 @@
 ---
 name: mutation-audit
-description: Break a mechanism on purpose and check whether anything notices, to find tests and contracts that assert nothing. Use when the user asks whether the tests actually test anything, wants mutation testing, suspects a suite is green for the wrong reason, asks "are these tests real", or wants confidence before trusting a passing run. Do not use to judge a diff or to review code someone wrote — that is `review`; this skill never reads for quality, it only measures what a suite detects.
+description: Break a mechanism on purpose and check whether anything notices, to find tests and contracts that assert nothing. Use when the user asks whether the tests actually test anything, wants mutation testing, suspects a suite is green for the wrong reason, asks "are these tests real", or at the end of a READY-lane task whose non-test code changed (one mutant, once). Do not use to judge a diff or to review code someone wrote — that is `review`; this skill never reads for quality, it only measures what a suite detects.
 ---
 
 # Mutation Audit
@@ -22,13 +22,17 @@ the code as written; this works on the code as broken.
 
 - "Do my tests actually test anything", "are these tests real", "mutation testing".
 - A suite went green through a change that should have broken it.
-- Before trusting a passing run on something that matters — a release, a gate, a
-  parser, a platform path you cannot execute.
+- At the end of a READY-lane task, one mutant, once, only when non-test code changed. On an explicit
+  request, before trusting a passing run on something that matters — a release, a gate, a parser, a
+  platform path you cannot execute.
 - After adding a contract that lives in a string: a tool name in a document, a
   documented flag, a routing description.
 
 Not for reviewing a diff, not for finding bugs by reading, and not for raising
 coverage — coverage says a line ran, which is a different and weaker claim.
+
+The FIX/PoC and HOTFIX lanes never run this skill. A pure test refactor needs no mutant: the same tests
+passing, relocked, is its proof. The test budget lives in `quality-policy`; do not restate it here.
 
 ## The cheap half needs no mutation
 
@@ -95,6 +99,9 @@ The classes worth hand-writing, because no language mutation tool reaches them:
   nothing. Mutate the CONTROL, not the code it guards.
 - **A success signal not gated on success** — a piped exit code, an unconditional `echo`,
   an `&&` whose left side short-circuited before the thing ever launched.
+- **An outside call not behind a Real/Fake port** — a direct clock, env, file, network or process call
+  in code that should take a port. Mutate the call and see whether any test notices; the control is a
+  guard that counts direct outside calls, target 0.
 
 For ordinary code — flipped comparisons, off-by-one, negated conditions — use the
 language's own mutation tool (`cargo-mutants`, `mutmut`, Stryker, PIT; Infection for PHP,
@@ -107,12 +114,11 @@ Choose one public operation sequence and write down what the user should observe
 For a queue, enqueue A and B, cancel A, then drain. Only B should arrive. Ordinary enqueue and
 drain can stay green while cancellation is broken.
 
-In a scratch checkout, run the ordinary test and the sequence test on working code. Disable
-only cancellation and repeat. Record which named assertion fails and its expected and actual
-values. Restore cancellation and run the same sequence again. This separates what the extra
-test detects from what the ordinary suite already covered. If loading or setup fails before
-the assertion, record the sequence as unverified. Keep the smallest reproducing sequence
-with the regression test.
+In a scratch checkout, run the sequence test once on working code (green) and once with only
+cancellation disabled (red). Record which named assertion fails and its expected and actual
+values. This separates what the extra test detects from what the ordinary suite already covered.
+If loading or setup fails before the assertion, record the sequence as unverified. Keep the
+smallest reproducing sequence with the regression test.
 
 For a public operation that promises to leave a particular observation unchanged, run an
 untouched subject, a fresh subject with the operation, and a second untouched subject.
@@ -125,7 +131,7 @@ The optional Python [observer probe](observer_check.py) runs these three paths w
 `compare_observer(fresh, observe, snapshot)`. Give each path independent state and return a
 detached, finite snapshot, such as a tuple. `changed` reports the concrete difference,
 `unstable` means the controls disagreed, and an exception leaves the comparison unverified.
-Replay on both revisions before attributing a difference to a change. A failure on both is
+Replay once per revision, and only when a finding needs attribution to a change. A failure on both is
 a separate finding. Keep the named assertion, observations and revision pair with the result.
 
 ## Choosing what to gate at all
@@ -209,7 +215,7 @@ misread and 6 of them as `passed` — a check that never ran, reported as a clea
 
 ## What a mutant costs, and how you choose its tests
 
-A campaign costs `mutants × (setup + test time)`. Per entry, only `setup` is yours
+A campaign is a separate opt-in run, never the default step of a task. It costs `mutants × (setup + test time)`. Per entry, only `setup` is yours
 to choose, and it is where catalogues go wrong: given no rule, an entry names
 whatever suite already has a known command, and a suite that builds a database
 builds it once per mutant.
@@ -234,7 +240,7 @@ guess: a campaign prints the failing test's name, so one full campaign hands you
 value. ⚠ It does not WRITE them — a killer's name is not yet a filter. Half of these
 runners take a regex and half take a substring, so a name carrying `(`, `.` or `[`
 matches something else, or nothing, until you escape it. Translate it yourself, put it
-in the entry, and prove the narrowed run still kills the mutant before you trust it.
+in the entry. The narrowed run proves itself inside the one mutant run: it must kill the mutant, and its baseline must run the tests it names.
 
 ⚠ **A filter that matches NOTHING is the trap, and it fails differently per runner.**
 `node --test` exits **0** and reports the FILE as one passing test, so a mutant under
@@ -257,9 +263,9 @@ Five rules, in the order they save the most:
    the campaign. A test that needs clean state takes it from a snapshot or from a
    transaction it rolls back, never from a rebuild. Per-mutant setup multiplies by
    the mutant count, so nothing else here matters until this holds.
-2. **Never catalogue a mutant on a line no test executes.** One coverage run before
-   the campaign shows which lines those are; it costs one suite run and removes
-   every mutant that could only ever report `GREEN`.
+2. **Never catalogue a mutant on a line no test executes.** Take coverage from the gate run, not from
+   an extra run; it shows which lines those are and removes every mutant that could only ever report
+   `GREEN`.
 3. **A mutant whose only killer needs fresh expensive state on every run is a
    finding about the code, not a cost to pay.** Rule 1 cannot share that state, so
    the behaviour has no cheap observation point. Record that; do not buy it.
@@ -321,8 +327,8 @@ fails against the mutation and passes against the original is the whole delivera
 A runner mutates files in place and restores them from a journal. Three things must
 hold, and each one is here because it failed:
 
-- **One runner at a time**, via a pid lock. Two concurrent runs restore each other's
-  files and both report nonsense.
+- **One runner at a time per worktree**, via a pid lock scoped to the worktree path. Two concurrent runs
+  in one tree restore each other's files and both report nonsense; runners in separate worktrees never wait.
 - **Claim the lock before repairing the journal.** A second invocation that recovers
   first will un-mutate a live campaign's file and delete its journal; the first run
   then measures unmutated source and calls the mutation unnoticed.

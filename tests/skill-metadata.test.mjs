@@ -165,7 +165,8 @@ test("a skill claims the triggers its eval proved it needs", () => {
 // user would type. The budgets are measured, 2026-10-05: the largest description was 648 bytes and
 // the whole listing 6,518 characters; each bound leaves about 5% (an autoharness review, BACKLOG §350).
 const DESCRIPTION_BYTES = 700;
-const LISTING_CHARS = 6850;
+// Re-measured with the lane-poc, lane-hotfix and debug skills added: the listing is 6,924 characters; the bound keeps the same ~5%.
+const LISTING_CHARS = 7250;
 
 function listingFindings(skills) {
   const found = [];
@@ -199,5 +200,5 @@ test("the description budget fails what it exists to catch", () => {
   assert.deepEqual(listingFindings([{ name: "vague", description: "Use for anything at all, in any project." }]),
     ['vague: description says neither "Use when …" nor a phrase a user would type']);
   const many = Array.from({ length: 20 }, (_, i) => ({ name: `s${i}`, description: `Use when ${"y".repeat(400)}` }));
-  assert.match(listingFindings(many).at(-1), /^the listing is \d+ characters, over 6850$/);
+  assert.match(listingFindings(many).at(-1), new RegExp(`^the listing is \\d+ characters, over ${LISTING_CHARS}$`));
 });

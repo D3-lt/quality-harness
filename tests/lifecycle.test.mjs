@@ -723,17 +723,14 @@ test('the publish warning reads commit or push through wrappers and quoting', as
   assert.equal(requested.length, 15, log)
 })
 
-// ADR-060 T4 keeps the pre-publish artifact pass until T6 replaces it with rule
-// A: before a command that names commit or push, a malformed record this session
-// wrote is still reported. A surviving mutant showed nothing pinned it (§4).
-test('the pre-publish artifact pass still gates a malformed record', async () => {
-  // Rule A runs before a command that names commit or push, over what the
-  // session changed — here a malformed record nobody has gated (ADR-060 T6).
+// ADR-060 T4 kept the pre-publish artifact pass; the lanes change moved it to plugin/scripts/pre-merge-gate.sh
+// (tests/pre-merge-gate.test.mjs holds it RED there). A command that names commit no longer runs it.
+test('a commit command no longer runs the artifact pass: the pre-merge gate owns it', async () => {
   const { dir, session } = await unheldRepository('quality-prepublish-artifact-', 'invalid-spec.md')
   await writeFile(path.join(dir, 'invalid-spec.md'), '# Invalid\n\n## Facts\n\n## Grill Log\n')
   const run = publishAttempt('git commit -m x', dir, session)
   assert.equal(run.status, 0, run.stderr)
-  assert.match(run.stderr, /Artifact validation failed/)
+  assert.doesNotMatch(run.stderr, /Artifact validation failed/)
 })
 
 test('subagent evidence gate remains active while the parent has background work', { skip: 'ADR-130: compulsory check policy retired' }, async () => {
@@ -1537,7 +1534,8 @@ function artifactGatesThrough(pluginRoot, paths, cwd) {
     JSON.stringify(paths) + ',' + JSON.stringify(cwd) + ')));'
   const run = spawnSync(process.execPath, ['--input-type=module', '-e', code], {
     cwd,
-    env: { ...process.env, CLAUDE_PLUGIN_ROOT: pluginRoot },
+    // Python only: the Go build of adr-lint needs no lib/, so a copy without it could not fail to run there.
+    env: { ...process.env, CLAUDE_PLUGIN_ROOT: pluginRoot, QH_ADR_LINT: 'py' },
     encoding: 'utf8',
     timeout: 60_000,
   })

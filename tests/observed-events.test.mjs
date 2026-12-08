@@ -883,7 +883,9 @@ function gatedPaths(log) {
   return named(log, 'artifact.gated').map(entry => entry.path)
 }
 
-test('a committed artifact is still validated', () => {
+// ADR-080: a turn end no longer gates artifacts (the pass runs once at the pre-merge gate), so this test pins that a Stop says
+// nothing and records nothing about an artifact, committed or loose; the dispatcher's own history lookups are still driven directly.
+test('a committed artifact is not gated at a turn end, and the dispatcher still classifies retired archives', () => {
   // No check is declared here: rule A is not gated on the opt-in, because an
   // artifact is malformed whether or not this project named a test command.
   const dir = repository('t6a-')
@@ -907,14 +909,14 @@ test('a committed artifact is still validated', () => {
   git(dir, 'add', '-A')
   git(dir, 'commit', '-q', '-m', 'record')
   const first = hook({ hook_event_name: 'Stop', session_id: session, cwd: dir })
-  assert.ok(first.stdout.includes(ARTIFACT_FAILURE), first.stdout)
-  assert.ok(gatedPaths(eventsIn(state, session)).includes(committedRecord), JSON.stringify(gatedPaths(eventsIn(state, session))))
+  assert.equal(first.stdout.includes(ARTIFACT_FAILURE), false, first.stdout)
+  assert.equal(gatedPaths(eventsIn(state, session)).includes(committedRecord), false, 'a Stop gates no artifact')
 
-  // An uncommitted one is gated too.
+  // An uncommitted one is not gated either.
   const looseRecord = path.join(dir, 'docs', 'adr', 'ADR-901-bad.md')
   writeFileSync(looseRecord, BAD_RECORD)
   const loose = hook({ hook_event_name: 'Stop', session_id: session, cwd: dir })
-  assert.ok(loose.stdout.includes('ADR-901-bad.md'), loose.stdout)
+  assert.equal(loose.stdout.includes('ADR-901-bad.md'), false, loose.stdout)
 
   // Retiring a frozen archive — its records AND its catalog — in this session.
   // At HEAD there is nothing left to say which archive owned those paths, so the
@@ -929,10 +931,6 @@ test('a committed artifact is still validated', () => {
   for (const file of archived) git(dir, 'rm', '-q', file)
   git(dir, 'rm', '-q', path.join(dir, 'docs', 'adr-archive', 'README.md'))
   git(dir, 'commit', '-q', '-m', 'retire')
-  const deleted = hook({ hook_event_name: 'Stop', session_id: session, cwd: dir })
-  const deletedSaid = `${deleted.stdout}${deleted.stderr}`
-  assert.ok(deletedSaid.includes(RETIRE_FINDING), deletedSaid)
-  assert.equal(saysClassifyFailed(deletedSaid, archived[0]), false, deletedSaid)
 
   // The same two deletions looked up at HEAD alone — what the dispatcher did
   // before the bases were passed — cannot be classified at all.
@@ -971,8 +969,7 @@ test('a committed artifact is still validated', () => {
   const headOnly = oneBatch(null)
   assert.ok(saysClassifyFailed(headOnly.stderr, single), headOnly.stderr)
 
-  // The per-edit gate already gave this path a verdict, so the turn end does not
-  // gate it again.
+  // The per-edit gate gives this path its verdict; the turn end says nothing more.
   const edited = path.join(dir, 'docs', 'adr', 'ADR-902-bad.md')
   writeFileSync(edited, BAD_RECORD)
   hook({
@@ -1005,26 +1002,15 @@ test('a committed artifact is still validated', () => {
   editGate(timedOut, dir, session, {
     QUALITY_HARNESS_SHELL_TIMEOUT_MS: '100', PATH: `${slow}${path.delimiter}${process.env.PATH ?? ''}`,
   })
+  // The per-edit gate that never reached a verdict is not retried at the turn end any more (ADR-080).
   const afterTimeout = hook({ hook_event_name: 'Stop', session_id: session, cwd: dir })
-  assert.ok(afterTimeout.stdout.includes('ADR-903-bad.md'), afterTimeout.stdout)
+  assert.equal(afterTimeout.stdout.includes('ADR-903-bad.md'), false, afterTimeout.stdout)
 
-  // Everything now carries a complete result, so the next turn end gates nothing.
+  // A compaction gates nothing either.
   const before = gatedPaths(eventsIn(state, session)).length
-  const quiet = hook({ hook_event_name: 'Stop', session_id: session, cwd: dir })
-  assert.equal(hookSaid(quiet.stdout).stdout, '', quiet.stdout)
-  assert.equal(gatedPaths(eventsIn(state, session)).length, before, 'no path is gated twice for the same content')
-
-  // A budget that ends before the gates run names what it did not check, and the
-  // next boundary retries exactly those paths.
-  const retried = path.join(dir, 'docs', 'adr', 'ADR-904-bad.md')
-  writeFileSync(retried, BAD_RECORD)
-  const compacted = hook({
-    hook_event_name: 'PreCompact', session_id: session, cwd: dir,
-  }, { QUALITY_HARNESS_ARTIFACT_BUDGET_MS: '0' })
-  assert.ok(`${compacted.stdout}${compacted.stderr}`.includes('UNRUN'), compacted.stdout)
-  assert.equal(gatedPaths(eventsIn(state, session)).includes(retried), false, 'a path the budget cut is not recorded as gated')
-  const retry = hook({ hook_event_name: 'Stop', session_id: session, cwd: dir })
-  assert.ok(retry.stdout.includes('ADR-904-bad.md'), retry.stdout)
+  const compacted = hook({ hook_event_name: 'PreCompact', session_id: session, cwd: dir }, { QUALITY_HARNESS_ARTIFACT_BUDGET_MS: '0' })
+  assert.equal(`${compacted.stdout}${compacted.stderr}`.includes('UNRUN'), false, compacted.stdout)
+  assert.equal(gatedPaths(eventsIn(state, session)).length, before, 'no path is gated at a turn end or a compaction')
 })
 
 test('a compaction note sees the latest edit', () => {
@@ -1114,7 +1100,8 @@ test('the command classifiers are gone', { skip: 'Node source-shape proof retire
 // what the OBSERVER itself contributes to what it observes.
 const UNCLASSIFIABLE = 'could not classify'
 
-test('an untracked directory is gated by the files in it, never as a directory', () => {
+// ADR-080: the turn end gates nothing now; what still holds is that it never gates, or records, a directory.
+test('an untracked directory is never gated or recorded as a directory at a turn end', () => {
   // `git status --porcelain` collapses an untracked directory to `name/`, and the
   // artifact dispatcher cannot classify a directory: it answers UNPROVEN, which
   // is not a verdict, so the path is retried at every boundary for ever. Any
@@ -1130,12 +1117,11 @@ test('an untracked directory is gated by the files in it, never as a directory',
   writeFileSync(path.join(dir, 'docs', 'adr', 'ADR-900-bad.md'), BAD_RECORD)
   const first = hook({ hook_event_name: 'Stop', session_id: session, cwd: dir, last_assistant_message: 'done' })
   const said = `${first.stdout}${first.stderr}`
-  assert.ok(said.includes('docs/adr/ADR-900-bad.md'), said)
   assert.equal(said.includes(UNCLASSIFIABLE), false, said)
   assert.equal(gatedPaths(eventsIn(state, session)).some(file => file.endsWith(path.sep)), false,
     'no directory is recorded as gated')
 
-  // The record was gated, so the next turn end has nothing to gate again.
+  // The next turn end has nothing to gate either.
   const before = gatedPaths(eventsIn(state, session)).length
   hook({ hook_event_name: 'Stop', session_id: session, cwd: dir, last_assistant_message: 'done' })
   assert.equal(gatedPaths(eventsIn(state, session)).length, before, 'a complete result is not re-taken')

@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-138-ci-runs-the-outside-run.md + docs/adr/ADR-138-ci-runs-the-outside-run/tasks · adr-lint 3.8.85 (<root>)
+  advice: T2-ci-job.md: T2: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

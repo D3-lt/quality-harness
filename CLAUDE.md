@@ -239,7 +239,7 @@ wait reached its deadline. The steps stay numbered because records and source co
 2. Commit the staged release candidate with `node plugin/scripts/qh-check.mjs --commit -F -`. This repository declares a fast check for that commit.
    Record any required §12 review against that commit through the launcher. A version-only bump is exempt.
    Then run `node scripts/release.mjs` from the clean candidate. It owns the full local selftest on the committed SHA before push, requires the Claude Code CLI, and assesses contention (ADR-115). When the remote's main
-   lacks the sha it lands it through `scripts/land.mjs` (ADR-118): CI runs on `land/<sha>`, and main fast-forwards to
+   lacks the sha it lands it through `scripts/land.mjs` (ADR-118), whose pre-merge gate reuses that recorded pass for the sha (qh-check says "already passed") rather than run it again: CI runs on `land/<sha>`, and main fast-forwards to
    that sha once main's required checks passed there. The forge refuses a push to main whose sha lacks those checks.
    When the landing changes a test or a reader, send a Windows peer the check `land.mjs` prints once `land/<sha>` is pushed
    (ADR-126 T6): it runs while CI does.

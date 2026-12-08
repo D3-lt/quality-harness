@@ -50,7 +50,7 @@
 // start" (peer-run, 2026-09-23); a killed reader now says it was killed, and by what.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -242,6 +242,53 @@ function scratchDirectory(prefix) {
   }
 }
 
+/**
+ * adr-lint over many records in ONE process (`adr-lint --batch LIST`, the Go build, QH_ADR_LINT=go): the
+ * read models are built once and the records run on workers. Returns `{ runs, ms }`; `runs` maps each
+ * file to the `{ status, stdout, stderr }` a single run of it would give (the batch merges both streams
+ * into one text, as the Go build's single run does: stderr is empty). `runs` is null when the batch is
+ * refused (no fresh Go build: exit 2 and no lines), cut short, or could not start: a batch counts only
+ * when every listed file has its `==> PATH exit=N` line in list order, and the caller then lints one
+ * process per record, as before. A path adr-lint's list cannot carry (a newline, outer whitespace) is
+ * not listed and has no run here.
+ */
+export function lintBatch({ tool, files, cwd, env, timeoutMs, outputLimit, spawn = spawnGate }) {
+  const listed = [...new Set(files)].filter(file => file === file.trim() && !/[\r\n]/.test(file))
+  if (listed.length === 0) return { runs: new Map(), ms: 0 }
+  if (env.QH_ADR_LINT === 'py') return { runs: null, ms: 0 } // the operator chose Python: no batch
+  const scratch = scratchDirectory('qh-corpus-probe-batch-')
+  const start = performance.now()
+  try {
+    const list = path.join(scratch, 'list')
+    writeFileSync(list, `${listed.join('\n')}\n`)
+    const run = spawn(tool, ['--batch', list], { cwd, encoding: 'utf8', timeout: timeoutMs, maxBuffer: outputLimit, windowsHide: true, env: { ...env, QH_ADR_LINT: 'go' } })
+    const ms = Math.round(performance.now() - start)
+    if (run.error || typeof run.stdout !== 'string') return { runs: null, ms }
+    const text = run.stdout
+    const runs = new Map()
+    let at = 0
+    for (let k = 0; k < listed.length; k++) {
+      const head = `==> ${listed[k]} exit=`
+      if (!text.startsWith(head, at)) return { runs: null, ms }
+      const eol = text.indexOf('\n', at)
+      const code = eol < 0 ? '' : text.slice(at + head.length, eol)
+      if (!/^\d+$/.test(code)) return { runs: null, ms }
+      const bodyStart = eol + 1
+      // The record's text ends where the next header, in list order, begins at a line start.
+      let bodyEnd = text.length
+      if (k + 1 < listed.length) {
+        const next = `==> ${listed[k + 1]} exit=`
+        const found = text.startsWith(next, bodyStart) ? bodyStart : text.indexOf(`\n${next}`, bodyStart - 1) + 1
+        if (found <= 0 && !text.startsWith(next, bodyStart)) return { runs: null, ms }
+        bodyEnd = found
+      }
+      runs.set(listed[k], { status: Number(code), stdout: text.slice(bodyStart, bodyEnd), stderr: '' })
+      at = bodyEnd
+    }
+    return { runs, ms }
+  } finally { try { rmSync(scratch, { recursive: true, force: true }) } catch { /* scratch outlives us */ } }
+}
+
 // `listing` is the seam a test sets, as work-next's is: git on macOS and Linux does not list through a
 // symlinked directory, so a link copy is reachable from a test only by naming the listing.
 export function probe(root, { sweep = false, timeoutMs = DEFAULT_TIMEOUT_MS, sweepTimeoutSeconds = 60, sweepBudgetMs = DEFAULT_SWEEP_BUDGET_MS, listing: given, outputLimit = READER_OUTPUT_LIMIT, sampler = sampleLoad } = {}) {
@@ -312,14 +359,27 @@ export function probe(root, { sweep = false, timeoutMs = DEFAULT_TIMEOUT_MS, swe
   const lintState = scratchDirectory('qh-corpus-probe-lint-')
   // …and each file the corpus reader dropped because adr-lint does not recognise it as a record (the
   // owner, 2026-10-07): the readers name it in notRead, and adr-lint's verdict here says what it lacks.
-  const adrLint = [...corpus, ...(corpus.unreadable ?? []), ...(corpus.notRecognised ?? []).map(file => ({ file }))].map(record => {
+  const lintRecords = [...corpus, ...(corpus.unreadable ?? []), ...(corpus.notRecognised ?? []).map(file => ({ file }))]
+  const tasksDirOf = record => ((record.taskFiles ?? []).length ? path.dirname(record.taskFiles[0]) : null)
+  // The batch takes a record's path alone, so it carries the same verdict only where adr-lint finds that
+  // record's tasks directory itself: none named, or the two places it looks first (`<dir>/tasks`,
+  // `<record without .md>/tasks`). Any other record is linted on its own, as before.
+  const batchable = record => {
+    if (record.reason) return false
+    const tasks = tasksDirOf(record)
+    return tasks === null || tasks === path.join(path.dirname(record.file), 'tasks') || tasks === path.join(record.file.replace(/\.[^./\\]*$/, ''), 'tasks')
+  }
+  const batch = lintBatch({ tool: path.join(bin, 'adr-lint'), files: lintRecords.filter(batchable).map(record => record.file), cwd: resolved,
+    env: { ...process.env, QUALITY_HARNESS_STATE_DIR: lintState }, timeoutMs, outputLimit })
+  if (batch.ms > 0) timings.push({ reader: 'adr-lint', target: batch.runs ? '(batch)' : '(batch refused)', ms: batch.ms })
+  const adrLint = lintRecords.map(record => {
     // A file the corpus reader never opened (not on disk in a sparse checkout, over the
     // size bound, past the record budget) has no verdict to take: spawning adr-lint for
     // each of 164 such paths cost 48 s against 4 s (a corpus-chaos run of 916b515). It is
     // named, with the reason nothing read it.
     if (record.reason) return { file: rel(record.file), exit: null, verdict: 'unread', reason: scrub(record.reason), ...frozen(record), undecided: true }
-    const tasksDir = (record.taskFiles ?? []).length ? path.dirname(record.taskFiles[0]) : null
-    const run = timed('adr-lint', rel(record.file), () => spawnGate(path.join(bin, 'adr-lint'), tasksDir ? [record.file, tasksDir] : [record.file],
+    const tasksDir = tasksDirOf(record)
+    const run = batch.runs?.get(record.file) ?? timed('adr-lint', rel(record.file), () => spawnGate(path.join(bin, 'adr-lint'), tasksDir ? [record.file, tasksDir] : [record.file],
       { cwd: resolved, encoding: 'utf8', timeout: timeoutMs, maxBuffer: outputLimit, env: { ...process.env, QUALITY_HARNESS_STATE_DIR: lintState } }))
     if (run.error) {
       note(`adr-lint ${rel(record.file)}`, failedToRun(run.error, timeoutMs, outputLimit))
@@ -357,7 +417,7 @@ export function probe(root, { sweep = false, timeoutMs = DEFAULT_TIMEOUT_MS, swe
     const finding = verdict === 'FAIL'
       ? failing.find(line => /holds NUL bytes/.test(line)) ?? failing[0]
       : verdict === 'UNPROVEN' ? `${run.stdout ?? ''}`.split('\n').find(line => /^ {2}unproven: /.test(line))
-      : /^exit /.test(verdict) ? `${run.stderr ?? ''}`.split('\n').find(line => line.trim())
+      : /^exit /.test(verdict) ? `${run.stderr || run.stdout || ''}`.split('\n').find(line => line.trim()) // a --batch run joins both streams into stdout
       // A not-recognised file carries what IT lacks, the clause adr-lint ends its sentence with: 32
       // records of a public corpus all read "not-recognised" and nothing else (an outside run, 2026-10-06).
       // Up to the end of the line, never across a CR: on Windows each output line ends in one, and
@@ -521,6 +581,8 @@ export function probe(root, { sweep = false, timeoutMs = DEFAULT_TIMEOUT_MS, swe
     },
     adrNext,
     adrLint,
+    // Where the adr-lint verdicts came from: one `--batch` process (`ms` its wall time) or, when it was refused or incomplete, one process per record. Readers may ignore it.
+    adrLintSource: batch.runs ? { mode: 'batch', records: batch.runs.size, ms: batch.ms } : { mode: 'per-record', ...(batch.ms > 0 ? { batchRefusedMs: batch.ms } : {}) },
     sessionStart,
     corpusReport,
     sweep: sweeps,

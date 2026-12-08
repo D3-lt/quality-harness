@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-118-main-lands-only-a-sha-ci-passed.md + docs/adr/ADR-118-main-lands-only-a-sha-ci-passed/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-land-through-a-branch.md: T1: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-136-the-edit-gates-run-from-the-core.md + docs/adr/ADR-136-the-edit-gates-run-from-the-core/tasks · adr-lint 3.8.85 (<root>)
+  advice: T2-runner.md: T2, T3-edit-gate.md: T3, T4-cutover.md: T4: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

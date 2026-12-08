@@ -10,16 +10,20 @@
 // Exit codes:
 //   0  landed, already on main, or (--dry-run) it would land
 //   1  a step failed: the forge or the workflow could not be read, a required check no job declares, a required check
-//      that did not succeed, a push that failed or left the forge's main elsewhere
+//      that did not succeed, the pre-merge gate RED or not run, a push that failed or left the forge's main elsewhere
 //   2  an action this command does not take: HEAD is not the main branch, or local main moved during the wait
 //   3  the wait reached its deadline; it names what it waited for, and running again resumes
 import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { isMainModule } from '../plugin/scripts/main-module.mjs'
 import { declaredJobs, mainProtection } from './release-evidence.mjs'
 
 const POLL_MS = 60_000
 // A push runs git's pre-push hook (ADR-066), which reads a ledger and runs no check; the bound is generous, not tight.
 const CHILD_TIMEOUT_MS = 600_000
+// The pre-merge gate bounds its own steps (the artifact batch at 300 s, the full check at 1800 s); this is the backstop.
+const PRE_MERGE_GATE = fileURLToPath(new URL('../plugin/scripts/pre-merge-gate.sh', import.meta.url))
+const GATE_TIMEOUT_MS = 2_400_000
 
 function parsed(text) {
   try { return JSON.parse(text) } catch { return null }
@@ -151,6 +155,20 @@ export function land({ exec, log = console.log, now = Date.now, sleep, waitMaxMi
     return 0
   }
 
+  // The pre-merge gate (plugin/scripts/pre-merge-gate.sh), once, over what this landing adds to the forge's main and before
+  // anything is pushed: the artifact pass left the turn end for it, so a landing that skipped it let a malformed record reach
+  // main unjudged. The base is origin/main, never main: HEAD is main, so the gate's default base is the sha itself and judges
+  // nothing. Through the interpreter, so a host that cannot exec `#!` runs it too (CLAUDE.md §7); a host with no `sh` on PATH
+  // is told so, never only "exited 1".
+  const gate = exec('sh', [PRE_MERGE_GATE, '.', sha, 'origin/main'], { stream: true, timeout: GATE_TIMEOUT_MS })
+  if (gate.status !== 0) {
+    const why = !gate.error ? `the pre-merge gate exited ${gate.status}`
+      : gate.error === 'ETIMEDOUT' ? `the pre-merge gate did not finish within ${GATE_TIMEOUT_MS / 1000} s`
+        : `could not run \`sh\` for the pre-merge gate (${gate.error}); put Git for Windows' usr/bin on PATH`
+    log(`land: ${why} ${at}; nothing was pushed`)
+    return 1
+  }
+
   if (required.length) {
     const branch = `land/${sha}`
     const staged = ran('git', ['push', 'origin', `${sha}:refs/heads/${branch}`], true).status
@@ -226,7 +244,7 @@ if (isMainModule(import.meta.url)) {
   const minutes = Number(option(argv, '--wait-max') ?? 90)
   const exec = (cmd, args, { stream, timeout }) => {
     const run = spawnSync(cmd, args, { encoding: 'utf8', stdio: stream ? 'inherit' : ['ignore', 'pipe', 'pipe'], timeout, windowsHide: true })
-    return { status: run.error ? 1 : run.status ?? 1, stdout: run.stdout ?? '', stderr: run.stderr ?? '' }
+    return { status: run.error ? 1 : run.status ?? 1, stdout: run.stdout ?? '', stderr: run.stderr ?? '', error: run.error?.code }
   }
   const pause = new Int32Array(new SharedArrayBuffer(4))
   process.exit(land({

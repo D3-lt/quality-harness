@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-099-sessionstart-does-not-list-ready-tasks.md + docs/adr/ADR-099-sessionstart-does-not-list-ready-tasks/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-ready-lines-and-cache-removed.md: T1: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

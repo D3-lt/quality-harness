@@ -5,7 +5,7 @@
 // component is a root name, a directory one reader did not read.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { attestation, compareReaders, diffReports, failedToRun, probe, readerFingerprint, readersOfRun, scrubber } from '../plugin/scripts/corpus-probe.mjs'
+import { attestation, compareReaders, diffReports, failedToRun, lintBatch, probe, readerFingerprint, readersOfRun, scrubber } from '../plugin/scripts/corpus-probe.mjs'
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { remove } from './helpers/remove.mjs'
 import { spawnSync } from 'node:child_process'
@@ -15,6 +15,8 @@ import { fileURLToPath } from 'node:url'
 import { stateDir } from '../plugin/scripts/event-log.mjs'
 import { outsideRun } from '../scripts/release-evidence.mjs'
 import { sourceCore } from './helpers/source-core.mjs'
+import { spawnGate } from '../plugin/scripts/ready-lines.mjs'
+import { pythonArgv } from '../scripts/python-interpreter.mjs'
 sourceCore()
 
 test('scrubber: every absolute path is a placeholder, and a repository-relative one is untouched', () => {
@@ -678,4 +680,67 @@ test('probe: a temp directory that does not exist is said, not a stack trace', (
   // the corpus. adr-lint run alone needs no temp directory, and PASSes (BACKLOG §350 item 6, js-spa-windows).
   assert.match(run.stderr, /the probe keeps adr-lint's advice note and the SessionStart hook's state in its own scratch directory/)
   assert.doesNotMatch(run.stderr, /nowhere to put adr-lint's state/)
+})
+
+// adr-lint asked once for the whole corpus (`--batch LIST`, the Go build) instead of once per record.
+// The batch counts only when every listed record has its `==> PATH exit=N` line; else the caller
+// lints one process per record, as before. A fake adr-lint in a temp bin dir stands for the gate.
+// The fake is Python, as the gate is: on Windows spawnGate runs it through the interpreter, never by
+// its shebang. It writes bytes, so its newlines stay `\n` on Windows, as the Go build's own do.
+function fakeLint(body) {
+  const dir = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'qh-fake-lint-')))
+  const tool = path.join(dir, 'adr-lint')
+  writeFileSync(tool, `#!/usr/bin/env python3\n${body}\n`, { mode: 0o755 })
+  return { dir, tool }
+}
+const fakeBatchBody = (cut = Infinity, mode = 'go') => `
+import os, sys
+a = sys.argv[1:]
+if not a or a[0] != '--batch': sys.exit(9)
+if os.environ.get('QH_ADR_LINT') != '${mode}': sys.exit(8)
+names = [f for f in open(a[1], encoding='utf-8').read().split('\\n') if f]
+for i, f in enumerate(names[:${cut === Infinity ? 'None' : cut}]):
+    bad = i == 1
+    sys.stdout.buffer.write(('==> ' + f + ' exit=' + ('1' if bad else '0') + '\\n[' + ('FAIL' if bad else 'PASS') + '] ' + f + '\\n  finding of ' + str(i) + '\\n').encode('utf-8'))
+sys.exit(1 if len(names) > 1 else 0)
+`
+
+test('lintBatch: one spawn, QH_ADR_LINT=go, the output split into one run per record', () => {
+  const { dir, tool } = fakeLint(fakeBatchBody())
+  try {
+    const { QH_ADR_LINT: _ignored, ...env } = process.env // the test pins its own answer: an operator's QH_ADR_LINT=py must not turn the batch off here
+    const out = lintBatch({ tool, files: ['/r/a.md', '/r/b.md', '/r/c.md'], cwd: dir, env, timeoutMs: 30_000, outputLimit: 1 << 20 })
+    assert.ok(out.runs, 'complete batch is accepted')
+    assert.deepEqual([...out.runs.keys()], ['/r/a.md', '/r/b.md', '/r/c.md'])
+    assert.deepEqual(out.runs.get('/r/b.md'), { status: 1, stdout: '[FAIL] /r/b.md\n  finding of 1\n', stderr: '' })
+    assert.equal(out.runs.get('/r/c.md').status, 0)
+  } finally { remove(dir) }
+})
+// The platform as a parameter (CLAUDE.md §7): on Windows the gate is spawned through the Python
+// interpreter (`python adr-lint --batch LIST`), never by its shebang. A fake that is not Python is
+// then a syntax error, the batch says nothing, and this test is the one that sees it on Linux.
+test('lintBatch: the Windows spawn (interpreter + tool) accepts the same complete batch', () => {
+  const { dir, tool } = fakeLint(fakeBatchBody())
+  try {
+    const { QH_ADR_LINT: _ignored, ...env } = process.env
+    const spawn = (command, args, options) => spawnGate(command, args, options, 'win32', pythonArgv())
+    const out = lintBatch({ tool, files: ['/r/a.md', '/r/b.md', '/r/c.md'], cwd: dir, env, timeoutMs: 30_000, outputLimit: 1 << 20, spawn })
+    assert.ok(out.runs, 'complete batch is accepted through the interpreter')
+    assert.deepEqual(out.runs.get('/r/b.md'), { status: 1, stdout: '[FAIL] /r/b.md\n  finding of 1\n', stderr: '' })
+  } finally { remove(dir) }
+})
+
+test('lintBatch: an incomplete batch, a refused one and a missing tool all fall back (runs null)', () => {
+  for (const body of [fakeBatchBody(2), 'import sys\nsys.stderr.write("[adr-lint] could not run: no fresh Go build\\n")\nsys.exit(2)', fakeBatchBody(Infinity, 'py')]) {
+    const { dir, tool } = fakeLint(body)
+    try {
+      const out = lintBatch({ tool, files: ['/r/a.md', '/r/b.md', '/r/c.md'], cwd: dir, env: process.env, timeoutMs: 30_000, outputLimit: 1 << 20 })
+      assert.equal(out.runs, null, body.slice(0, 40))
+    } finally { remove(dir) }
+  }
+  {
+    const { dir, tool } = fakeLint(fakeBatchBody())
+    try { assert.equal(lintBatch({ tool, files: ['/r/a.md'], cwd: dir, env: { ...process.env, QH_ADR_LINT: 'py' }, timeoutMs: 30_000, outputLimit: 1 << 20 }).runs, null, 'QH_ADR_LINT=py: no batch') } finally { remove(dir) }
+  }
+  assert.equal(lintBatch({ tool: '/nonexistent/adr-lint', files: ['/r/a.md'], cwd: '/', env: process.env, timeoutMs: 5_000, outputLimit: 1 << 20 }).runs, null)
 })

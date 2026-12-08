@@ -1,0 +1,38 @@
+check@2	f7e251b503caefecba11221ad2cc2227706140573bea20d61d9987da7b605256
+body	tests/observed-events.test.mjs	a check a signal ended records no verdict, and says so	3915ae8a48baff9f85cfd55afa1ba9cff4efeb6915618972ac595b6f26f1673e
+body	tests/observed-events.test.mjs	a check event is written by qh-check	f80399bc1ca2e9d02914cac649d7605a339ce58a6411d46b8e41dd9fb4b5e78c
+body	tests/observed-events.test.mjs	a check that finishes in a later turn clears the finding then	b7e7fc9e99d80a188cdd5981ed01ede45db4170c1270cc87e9e589b2fc19a381
+body	tests/observed-events.test.mjs	a check that passed on a DIFFERENT tree certifies nothing here	79358c13cbf7923c359e34d97c373894b8acd65f69499e949296c459e1af99fb
+body	tests/observed-events.test.mjs	a command naming commit or push is warned before it runs	69b7e74fb9f2960c0773b4d8aa8679fd2412ea544c1b735df6f1d8040f90d947
+body	tests/observed-events.test.mjs	a commit its fast check passed on is not named at turn end, and every other commit still is	8fd742cf9d3dff8c9ff69ebfc60e6b9754a816ac1701a78cde3ef699f1fd813f
+body	tests/observed-events.test.mjs	a committed artifact is not gated at a turn end, and the dispatcher still classifies retired archives	29ab1c4439c28bedaad8ffd4f1e87b2176a3c276c6695f7c51e6422cfa90dbc0
+body	tests/observed-events.test.mjs	a compaction note sees the latest edit	2b56b041a77d11814b0f1ac9d473575b7028b573e17a72ddb70077c40c3a8ca3
+body	tests/observed-events.test.mjs	a file edited while its gate ran is not recorded as answered	e3cd96577a0e4d7035c47427bd098b47a038958b532374df6b2afa1c2be902d1
+body	tests/observed-events.test.mjs	a file edited while the BATCH gated it is not recorded as answered either	9b91a33170874db5b34e5a6665bade38b804b50978e66224f42740a5159c51a4
+body	tests/observed-events.test.mjs	a git query that FAILED is not a git query that found nothing	eeb54a43a7b4c812739b2463101ae95eefadd1fbbf5390cf88ba7cf6c1476ed6
+body	tests/observed-events.test.mjs	a log that could not be read whole cannot supply a passing verdict	ff0e99a1eb9e1f198486a456df897cdbfb762edba4ab632d448394d353440473
+body	tests/observed-events.test.mjs	a read-only role cannot commit or push and its other changes are reported	9eb66fe9fb6a5fbb49b18058813a7f44caa4886d2f1b264add5b322126f4415a
+body	tests/observed-events.test.mjs	a repository without a check hears no completion advisory	9bbe72e8d1ad7c6ef0ac4e7a78d1b05bc9e4f94098773255e2c59bb33685f335
+body	tests/observed-events.test.mjs	a session note never invents a check, and never reports silence as stillness	78c3231b5b8932a0fc03e465dc660f87645a58f91396a02385ca4963aa0af40c
+body	tests/observed-events.test.mjs	a session that began before the first commit still sees the commits it gained	c3b17b13420d13360fbe631793143c9bb31dda515a137b80f51a7bf7c00ab1ea
+body	tests/observed-events.test.mjs	a torn checks.jsonl cannot leave an older pass standing as the verdict	de1647d89f4a923383ca7c973a803e2b8d488624087ca8cc5ec0cd18ce939aa6
+body	tests/observed-events.test.mjs	a tree the publish warning named still records unverified	95ba08d6ce815e44e06a614a7f9d1ace5cc47af6b1fbbff69ac6eb998d97c8ed
+body	tests/observed-events.test.mjs	a turn end observes the tree without reading any command	d78d42cc0f8bac7afdb81ba77c539d2f4afc8ead1d95706cbf2c43cb17e83ffa
+body	tests/observed-events.test.mjs	a turn that ended in a commit names the commit, not a change that is not there	986f988aa7d6b3006867928ca2a1f321ebb652fa08ff35c31b875bb385c4a0b8
+body	tests/observed-events.test.mjs	a write through an in-repository link to an outside file is not observable	930db96764c8a9d7a1eeab418477fa53b15d6160da3edfcf5ddec9e1db00f045
+body	tests/observed-events.test.mjs	an unchecked commit is named even when its tree equals the session start	5c1c17ab5c1c47fc74badde7e688db3896085165704d137459f6aa05a53fe841
+body	tests/observed-events.test.mjs	an unknown content identity matches nothing, including another unknown	4cf2bc6ac892e67a4f1a0147a45818b2ffd2464b77d2911e1212d2cc7ad755b5
+body	tests/observed-events.test.mjs	an untracked directory is never gated or recorded as a directory at a turn end	a025b3a8492ed0a10c85a58e5163116c8d214a8631aec77fd750a05ab55e7eda
+body	tests/observed-events.test.mjs	content that returns to a blob already gated complete is that answer again	cd8725a2d4954a4a6f0245ba98e6eadcd8fc8e4cb03093b272b6fb1f81e3fcf1
+body	tests/observed-events.test.mjs	many unchecked commits are one finding	f2024bea4066e68de1ccd047de8ff3c0cb7e7c11b51b69a43fb99e75fa14fcd2
+body	tests/observed-events.test.mjs	observing writes nothing into the repository	d65e2f4674372483fff038d4febaea2d82aa73404a2d5af9a210ed8b0312f6ba
+body	tests/observed-events.test.mjs	one hook delivers every action it records	70e495929b5eb8e99618eaf19b6354bed983527364151ff8ce714853e8ecb558
+body	tests/observed-events.test.mjs	the command classifiers are gone	fd9aecf9232a6baee9040f14fcb03fdcaff949ed05254f823f178d2c6fb32f7e
+body	tests/observed-events.test.mjs	the harness does not observe its own ledger	3709cde5cd185d883bbeed9a570d1139c458a7854db888f516d64434c1532bed
+body	tests/observed-events.test.mjs	the key a per-edit gate persists is the one rule A looks up, on either platform	c6065a95dc384f49f659cf51de3e1797cfb98d81bec4bf5b7daa2859d9e5550b
+body	tests/observed-events.test.mjs	the scripted session advises as its step table lists	281d281d8060861ddfd8bb880c6f1502576d5add4571bb31befc99b1ef0c8129
+body	tests/observed-events.test.mjs	the session note does not credit a stale re-imported pass	a8bf793f2f7399c0115720d424d426a74540d279bd0923cbe4859363d83614d6
+body	tests/observed-events.test.mjs	the status line does not read checked from a stale re-imported pass	1ba7640f9d6c4500e93e597396a2912386b779b03fbe528c832fc125d7342d53
+body	tests/observed-events.test.mjs	which check is latest is decided by when it RAN, not by where it landed in the log	917312f25f688fd8624266db4eedfdee68500d5fdace0168cf098af97a334c40
+body	tests/observed-events.test.mjs	writes the tree cannot see re-open the finding	b3e53894219491cf8047da4793fe867e957452ddd67202023fe9e54149a136b8
+unproven	tests/observed-events.test.mjs	a committed artifact is still validated

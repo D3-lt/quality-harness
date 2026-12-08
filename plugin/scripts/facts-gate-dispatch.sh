@@ -38,6 +38,10 @@ say_unproven() {
 # The caller retains the first finding; a repeated command need not report it again.
 run_adr_lint() {
   local ledger="" key status lint line said_line
+  # QH_ADR_LINT_DEFER=1: the session lints its records once at the end (a gate or adr-verify runs adr-lint itself), not at every
+  # edit or commit boundary: a record that locks many files was linted whole after each one, 8-30 s each (measured on a
+  # multi-host runner). Off unless set; nothing else of the dispatcher changes.
+  if [ "${QH_ADR_LINT_DEFER:-0}" = 1 ]; then return 0; fi
   [ "$boundary" = "PostToolUse" ] || ledger=${QUALITY_HARNESS_ADR_LEDGER-}
   printf -v key '%q ' "$BIN/adr-lint" "$@"
   if [ -n "$ledger" ] && grep -Fqx -- "$key" "$ledger" 2>/dev/null; then
@@ -150,6 +154,8 @@ bom_free() {
 # unclosed fence runs to the end, as it does there. An HTML comment block and a
 # `<pre>` block are blanked too: a task title inside either still routed the doc as a
 # task (a Windows chaos round on 2.111.0-rc, §297's siblings).
+# The opener's regex repeats its character by hand, never with an interval such as {3,}: mawk, the awk of Debian and
+# Ubuntu, has none, and there no fence was ever seen.
 # `unfenced FILE fences` blanks code fences only, as record.py's section walker reads them; plain `unfenced FILE` also
 # blanks HTML comments and <pre> blocks, for the routing above that must not read an example as the file's own title.
 unfenced() {
@@ -158,7 +164,7 @@ unfenced() {
       line = $0
       sub(/\r$/, "", line)
       lead = ""; rest = ""
-      if (match(line, /^[ \t]*(`{3,}|~{3,})/)) {
+      if (match(line, /^[ \t]*(````*|~~~~*)/)) {
         lead = substr(line, 1, RSTART + RLENGTH - 1); sub(/^[ \t]*/, "", lead)
         rest = substr(line, RSTART + RLENGTH)
       }
@@ -254,6 +260,27 @@ git_was_file() {
   return 1
 }
 
+# Whether a missing Markdown path was a plain document: its former text, read from the first history base that held it
+# as a file, is claimed by no gate arm (route_of, on a copy at the same repository-relative path, so the path rules hold
+# too). Fails when that text cannot be read or when it was an artifact: the caller then keeps its could-not-classify.
+former_plain_doc() (
+  local in_repo in_repo_rel b copy
+  repo_path_of "$1" || return 1
+  copy=$(mktemp -d) || return 1
+  trap 'rm -rf -- "$copy"' EXIT
+  for b in $(history_bases); do
+    [ "$(git -C "$in_repo" cat-file -t "$b:$in_repo_rel" 2>/dev/null)" = blob ] || continue
+    mkdir -p "$copy/$(dirname "$in_repo_rel")" || return 1
+    git -C "$in_repo" cat-file blob "$b:$in_repo_rel" > "$copy/$in_repo_rel" 2>/dev/null || return 1
+    f=$copy/$in_repo_rel
+    path_facts
+    structure=$(unfenced "$copy/$in_repo_rel" 2>/dev/null)
+    [ -z "$(route_of)" ]
+    return
+  done
+  return 1
+)
+
 git_archive_catalog_for() {
   # A deleted catalog (or a record whose whole archive directory was deleted)
   # has no live marker to discover. Walk its ancestor paths in the Git preimage
@@ -329,6 +356,43 @@ is_architecture() {
   fi
   markers=$(grep -cE '^\*\*(Tier|Gate command|Last full audit):\*\*|^## (Module Map|Dependency Contracts|Concept Ownership \(DRY\)|Composition Root|Test Doubles|Trust & Data Boundaries|Superseded)$' <<< "$text")
   [ "$markers" -ge 3 ]
+}
+
+# The directory facts of "$f" the routing reads: parent_dir, tasks_dir_lc, and tasks_index for a tasks index.
+# A tasks index (`tasks/README.md`) is derived from its task files (§10), and its
+# `# ADR-064 tasks` title reads as a record's (BACKLOG §285); see the record arm.
+# Both names case-insensitive, like `base_lc` (CLAUDE.md §7; Codex review of 12a1341).
+# The directory as the filesystem names it, so `tasks/./T1.md` is in `tasks/` (Codex review of 9fcee428); a deleted
+# file's directory may be gone, and is then read as written. CDPATH is cleared: under it, cd prints where it went, and
+# that line became part of the directory (Codex review of 53c6d167).
+path_facts() {
+  tasks_index=0
+  parent_dir=$(CDPATH= cd -- "$(dirname "$f")" 2>/dev/null && pwd) || parent_dir=$(dirname "$f")
+  tasks_dir_lc=$(basename "$parent_dir" | tr '[:upper:]' '[:lower:]')
+  [[ "$base_lc" == readme.md && "$tasks_dir_lc" == tasks ]] && tasks_index=1
+}
+
+# Which gate a Markdown file's path and text route it to, the conditions of the gate chain below (each arm's comment there
+# says why): postmortem, record, task, spec or architecture; nothing when no arm claims it. Reads f, base, base_lc,
+# tasks_dir_lc, tasks_index and structure, so a deleted file's former text is routed by the same rules (former_plain_doc).
+route_of() {
+  if [[ "$f" == */docs/postmortems/*.md ]] || is_postmortem "$f"; then
+    echo postmortem
+  elif [ "$tasks_index" = 0 ] \
+    && { [[ "$base" == ADR-*.md ]] || is_adr "$f" \
+    || { grep -qE '^# ADR-[0-9]' <<< "$structure" \
+         && ! grep -qE '^# (Task )?ADR-[A-Za-z0-9._-]*[- ]T[0-9]+' <<< "$structure"; }; }; then
+    echo record
+  elif { [ "$tasks_dir_lc" = tasks ] && [[ "$base_lc" == *.md ]]; } || grep -qE '^# Task ADR-[A-Za-z0-9._-]+' <<< "$structure" \
+    || grep -qE '^# (Task )?ADR-[A-Za-z0-9._-]*[- ]T[0-9]+' <<< "$structure"; then
+    echo task
+  elif [[ "$f" == */docs/specs/*.md ]] \
+  || { grep -q '^## Facts' "$f" 2>/dev/null && grep -q '^## Grill Log' "$f" 2>/dev/null; }; then
+    echo spec
+  elif [[ "$base_lc" == "architecture.md" ]] \
+  || is_architecture "$f"; then
+    echo architecture
+  fi
 }
 
 # ADR-120 T15: a test file edited this session that a task's lock may hold. A lock hashes test bodies in the files a task's
@@ -429,9 +493,11 @@ if [ -z "$archive_readme" ]; then
   # and the UNPROVEN arm below names a file that exists but cannot be read.
   if [ ! -f "$f" ]; then
     # A known deleted non-Markdown file still has a lock to check if a task names
-    # it. A Markdown name, a directory and a path Git never held keep their
-    # could-not-look because their former role cannot be established here.
+    # it. A directory, a path Git never held, and a Markdown name whose former text
+    # is unread or was an artifact keep their could-not-look: their role is not established here.
     # Batch argument 4 is the same answer, read in the batch's one history query; absent, ask git here.
+    # A deleted plain document has nothing to gate; its former text says so. An artifact's, or one unread, stays below.
+    [[ "$base_lc" == *.md ]] && former_plain_doc "$f" && exit 0
     case "$base_lc" in
       *.md) ;;
       *.*) if [ "${4+x}" = x ]; then [ "$4" = file ]; else git_was_file "$f"; fi && { lock_drift "$f"; exit $?; } ;;
@@ -444,23 +510,16 @@ if [ -z "$archive_readme" ]; then
     *) lock_drift "$f"; exit $? ;;
   esac
 fi
-# A tasks index (`tasks/README.md`) is derived from its task files (§10), and its
-# `# ADR-064 tasks` title reads as a record's (BACKLOG §285); see the record arm.
-tasks_index=0
-# Both names case-insensitive, like `base_lc` (CLAUDE.md §7; Codex review of 12a1341).
-# The directory as the filesystem names it, so `tasks/./T1.md` is in `tasks/` (Codex review of 9fcee428); a deleted
-# file's directory may be gone, and is then read as written. CDPATH is cleared: under it, cd prints where it went, and
-# that line became part of the directory (Codex review of 53c6d167).
-parent_dir=$(CDPATH= cd -- "$(dirname "$f")" 2>/dev/null && pwd) || parent_dir=$(dirname "$f")
-tasks_dir_lc=$(basename "$parent_dir" | tr '[:upper:]' '[:lower:]')
-[[ "$base_lc" == readme.md && "$tasks_dir_lc" == tasks ]] && tasks_index=1
+path_facts
 # Titles are read from the unfenced text: a record's or a task's title is its own,
 # never an example's (BACKLOG §297).
 structure=$(unfenced "$f" 2>/dev/null)
+route=""
+[ -n "$archive_readme" ] || route=$(route_of)
 if [ -n "$archive_readme" ]; then
   gate="adr-retire-check"
   out=$("$BIN/adr-retire-check" "$archive_readme" 2>&1); rc=$?
-elif [[ "$f" == */docs/postmortems/*.md ]] || is_postmortem "$f"; then
+elif [ "$route" = postmortem ]; then
   gate="postmortem-verify"
   out=$("$BIN/postmortem-verify" "$f" 2>&1); rc=$?
 # ...or a file whose TITLE says it is a record. Reported 2026-09-09 (BACKLOG §190):
@@ -476,10 +535,7 @@ elif [[ "$f" == */docs/postmortems/*.md ]] || is_postmortem "$f"; then
 # answered not-recognised as UNPROVEN on every commit that touched one (BACKLOG
 # §285). The index is derived from the task files (§10); it falls through to the
 # task arm, which lints the record that owns it.
-elif [ "$tasks_index" = 0 ] \
-    && { [[ "$base" == ADR-*.md ]] || is_adr "$f" \
-    || { grep -qE '^# ADR-[0-9]' <<< "$structure" \
-         && ! grep -qE '^# (Task )?ADR-[A-Za-z0-9._-]*[- ]T[0-9]+' <<< "$structure"; }; }; then
+elif [ "$route" = record ]; then
   gate="adr-lint"
   out=$(run_adr_lint "$f" 2>&1); rc=$?
 # A TASK, and the `Task ` prefix is the signal — it used to be parsed and thrown
@@ -495,8 +551,7 @@ elif [ "$tasks_index" = 0 ] \
 # `bench/tasks/<fixture>/base/guide.md` and said its owning ADR was missing (an outside report, 2026-10-14; work-next
 # learned the same about Ansible's `roles/*/tasks/files/notes.md`, ADR-099). A task title still claims a file anywhere,
 # its id spelled `-T<n>` or ` T<n>`, as the record arm above excludes both (the review of v3.8.35..e957da1e).
-elif { [ "$tasks_dir_lc" = tasks ] && [[ "$base_lc" == *.md ]]; } || grep -qE '^# Task ADR-[A-Za-z0-9._-]+' <<< "$structure" \
-    || grep -qE '^# (Task )?ADR-[A-Za-z0-9._-]*[- ]T[0-9]+' <<< "$structure"; then
+elif [ "$route" = task ]; then
   # Resolve the ADR id from the task itself. Never pick the first nearby ADR: a wrong green
   # verdict is worse than an explicit ambiguity failure.
   tdir=$parent_dir; parent=$(dirname "$tdir")
@@ -554,14 +609,12 @@ elif { [ "$tasks_dir_lc" = tasks ] && [[ "$base_lc" == *.md ]]; } || grep -qE '^
     [ -z "$out" ] || printf '%s\n' "$out"
     exit "$rc"
   fi
-elif [[ "$f" == */docs/specs/*.md ]] \
-  || { grep -q '^## Facts' "$f" 2>/dev/null && grep -q '^## Grill Log' "$f" 2>/dev/null; }; then
+elif [ "$route" = spec ]; then
   # facts-first spec (structure-only draft gate while authoring; --spec stays a deliberate step)
   if spec_skipped "$f"; then exit 0; fi
   gate="spec-verify --draft"
   out=$("$BIN/spec-verify" --draft "$f" 2>&1); rc=$?
-elif [[ "$base_lc" == "architecture.md" ]] \
-  || is_architecture "$f"; then
+elif [ "$route" = architecture ]; then
   gate="arch-lint"
   out=$("$BIN/arch-lint" "$f" 2>&1); rc=$?
 fi

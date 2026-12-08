@@ -13,6 +13,9 @@ import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { verdict } from './helpers/node-hooks/reviewer-guard.mjs'
+import { sourceCore } from './helpers/source-core.mjs'
+// The guard runs through the native core; a fence that runs this file alone builds it from this checkout.
+sourceCore()
 
 const testDir = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(testDir, '..')

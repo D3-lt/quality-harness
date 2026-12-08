@@ -3,7 +3,7 @@
 // archived is lost, and every `BACKLOG §N` cited anywhere still names a heading in the index. Each check is shown
 // finding something on a dirty input too (CLAUDE.md §4).
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -66,7 +66,9 @@ function textFiles (dir, out = []) {
   for (const name of readdirSync(path.join(repoRoot, dir))) {
     const rel = `${dir}/${name}`
     if (name === 'node_modules' || name === '.git' || rel === 'tests/fixtures' || rel === 'docs/backlog-archive') continue
-    if (statSync(path.join(repoRoot, rel)).isDirectory()) textFiles(rel, out)
+    const stat = lstatSync(path.join(repoRoot, rel))
+    if (stat.isSymbolicLink()) continue // a fixture link may dangle on purpose (docs/port/golden/negative/task-dangling-link)
+    if (stat.isDirectory()) textFiles(rel, out)
     else if (/\.(md|mjs|cjs|js|py|sh|json|yml)$|^[a-z-]+$/.test(name)) out.push([rel, read(rel)])
   }
   return out

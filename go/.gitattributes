@@ -1,0 +1,2 @@
+# fixtures are byte-exact (CR, BOM, NEL...): no eol normalisation anywhere under a testdata dir
+**/testdata/** -text

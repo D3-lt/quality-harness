@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-108-the-hooks-say-what-to-do-next.md + docs/adr/ADR-108-the-hooks-say-what-to-do-next/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-a-check-that-could-not-start-says-what-to-do.md: T1, T2-the-subagent-contract-carries-the-mrw-way.md: T2, T3-a-write-that-left-the-tree-unchanged-is-named.md: T3: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

@@ -1,0 +1,2 @@
+check@2	f7e251b503caefecba11221ad2cc2227706140573bea20d61d9987da7b605256
+body	tests/hook-no-artifact-pass.test.mjs	no turn, compaction or commit boundary starts the artifact pass	002b2aaf0c4cb9d6aeb6707c0b3c8f2c4048588c7c9120099613db59aa086faf

@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-044-statusline-snippet-is-a-segment.md + docs/adr/ADR-044-statusline-snippet-is-a-segment/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-compose-statusline-segment.md: T1: marked done but has no first-red test-lock-sha256 — UNPROVEN, not a skip of the lock; frozen at the first red — run adr-verify again so a later row can carry a recovery lock (weaker than first-red) (advisory: an entry recorded before 2026-09-13)

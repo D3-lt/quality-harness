@@ -227,10 +227,4 @@ func (h *hookRun) onPreToolUse(rec *recorded) {
 		}
 		return
 	}
-	if !shellTools[tool] || !mentionsCommitOrPush(dig(input, "tool_input", "command")) {
-		return
-	}
-	if strict(rec.event(), "publish.requested") {
-		h.artifactRule(rec)
-	}
 }

@@ -47,6 +47,7 @@ test('adr-lint prints a lock finding its tasks share once, through the gate itse
   mkdirSync(join(dir, 'docs', 'adr'), { recursive: true })
   cpSync(join(repoRoot, 'docs', 'adr', record), join(dir, 'docs', 'adr', record), { recursive: true })
   copyFileSync(join(repoRoot, 'docs', 'adr', `${record}.md`), join(dir, 'docs', 'adr', `${record}.md`))
+  cpSync(join(repoRoot, 'docs', 'adr', 'locks'), join(dir, 'docs', 'adr', 'locks'), { recursive: true })
   assert.equal(spawnSync('git', ['init', '-q'], { cwd: dir, encoding: 'utf8', timeout: 30_000 }).status, 0)
   const run = spawnSync(python, [...prefix, join(repoRoot, 'plugin', 'bin', 'adr-lint'), join(dir, 'docs', 'adr', `${record}.md`)],
     { cwd: dir, encoding: 'utf8', timeout: 180_000, env: UTF8 })

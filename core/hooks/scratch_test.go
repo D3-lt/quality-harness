@@ -27,9 +27,10 @@ func TestScratchOutside(t *testing.T) {
 	if err := os.Symlink(project, filepath.Join(beside, "alias")); err != nil {
 		t.Skipf("a directory link cannot be made here: %v", err)
 	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		t.Skip("no home directory to stand for a path outside the temp root")
+	// Not the home directory: a replay container sets HOME under /tmp, and there home is a temp path (Task Acceptance).
+	home := filepath.Join(filepath.VolumeName(project)+string(filepath.Separator), "not-under-the-temp-root")
+	if underTempRoot(home) {
+		t.Skipf("%s is under the temp root here, so it cannot stand for a path outside it", home)
 	}
 	// A session started in a subdirectory of a repository under the temp root owns the whole repository.
 	if out, err := exec.Command("git", "init", "-q", project).CombinedOutput(); err != nil {

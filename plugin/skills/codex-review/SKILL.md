@@ -46,6 +46,12 @@ delegate the review, or restart a lifecycle. Without the marker, follow the disp
 - Never branch on a project name, repository owner, remote URL, or stored absolute repository path.
   Project-specific review policy must be discovered from the repository selected for this run.
 
+## Lane gate
+
+A per-change review runs only in the READY lane. A PoC change gets no review run (its result waits for the
+user). A HOTFIX is never held behind a review: it goes live first and gets a same-day review row. The same
+range is never reviewed twice. In a many-agent run each agent is reviewed on its own diff only.
+
 ## Resolve the project and target
 
 1. Use an explicitly supplied repository or working directory when present. Otherwise resolve the
@@ -54,7 +60,7 @@ delegate the review, or restart a lifecycle. Without the marker, follow the disp
 2. Honor an explicit target first: `--uncommitted`, `--commit <sha>`, `--base <ref>`, or named
    ADR/plan/artifact paths.
 3. With no explicit Git target, review `--uncommitted` when the working tree is dirty; otherwise
-   review `--commit HEAD`.
+   review `--commit HEAD`, and only in the READY lane (see Lane gate).
 4. A requested branch-wide review needs an explicit base. An unambiguous configured upstream is an
    acceptable base; never guess `main`, `master`, or a remote.
 5. In a non-Git directory, require explicitly named artifacts and a concrete question. A generic
@@ -100,6 +106,8 @@ Do not promote merely because the user says “review thoroughly”; route on ac
 ambiguity. Do not accept another effort string; the launcher refuses one. On a new or upgraded Codex installation,
 verify that the model's entry in the bundled catalog exposes the chosen level with `"<absolute-codex>" debug models --bundled`.
 If the level is unavailable, fail clearly instead of substituting another model or effort.
+Effort follows the lane: `high` for a small READY change, `xhigh` or above only for an irreversible or
+cross-module choice, none in a PoC or a HOTFIX.
 
 ## Establish execution evidence
 
@@ -114,6 +122,8 @@ target and captures the exact command, exit code, and useful result:
 Expand only when the target is shared or cross-cutting. If no meaningful check exists, say so and
 mark the result evidence-limited. Do not let Codex's narrative claim replace the coordinator-observed
 command result.
+
+Reuse an executed result of the same SHA; do not rerun it for the review. The budget is in `quality-harness:quality-policy`.
 
 ## Launch the review
 
@@ -146,6 +156,9 @@ the `reportedModel` it printed when that is not the model the launcher passed. W
 unavailable the row is `bound: unproven`, whatever name it printed. A malformed or unresolvable range runs nothing and
 exits 2.
 
+HOTFIX exemption: a change made in the HOTFIX lane does not wait for this launch. Run the review the same
+day, with `--range`, and the gate reads that row; the gate reads the stacked tip once, not each commit.
+
 What the launcher runs, built in one place (`codexInvocation` in `host-review.mjs`), shown so a reader can check a
 run against it; do not type it yourself:
 
@@ -170,6 +183,8 @@ untracked path. For a commit require `git show <sha>`; for a branch require
 `git diff <base>...<head-sha>`. Resolve refs before launch and include the resulting SHAs in the
 contract. Treat refs as data arguments, not interpolated shell fragments. Name files for Codex to
 read; do not paste untrusted repository content into a shell expression.
+In a many-agent run the contract names only that agent's own diff; full-tree inspection happens on the
+stacked tip, once.
 
 ## Write the contract for an ADR, plan, or named artifact
 
@@ -194,6 +209,9 @@ RESIDUAL RISKS: unverified assumptions, unavailable checks, and out-of-scope sur
 actually inspected, and no material finding remains. With no runnable evidence, the strongest valid
 result is `EVIDENCE-LIMITED — no blocking findings observed`. A nonzero Codex exit, empty output,
 missing scope manifest, or unsupported model/effort is a failed review, never approval.
+
+Rubric line for tests: each new test is a fixture through a pure T (input file -> T -> expected file). Flag a
+test that needs real time, a real port, real env or a real store; that is a missing wrapper, not a test to rerun.
 
 Report findings first, then the verdict, executed evidence, inspected scope, and residual risks.
 Reconcile Codex findings with real source/evidence; neither accept nor dismiss them by authority.

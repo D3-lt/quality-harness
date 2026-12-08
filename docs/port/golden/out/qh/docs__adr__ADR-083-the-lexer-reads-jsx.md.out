@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-083-the-lexer-reads-jsx.md + docs/adr/ADR-083-the-lexer-reads-jsx/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-the-lexer-reads-jsx.md: T1, T2-a-lock-over-jsx-is-hasher-3.md: T2, T3-the-gates-read-jsx.md: T3: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

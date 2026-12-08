@@ -5221,3 +5221,53 @@ The CI Windows job at the same sha (4 cores) passed both.
    handle of the same type passes the test. Nothing in the call or the test is known to close such a handle during
    the call, so no run has shown this. Detecting it needs object identity: duplicate the judged handles taken before
    the call and compare each with the handle at the same value after (`CompareObjectHandles`).
+
+## 483. OPEN 2026-12-08 — left by the review round of the Go port pull request (#55)
+
+Found by the end review of the fixes to the five review points (four reviewers, one angle each) and by the local
+selftest of that branch. Each item names what was seen; none blocks, since none passes a change that should fail.
+
+1. **A contended full-check pass can be reused by the pre-merge gate.** `passedAlready` (`plugin/scripts/check-ledger.mjs`)
+   matches the command and the tree only; it never reads `contended`. The gate's in-checkout path now reuses a recorded pass
+   (`check=ok(reused)`), so a landing without a release can reuse a pass a loaded machine recorded, while `release.mjs`
+   takes its own pass uncontended (ADR-115).
+2. **The landing's exec bound may leave the gate's children running.** `land.mjs` bounds the gate at `GATE_TIMEOUT_MS`;
+   when it fires, `sh` is killed, but whether the gate's node children (the artifact batch, qh-check) die with it was
+   not tested. A retry could start a second gate beside them.
+3. **A drift scan that throws now leaves the run unrecorded.** `drift(root)` runs before `recordRun` in `runCheck`, so
+   a throw there ends the run with no ledger row (before, the row was written first). The real `driftReport` does not
+   throw on the paths read; no test injects one.
+4. **The fast check's probe and its run can see different trees.** `impactCommand` probes `qh-impact` when the command is
+   built and the script runs it again later; a change made between them that reaches no test exits 3 at run time, which
+   now fails the fast check (closed, not open) instead of keeping the full check.
+5. **`unused-names.sh` skips every `testdata/` directory for every linter it runs**, not only the Go readers' corpora.
+   A real module kept under a `testdata/` directory is no longer linted. The twin test pins the Go case only.
+6. **`land.mjs --dry-run` returns before the pre-merge gate**, so a dry run can say "would land" for a sha the real run
+   refuses.
+7. **A ledger pass recorded before the drift fix stays reusable.** A tree that `"drift": "block"` would now fail may
+   hold a pass recorded by an older release; `qh-check` answers "already passed" for it until `--again` runs once.
+8. **Tests whose answer depends on the machine** (seen in the local selftest, the same at the base `fbe05953`):
+   `tests/post-edit-check.test.mjs` (six cases) and the "Go optional commit tracking" case of `tests/plugin-root.test.mjs`
+   fail on a host where the shell exports `QH_PLUGIN_ROOT`, node is a snap build and python3 is 3.14;
+   `tests/check-after-wait.test.mjs` (nine cases) fails under umask 0002, because the fixture's lease directory comes
+   out group-writable and `lease.mjs` refuses it; `tests/bundled-core.test.mjs` failed once with ETXTBSY under load
+   and passed alone. The local `claude plugin validate --strict` of version 2.1.339 refuses the plugin manifest at
+   the base too (a `bin/` folder and no icon), so `selftest.sh` stops there on such a host. Each is an outside input
+   the test does not fix in place (CLAUDE.md §9 asks tests not to depend on the disk they run on).
+
+## 484. OPEN 2026-12-08 — left by the second review round of the Go port pull request (#55)
+
+Found by the adversarial review of the second round's fixes (each change's guarantees taken from the review, inputs
+built and run against the real gate and `qh-impact`) and by the Windows CI job. None passes a change that should fail
+in the cases the review named; each is a neighbour not yet covered.
+
+1. **A deleted symlink named `*.md` passes the gate as a plain document.** Its former blob is the link's target path,
+   which no record classifier claims, so `former_plain_doc` lets it through.
+2. **`adr-debt`'s report lines print native separators.** Its could-not-read and skip lines now print `/` on every
+   platform; the report lines built from `scan_dir / rel` still print `\` on Windows. No test reads them there.
+3. **`qh-impact` does not see build constraints outside test files.** A test whose helper sits in a build-tagged
+   non-test file, or a cgo-only test file, is selected as runnable; `go test -run` may then run less than it names.
+4. **`qh-impact` defers more than it must in two shapes.** A fallback-found test that duplicates a selected Node test,
+   and a test-less Go package changed beside a tested one, both send the change to the full check. Safe, not cheap.
+5. **`tests/artifact-key.test.mjs` "a verdict recorded through a symlinked path is found again at the turn end"** fails
+   on the local host at the base as well as with these changes; not seen in CI.

@@ -9,7 +9,8 @@ Code review with an execution gate: no verdict on read-only evidence.
 
 ## Route by Risk
 
-The coordinator routes review depth by `quality-harness:quality-policy`'s risk table. A delegated
+The coordinator routes review by lane first, then by `quality-harness:quality-policy`'s risk table:
+FIX/PoC runs no review panel, READY gets one fresh review, HOTFIX gets a same-day review row. A delegated
 reviewer does not re-route, and does not pull that policy into its own context.
 
 Parallel reviewers are justified only for genuinely independent concerns. Do not create a panel
@@ -20,12 +21,13 @@ contract, and it applies the blocking criteria below.
 
 ## Execution Gate (before any verdict)
 
-A verdict issued from reading alone is prose interpretation — run something first:
+A verdict issued from reading alone is prose interpretation, so it rests on executed evidence:
 
-- Run the smallest relevant test scope for the touched code. Expand only if the change affects
-  shared behavior. Paste command + exit code into the review.
-- If the change belongs to an ADR task, run its `## Acceptance` command.
-- Run lint/type checks when they are part of the repo's normal safety net.
+- Take the coordinator's observed command, exit code and output as the evidence. A reviewer runs a test
+  only when it has no evidence, and then the one named test. The test budget lives in `quality-policy`.
+- Run a task's `## Acceptance` command in the READY lane only; the PoC and HOTFIX lanes skip it.
+- Run lint/type checks only when they are part of the repo's normal safety net and not already in
+  the evidence.
 - If nothing is runnable (docs-only, no test infra), state that explicitly — the verdict is then
   marked evidence-limited.
 
@@ -70,8 +72,8 @@ Read the full diff, the touched functions, and their direct callers. Check invar
 logic, state mutation, auth checks, error paths, rollback. Look for: wrong condition or missing
 branch, invalid input/state assumptions, partial writes, auth bypass, race conditions, silent
 failure, false success reporting.
-Output blocking findings only (`## Blocking findings` above), each with 5-Whys (below): Where / Symptom / Why chain / Root cause /
-Smallest fix. Gate: material findings stop the review; after fixes rerun Pass 1.
+Output blocking findings only (`## Blocking findings` above), each with Where / Symptom / Why chain /
+Smallest fix (5 Whys, below, only for a finding that becomes a record or gate change). Gate: material findings stop the review; a fix reruns Pass 1 once.
 
 ### Pass 2: Integration and Wiring
 
@@ -80,7 +82,7 @@ Trace producers, consumers, side effects. Check event flow, state ownership, con
 runtime apply paths, lifecycle boundaries. Look for: duplicate mutation paths, unwired handlers,
 stale caches, mismatched request/reply behavior, changed contract not reflected downstream, runtime
 "hot apply" claims without real application, orphan tools/events/traits.
-Gate: issues stop; after fixes rerun Pass 1 then 2.
+Gate: issues stop; a fix reruns Pass 2 once.
 
 **Complexity is a question to ask here, never a number to enforce.** When a function's branching
 makes you re-read it to answer "what selects this?", say so as a finding about the specific
@@ -98,8 +100,16 @@ Check user-visible flows, error messages, retries, reload behavior, pending stat
 unsupported actions still exposed. Look for: optimistic UI without acknowledgement, unsaved state
 loss, misleading success messages, poor delete semantics, tests missing for the real failure mode,
 logs that hide root cause.
-Gate: rerun Pass 3 for UI/message/test-only fixes; rerun 1→2→3 if the fix touches logic, state, or
-wiring.
+Gate: a fix reruns only the pass that found it, once; the gate runs once after the last fix.
+
+### Adversarial pass: changes to anything that answers pass/fail
+
+For a gate, a check, a test selector, a reader, or a cached verdict. Take the guarantees from the
+requester's own words (the request, the record, the issue), not from the diff. Build and run
+neighbour inputs that keep the answer green while a guarantee is broken: a deletion for an addition, a
+rename, a partial or mixed change, another tree, a stale cache, an input that prints the success
+words. Each green-while-broken input is a finding with the command that reproduces it. At most two
+rounds (attack, fix, attack again); what remains goes to the backlog with its evidence.
 
 ## Test Review Standard
 
@@ -111,18 +121,24 @@ wiring.
 - If the bug came from wiring, state ownership, stale cache, async timing, or authorization, ask
   for a test that exercises that exact path.
 - Flag flaky time-, order-, or network-dependent tests.
-- Flag over-mocking that hides integration gaps, and tests that only mirror the implementation.
-- Reject test plans that never try to break the code.
+- Flag over-mocking that hides integration gaps, and tests that only mirror the implementation. Ask for
+  the Real/Fake port passed in and the guard that counts direct outside calls, not only for fewer mocks.
+- Reject test plans that never try to break new non-test behavior. A pure test refactor is exempt: it
+  proves itself by the same tests passing.
 
 ## Loop Protocol
 
-Fix from Pass 1 or 2 → rerun 1, 2, 3. Fix from Pass 3 only → rerun 3 unless logic/state changed.
-Stop when one full cycle produces no new material findings. Same finding survives 3 loops →
-escalate and state the design problem explicitly.
+One review pass plus one fix, then the caller revalidates once. A fix reruns only the pass that found
+it, once. There is no until-clean loop by default; the caller asks for one. A finding that survives
+its fix is escalated with the design problem stated explicitly.
+
+A reviewer sends its findings as one batch and stops early only when a finding invalidates the checks
+still to run. After a fix, verify each finding against the fix and against what the fix could have
+disturbed, not only the line it changed.
 
 ## 5 Whys Root Cause
 
-For every blocking finding: state the symptom → ask why until a design/assumption/structural
+Only for a finding that will become a record or gate change: state the symptom → ask why until a design/assumption/structural
 root cause (3–5 levels, don't force 5). Each "why" must cite code evidence. Validate the proposed
 fix targets the root cause; if it only masks the symptom, say so and note the residual. Root cause
 outside the diff → residual risk. Root cause reveals the change solves the wrong problem →

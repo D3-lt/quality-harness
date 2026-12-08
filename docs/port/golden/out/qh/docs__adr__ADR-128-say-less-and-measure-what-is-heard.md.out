@@ -1,0 +1,4 @@
+[PASS] docs/adr/ADR-128-say-less-and-measure-what-is-heard.md + docs/adr/ADR-128-say-less-and-measure-what-is-heard/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-r2-is-retired.md: T1 is done, and S2, S4 name [proof: human: …] with no '· human-observed ·' sign-off in its Verification Log; record what a human observed with `adr-verify T1-r2-is-retired.md --human "…"`. This is advice: done is unchanged
+  advice: T2-own-commit-is-not-news.md: T2 is done, and S2 names [proof: human: …] with no '· human-observed ·' sign-off in its Verification Log; record what a human observed with `adr-verify T2-own-commit-is-not-news.md --human "…"`. This is advice: done is unchanged
+  advice: T2-own-commit-is-not-news.md: T2: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

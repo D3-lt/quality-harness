@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-081-qh-check-reads-its-own-ledger.md + docs/adr/ADR-081-qh-check-reads-its-own-ledger/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-skip-a-passed-tree.md: T1, T2-a-fast-check-for-commit.md: T2: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

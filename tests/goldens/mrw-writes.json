@@ -48,32 +48,6 @@
     }
   ],
   "ledgers": {
-    "passes/mrw-1.jsonl": [
-      {
-        "at": "<time>",
-        "pass": "<id>",
-        "event": "pass.started",
-        "pid": "<n>",
-        "targets": [
-          "<repo>/src/a.js"
-        ]
-      },
-      {
-        "at": "<time>",
-        "pass": "<id>",
-        "event": "pass.gated",
-        "path": "<repo>/src/a.js",
-        "blob": "1df3032e75cb45e568d2741f3dbf4ba4b11d547f91e906e0563bc9990d9cf07e",
-        "complete": true,
-        "findings": null
-      },
-      {
-        "at": "<time>",
-        "pass": "<id>",
-        "event": "pass.ended",
-        "reason": "done"
-      }
-    ],
     "sessions/mrw-1.jsonl": [
       {
         "at": "<time>",
@@ -108,20 +82,6 @@
           "index": "<sha>",
           "head": "<sha>"
         }
-      },
-      {
-        "at": "<time>",
-        "event": "artifact.pass",
-        "token": "<id>",
-        "targets": 1
-      },
-      {
-        "at": "<time>",
-        "event": "artifact.gated",
-        "path": "<repo>/src/a.js",
-        "blob": "1df3032e75cb45e568d2741f3dbf4ba4b11d547f91e906e0563bc9990d9cf07e",
-        "complete": true,
-        "pass": "<id>"
       }
     ]
   }

@@ -36,7 +36,7 @@
       "tests": [
         "tests/gates.test.mjs"
       ],
-      "from": "could not run: {home_shown(md)} — ",
+      "from": "could not run: {home_shown(md.as_posix())} — ",
       "to": "could not run: {md} — ",
       "only": "^(?:a could-not-run line shows a path under the home directory as ~)$"
     },
@@ -224,6 +224,26 @@
       "from": "    paths = sorted(p for p in walk(scan_dir, unlisted=unlisted) if not markdown or p.name.lower().endswith(\".md\"))",
       "to": "    paths = sorted(p for p in walk(scan_dir, unlisted=unlisted) if not markdown or p.name.endswith(\".md\"))",
       "only": "^adr-debt and adr-verify read a .MD file$"
+    },
+    {
+      "label": "adr-debt scans a negative golden fixture below a named dir",
+      "file": "plugin/bin/adr-debt",
+      "tests": [
+        "tests/negative-fixtures.test.mjs"
+      ],
+      "from": "        if not under_uninteresting_directory(p.relative_to(scan_dir)):",
+      "to": "        if True:",
+      "only": "^adr-debt over docs skips a golden fixture whose README is a directory and still reports a real record$"
+    },
+    {
+      "label": "adr-debt skips a fixture tree without saying so",
+      "file": "plugin/bin/adr-debt",
+      "tests": [
+        "tests/negative-fixtures.test.mjs"
+      ],
+      "from": "        if skipped:",
+      "to": "        if False:",
+      "only": "^adr-debt over docs skips a golden fixture whose README is a directory and still reports a real record$"
     },
     {
       "label": "ADR-092 T7: adr-debt's regular-file read",

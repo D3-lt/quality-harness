@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-034-a-corpus-root-is-a-question-not-an-empty-answer.md + docs/adr/ADR-034-a-corpus-root-is-a-question-not-an-empty-answer/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-a-corpus-root-is-enumerated.md: T1: marked done but has no first-red test-lock-sha256 — UNPROVEN, not a skip of the lock; the log holds no red row and a green never locks, so a red run is required: set the implementation aside (never the tests), run adr-verify for the red, restore it, then run adr-verify for the green (advisory: an entry recorded before 2026-09-13)

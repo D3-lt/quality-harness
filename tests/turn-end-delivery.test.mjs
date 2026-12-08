@@ -70,7 +70,10 @@ test('a finding delivered to the agent for this tree is not delivered again, and
   assert.match(context(hook(stop())), /qh-check/, 'a changed tree is said again')
 })
 
-test('an artifact finding imported on an event that cannot reach the agent stays pending for the next Stop', { skip }, t => {
+// ADR-080: the artifact pass runs once at the pre-merge gate, never from a turn end, so no Stop or SubagentStop says an
+// artifact finding to anyone; the four tests below that pinned its delivery now pin its absence.
+const ARTIFACT_FINDING = /Artifact validation failed/
+test('a bad record is not gated at SubagentStop or Stop, so no turn end says an artifact finding', { skip }, t => {
   const box = sandbox(t)
   const repo = fixtureRepo(box, 'pending', BASE)
   const session = 'pending-1'
@@ -79,13 +82,11 @@ test('an artifact finding imported on an event that cannot reach the agent stays
   const bad = path.join(repo, 'docs', 'adr', 'ADR-001-bad.md')
   mkdirSync(path.dirname(bad), { recursive: true })
   writeFileSync(bad, '# ADR-001: bad\n\nno status here\n')
-  // A subagent's turn end gates the record and says the finding where only the user sees it; the main agent's Stop must still
-  // hand it to the agent, once.
   hook(wrote(bad))
   const atSubagent = hook({ hook_event_name: 'SubagentStop', agent_type: 'general-purpose', last_assistant_message: 'Wrote it.' })
-  assert.match(atSubagent.stdout?.systemMessage ?? '', /Artifact validation failed[\s\S]*ADR-001-bad/, 'the finding was first said to the user')
+  assert.doesNotMatch(atSubagent.stdout?.systemMessage ?? '', ARTIFACT_FINDING, 'not said to the user at a subagent turn end')
   assert.equal(context(atSubagent), '', 'and not to an agent')
-  assert.match(context(hook(stop())), /Artifact validation failed[\s\S]*ADR-001-bad/, 'the finding said only to the user is handed to the agent at Stop')
+  assert.doesNotMatch(context(hook(stop())), ARTIFACT_FINDING, 'nor handed to the agent at Stop')
 })
 
 test('the task-evidence nudge has an identity and is said once per tree', { skip }, t => {
@@ -132,7 +133,7 @@ test('an unreadable project configuration means the default, said as such', { sk
   mkdirSync(path.dirname(bad), { recursive: true })
   writeFileSync(bad, '# ADR-001: bad\n\nno status here\n')
   hook(wrote(bad))
-  assert.match(context(hook(stop())), /Artifact validation failed[\s\S]*ADR-001-bad/, 'an unreadable file declares nothing: the finding still reaches the agent')
+  assert.doesNotMatch(context(hook(stop())), ARTIFACT_FINDING, 'an unreadable file declares nothing, and Stop gates no artifact (ADR-080)')
 })
 
 // Found by the different-lineage review of the T2/T3 code (2026-10-12).
@@ -146,22 +147,22 @@ function badRecordGated(t, name) {
   mkdirSync(path.dirname(bad), { recursive: true })
   writeFileSync(bad, '# ADR-001: bad\n\nno status here\n')
   hook(wrote(bad))
-  // A subagent's turn end runs the pass; its finding is said where only the user sees it.
-  assert.match(hook({ hook_event_name: 'SubagentStop', agent_type: 'general-purpose', last_assistant_message: 'Wrote it.' }).stdout?.systemMessage ?? '', /Artifact validation failed[\s\S]*ADR-001-bad/)
+  // A subagent's turn end no longer runs the pass (ADR-080).
+  assert.doesNotMatch(hook({ hook_event_name: 'SubagentStop', agent_type: 'general-purpose', last_assistant_message: 'Wrote it.' }).stdout?.systemMessage ?? '', ARTIFACT_FINDING)
   return hook
 }
 
-test('a Stop that has already continued its turn adds nothing, even for a finding that arrived since', { skip }, t => {
+test('a Stop that has already continued its turn adds nothing, and the next Stop has no artifact finding to add', { skip }, t => {
   const hook = badRecordGated(t, 'continued-once')
   assert.equal(context(hook(stop({ stop_hook_active: true }))), '', 'a turn continued once is not continued again')
-  assert.match(context(hook(stop())), /Artifact validation failed[\s\S]*ADR-001-bad/, 'the finding waits for the next turn end')
+  assert.doesNotMatch(context(hook(stop())), ARTIFACT_FINDING, 'nothing waits for the next turn end')
 })
 
-test('a finding handed to a subagent is still the main agent\'s to hear', { skip }, t => {
+test('a subagent is handed no artifact finding, and neither is the main agent at its Stop', { skip }, t => {
   const hook = badRecordGated(t, 'subagent-heard')
   const subagent = hook({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'ls' }, agent_id: 'sub-1', agent_type: 'general-purpose' })
-  assert.match(context(subagent), /Artifact validation failed[\s\S]*ADR-001-bad/, 'the subagent was handed it')
-  assert.match(context(hook(stop())), /Artifact validation failed[\s\S]*ADR-001-bad/, 'and the main agent still hears it at its Stop')
+  assert.doesNotMatch(context(subagent), ARTIFACT_FINDING, 'the subagent was handed none')
+  assert.doesNotMatch(context(hook(stop())), ARTIFACT_FINDING, 'and the main agent hears none at its Stop')
 })
 
 test('turnEnd notify holds when the working directory has been deleted', { skip }, t => {

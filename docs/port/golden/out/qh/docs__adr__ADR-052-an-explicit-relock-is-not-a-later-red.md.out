@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-052-an-explicit-relock-is-not-a-later-red.md + docs/adr/ADR-052-an-explicit-relock-is-not-a-later-red/tasks · adr-lint 3.8.85 (<root>)
+  advice: T1-writer-records-an-explicit-relock-row.md: T1, T2-reader-uses-the-relock-map.md: T2: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

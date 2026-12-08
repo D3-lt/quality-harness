@@ -58,6 +58,7 @@ function world(overrides = {}) {
     if (line.startsWith('git merge-base --is-ancestor') && args[3] !== 'origin/main') return { status: (state.contained ?? []).includes(args[2]) ? 0 : 1, stdout: '', stderr: '' }
     if (line.startsWith('git merge-base --is-ancestor')) return { status: state.origin === SHA ? 0 : 1, stdout: '', stderr: '' }
     if (line === `git show ${SHA}:.github/workflows/selftest.yml`) return state.workflow === null ? { status: 128, stdout: '', stderr: 'fatal' } : ok(state.workflow)
+    if (cmd === 'sh' && /pre-merge-gate\.sh$/.test(args[0] ?? '')) return { status: state.gate ?? 0, stdout: '', stderr: '' }
     if (line === LANDING) { state.landBranch = true; return ok() }
     if (line.startsWith(`gh api repos/{owner}/{repo}/commits/${SHA}/check-runs`)) {
       const answer = state.checkRuns[Math.min(checkCalls, state.checkRuns.length - 1)]
@@ -303,4 +304,19 @@ test('land deletes the land branches of earlier shas it contains, and no other',
   const red = world({ checkRuns: [[[run(UBUNTU, 'failure'), run('windows', 'success', { id: 2 })]]], landHeads: [[merged, merged]], contained: [merged] })
   assert.equal(red.go(), 1)
   assert.equal(red.state.deleted, undefined)
+})
+// PR #55 review: the artifact pass left the turn end for the pre-merge gate, so the landing runs that gate, against the
+// forge's main, before its first push; a gate that is not green pushes nothing, and a dry run does not run it.
+test('land runs the pre-merge gate against origin/main before any push, and a red gate pushes nothing', () => {
+  const w = world()
+  assert.equal(w.go(), 0, w.said.join('\n'))
+  const gate = w.calls.findIndex(line => /^sh \S*pre-merge-gate\.sh \. [0-9a-f]{40} origin\/main$/.test(line))
+  assert.ok(gate >= 0 && gate < w.calls.indexOf(LANDING), `the gate ran before land/<sha> was pushed: ${w.calls.join('\n')}`)
+  const red = world({ gate: 1 })
+  assert.equal(red.go(), 1)
+  assert.ok(!anyPush(red.calls), 'a red gate pushes nothing')
+  assert.match(red.said.join('\n'), /pre-merge gate exited 1/)
+  const dry = world()
+  assert.equal(dry.go({ dryRun: true }), 0)
+  assert.ok(!dry.calls.some(line => line.includes('pre-merge-gate')), 'a dry run does not run the gate')
 })

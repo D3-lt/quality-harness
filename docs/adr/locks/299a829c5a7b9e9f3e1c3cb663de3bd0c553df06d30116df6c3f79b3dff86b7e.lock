@@ -1,0 +1,95 @@
+check@2	f7e251b503caefecba11221ad2cc2227706140573bea20d61d9987da7b605256
+body	tests/adr-next.test.mjs	--all reports every task and its state, including the done ones	3596199992725223fb6b7d565617b47d04e5ac7ba8e55ef21705ae57d23b0902
+body	tests/adr-next.test.mjs	--json carries the same three buckets and the same exit codes	9d5bae1ffc0928576d5191e8a3338343ece253467c9fd9d4286793b7aee4b9bf
+body	tests/adr-next.test.mjs	--json over a corpus root keys its answer by record	22e81a83b7b37c61c6bccae508f1767aab0c299f574607c053b486da527853b9
+body	tests/adr-next.test.mjs	--json over a path with no tasks directory answers in JSON	2bc2f06fb40ff1b2930d1911aba01233daf8d0c7db68ed5f93c93c5dcab11825
+body	tests/adr-next.test.mjs	SWE-bench's fail-to-pass list is a name, and a note saying something failed to pass still stops	1ddfd095bbd7c1f5da1e9e0194011d796013a31a5bb236618c19f61eebe02897
+body	tests/adr-next.test.mjs	a "NOT done:" follow-up list after an affirmation is not a stop, and the bare label still is	68967c1f33fb31b8eca3e547c3f2664b1fc6de852c7fad2d9d81297be51337f8
+body	tests/adr-next.test.mjs	a READY task says when it carries evidence that cannot prove its fence	821af952ef34cfd3eb12ee12f0dae94c64041bbf03c0620c89b82e0aadb99a4b
+body	tests/adr-next.test.mjs	a contract edge orders tasks that name no dependency at all	970c1c2d6f6a7e2f820db0612c307d3080b29ec7f72745c82a2acd63516f544f
+body	tests/adr-next.test.mjs	a corpus names an undecided record before offering its tasks as ready	871d566c4c81e937e753ae4fae354a7a772e46d6856479826b5f622906d1179c
+body	tests/adr-next.test.mjs	a corpus root reports every record it holds, instead of reading as empty	0a2e70372f0752a5b6e270abe475fc4ed9c86fcd2fc56999a293dc60beb1a99b
+body	tests/adr-next.test.mjs	a corpus root whose records have nothing ready exits 3, not 0	12c5830cd58fe30505e860d95c130997d6b5c121c46e0a1fb856c208814111ee
+body	tests/adr-next.test.mjs	a corpus with nothing left to do says so, and one that is stuck says why	0b6c1d4f9c8a7ae685be12223b23f8b05b708ff96ecfb5b758f5bf8cb23ed9a3
+body	tests/adr-next.test.mjs	a date-named record never borrows a dated folder that no record names	06bbc21e39afabfc68dacd059fc6ac1d6036bcbb3217afba78fb0a6a2082235d
+body	tests/adr-next.test.mjs	a date-named record never borrows another record's tasks	e8058dbb6947cfff5c0fab86dd9d0b9b1930928fa81bbffec292ae062a613458
+body	tests/adr-next.test.mjs	a dependency on a conflicted task in another record cannot be evaluated	0e17c4239b9602093da3cc9dba1da570e273d26e2cfe0bdc4e5df44c52636b66
+body	tests/adr-next.test.mjs	a dependency on a missing task blocks, and a task git lists but the disk lacks is stopped	75aa11339ac74918fada37f81d4b53ff8f3448d12afabe772cf09214e26ee90f
+body	tests/adr-next.test.mjs	a directory holding neither records nor tasks is refused, not called clean	61e1cd548a83ffef25f554ceca0bae4a284f4414295f041f8ddd15ac14f5a030
+body	tests/adr-next.test.mjs	a foreign record that cannot be read is not readiness	57e022a59ba92726fe0d7f941e82064e5a674cdafcd3ae8f25ca273f36a8c668
+body	tests/adr-next.test.mjs	a fully-read corpus with nothing ready is exit 3, a real verdict	63d51a5a111a08b83838e4d8a7060c1bc177ed350b3f4020d642bdc622cbf6ec
+body	tests/adr-next.test.mjs	a heading inside the Acceptance fence is not a heading: adr-next agrees with adr-verify's digest	37c2d4095de729cf2a9300b58934e538bd94c3908c0e8cef24614f8b6181d964
+body	tests/adr-next.test.mjs	a hostile task heading is quoted and defanged in the human output	e0f73e319ce5f69444974581df81b3f5f003a316642ce949d265c23ec40a8964
+body	tests/adr-next.test.mjs	a human sign-off that reports a PASS is still done	2d74665bdeadea636c63885a4ce5ef7a89511cc9595380ac5e6baa8a0aaf9ecc
+body	tests/adr-next.test.mjs	a human sign-off that reports a STOP is not counted as done	9b3e5f2e8bbc8b4355023b3add91bd02595347e526891c9a5f2672187491b3bc
+body	tests/adr-next.test.mjs	a human-observed task is told how to sign itself off	2860958f608c844533470563f53f8e0c08a48e60882f23a0362122a51cbf58d3
+body	tests/adr-next.test.mjs	a hyphenated name, a quoted stop word and a hook name are not verdicts, and a stop beside them still stops	b7890b0a5b5de06c7951b307e4bc0a2a702df11904fbc108e644d09338aeb83d
+body	tests/adr-next.test.mjs	a malformed foreign pointer is unevaluated, not ignored	6836d6929edc45fe3eed545fc74f316e244d41a34a079afaf17a1b2a092d2dc2
+body	tests/adr-next.test.mjs	a malformed foreign pointer never binds to a same-numbered local task	660790381399071a8baf21bf7634fefb206d75eadf0d209ce203b903aef6b476
+body	tests/adr-next.test.mjs	a negated stop word and a counter name are not verdicts, and the plain stop still is	4ccb0caffdeb21dbd3232ce724f8f6d587ef7167cf665255e1a1ce000b1edee5
+body	tests/adr-next.test.mjs	a negative word inside quoted program output does not stop an affirmative sign-off	4be54b0f3144976599b7adc4937e83188458a1ea8bd59f3e4167da13b18a0931
+body	tests/adr-next.test.mjs	a negative word used as a noun is not read as a verdict	d8c8c6bfff12ad71c753ad91b0d1341236c74aa8fed35dc4ccf34ee6cb4cb57d
+body	tests/adr-next.test.mjs	a negator directly before an affirmative is a stop, and a bare "not" elsewhere is not	1aa871f4ff0b5d5ac8bc6e41ee58114c84b053032d117df6267ee2c413a0d7b3
+body	tests/adr-next.test.mjs	a pre-digest exit-0 row proves a single-line fence, and only that	b209c6c921f451c026bd9126764c5d91fbc0bae192826febf9c253374154ead3
+body	tests/adr-next.test.mjs	a qualified id in Consumes leaves the record rather than binding locally	6fba159174766bda01f0dc616ba778bd7f1d4c6c29818eb3adacf96a64959f43
+body	tests/adr-next.test.mjs	a quoted stop word is a mention only after a removal verb, and a verdict naming the word still stops	e01c38adcaffed41668c3cc00fa3f6afccbf4fd0b568a32d669417f96f2596a7
+body	tests/adr-next.test.mjs	a quoted title carries no zero-width character, and a BOM does not keep the heading mark	f1089e060b80b2a50aae6620ff3c642ce44b6e57242b0f198558090c35ded373
+body	tests/adr-next.test.mjs	a record folder is still answered as one record, not as a corpus of one	c295e860ccb6038f0046812731703a7c5f75777805367db746bf295264c21fc6
+body	tests/adr-next.test.mjs	a record is never given the tasks of another record that shares its number	dc8f90d6e95ecd1dd4306ead8816e66099272e78a23a7c5b9df075fc36f22895
+body	tests/adr-next.test.mjs	a record this tool could not read is not counted as a record holding nothing	1b42c95e7097be2c5752fc354c4fed99b704713d26e11f8a9b50b0d5731a0095
+body	tests/adr-next.test.mjs	a sh-labelled Acceptance fence adr-verify recorded is done to adr-next	fe3f4ba4bf34928f9d5054265ec645cd948072d763c779cf04b2006f5ed44fee
+body	tests/adr-next.test.mjs	a sign-off naming the Stop Condition section is not a stop, and a Stop Condition met still is	afc2d20a5165210a7f6d9df124a667f410379586a0fe587d4669ca5e677d8ea9
+body	tests/adr-next.test.mjs	a sign-off that says stop is honoured whatever the Acceptance is	e3b315283dd2a530f125f6a9a0219459d77c9e4fb8af26b840dc246f87c1c54e
+body	tests/adr-next.test.mjs	a status this tool could not read is unknown, never decided	d5aad08f06a2f53641119c3c6050def278ea81c626d66c735c70a5d89d6a3831
+body	tests/adr-next.test.mjs	a symlinked record finds the record file beside the link, not beside its target	a3a0093a4f208905849c4ab12739d71e19b11b5d3947fe87bfbe53cabb4560da
+body	tests/adr-next.test.mjs	a task file holding NUL bytes is stopped as unreadable, not offered as ready	28ee09b7f5005bb2becd61da990a3efcd420852befa7a868a8ccd8d504ce9c7b
+body	tests/adr-next.test.mjs	a task folder named for its own record is owned by that record and no other	b3271fa27a768cad6cf3ccf24108adfeb248cfa2827eec92a316bd162190495e
+body	tests/adr-next.test.mjs	a task holding unresolved merge-conflict markers is stopped, not done	1567da53ce271c8fedc7b8e1b108271edd3ec6c260bd8ac95041466ca015b364
+body	tests/adr-next.test.mjs	a task that depends on itself waits, and an unreadable owner is said	556c906f2b1ddc584d7b95f21feb0d1ff9306a794d32794fa9a27504a01209f8
+body	tests/adr-next.test.mjs	a task waiting on an OUTSIDE event is not offered as ready	88c8a636b2e92842e51453eae810deeb51cee09720660456868326778ff381ac
+body	tests/adr-next.test.mjs	a task waiting on another record's incomplete task is blocked, and says which	6c9b123cbd8d2d40beb6f4e528233330365d32a1c928223e9f96a0a46a6374c7
+body	tests/adr-next.test.mjs	a task whose Acceptance fence cannot be read says so, not that the fence changed	c60defa7e0c8f3350f83ecf837672ab7c047b6455d7d1aacbac04e7ceb8d0852
+body	tests/adr-next.test.mjs	a task whose code fence never closes is READY with a note saying its sections could not be read	5038d2e316e818e95e9ae7c7b860c0e4f1cba02509c620919c6bc84fb3ba5052
+body	tests/adr-next.test.mjs	a task whose sign-off says stop is not offered as ready	1258a74f32236be6cf9544b6386f38b06076f0a35ed09146067888b62ea5475b
+body	tests/adr-next.test.mjs	a task with no sign-off and no open dependency is still ready	2df723ec079e2bdd875706387ef3bd8db836669b3f8d030264fbe0e3627e5159
+body	tests/adr-next.test.mjs	a task withdrawn in its own Status is not offered as the next thing to build	d92d48078c37adcf7845b7da8fed9c7ae1bdf8ca7ea860c03afbae7f9077cb42
+body	tests/adr-next.test.mjs	a tasks directory reached through a link is owned by the record beside the link	e83f0aa83d2c0947b6268616fa037f953ff530623bc0ec078ec2bc048a353607
+body	tests/adr-next.test.mjs	an undecided record is named as undecided, and its tasks are still answered	e92e9ad64e0f97b9df0215c89718125c2fd73dd2feca2b9ae248e7c6b613550c
+body	tests/adr-next.test.mjs	an unreadable task is marked in the JSON, and the acceptance line is quoted corpus text	fc2808bcab66cb76c4e1650f4b889b0466fcd29119b39b2fe9f47272b80969d8
+body	tests/adr-next.test.mjs	an unrecognised Status is not actionable, because unknown is not evidence of wanted	1aac089cb87063fb6e81d8e885dad9a003fb46c84c86a7ad74dd0a5aeb518958
+body	tests/adr-next.test.mjs	every way of asking the wrong question is refused, not guessed at	86828a2b4fc0dd8ad8b778f054386aaedc3643e925713895d42cab372fd268e0
+body	tests/adr-next.test.mjs	failing or mismatched evidence does not make a task done	e24a0bbf30988cec271c1be5284988b247386fd9becc462e50411b8570ce136b
+body	tests/adr-next.test.mjs	nothing ready plus an unreadable record is exit 1, not exit 3	6e9d7c400848a1302742cad8d533a30c767e0497417678c55c38035280b1d524
+body	tests/adr-next.test.mjs	tasks with no owning record are said to have none, apart from an unreadable one	9fc53e849ee8340f7557beeebebbc80267077fac14588e5939c53f7e80a24cc3
+body	tests/adr-next.test.mjs	the ADR is enough: adr-next finds the tasks directory beside it	6223ac43c9399fbd6a256be1c1df848c503dc5dd21006f2b48db096626d65567
+body	tests/adr-next.test.mjs	the automated verification command gives Bash the exact task path	9f04c0598906bfb7517587a52e6b4e4f012b28e14ce72deaeff4bc1575af5333
+body	tests/adr-next.test.mjs	the human verification command gives Bash the exact task path	7e631ed018bcd12ea295f026625af541dab2969ad866eaf12bf8adbe82d7c20d
+body	tests/adr-next.test.mjs	the next task is the first with nothing open in front of it	9db950659383cc926c5b033788bf04bc99ea299a9d602a19e8fa38a7b3e221c2
+body	tests/adr-next.test.mjs	the single-record --json answer carries the owning record status	2639343c29553724b27e06e0ee92c03a0ef6a9ec41cf8f401705640658a7b4f4
+body	tests/adr-next.test.mjs	the statuses a task normally carries still route as before	b2f1bb7f4741b4c5d700dd21baeed47f7880e0d71c4f17605efc073edd8c8d04
+body	tests/adr-next.test.mjs	the verb forms of a negative word are still read as a stop	cf6feaab24e9a49ef0d349908d6335a461d957f2ce505c6ea0586e571ead9c46
+body	tests/adr-next.test.mjs	tool-written evidence outranks the task file's own Status word	f27a6876dd9ad524154dceda8dee1225cc49662d7f3a8b5cfd12c7f36f4c8159
+body	tests/adr-next.test.mjs	two task files declaring one id are stopped as UNPROVEN, and both are named	0ef1b2df87526fc55f01a71a6e79bdb46cb08f7f27bc9b83532f1897ad0031dd
+body	tests/adr-next.test.mjs	two tasks with nothing in front of them are both offered	d7c86e66e3a9fc6649ef17fbbcf824251653f796ae0bb4c285ed68b533fdb80a
+body	tests/foreign-commit.test.mjs	a -C path that reaches this repository's git directory is never foreign	2960fbe4cc1963c94148431c5995afa981939e1de38e5d7f5838b11375fca741
+body	tests/foreign-commit.test.mjs	a commit message repeated as data is masked in each of its words, and a copy that is code still refuses	11bdafec2d5d00b8440f19ce4974cc069be8c0d87eb8b39ecd48c45c4cb5c043
+body	tests/foreign-commit.test.mjs	a literal -C commit into another repository is advised, armed or not, unchecked or fast-pass	a645e49279b5c5d0bd52cbdd3ff6a98aa9b9704fd570c76c762e9a4b64686246
+body	tests/foreign-commit.test.mjs	a literal cd into another repository, then one commit, is advised, and every other cd keeps the refusal	399fad2bfff8be8dd8042a4c56a39bcf810ce02bdda7e937e7506d0f5ffaa880
+body	tests/foreign-commit.test.mjs	a literal repeated as data keeps no refusal, and the three code-again spellings still refuse	0a71270b3870e6675c689febe01dee43d18462e470c5ab53ff5eaa291cd0b78a
+body	tests/foreign-commit.test.mjs	a probe that fails proves nothing, and the probe is bounded and hidden	c9769ad3a766e8446fe1f7f8be8dd6a4f6cdbb76f1bd3e3fc0a51657d7ac4dba
+body	tests/foreign-commit.test.mjs	arithmetic, a here-string and a command before the commit keep the refusal	ef359f2bece31aea2aa679a0328a34df387857dfeec5d81ee321a46236dde6b2
+body	tests/foreign-commit.test.mjs	literal data is not arithmetic, and an expansion of it still is	b37fa081041e251df9ffe2a2d0acda04a3a0956e5cbc9f31c878d1b1d836118b
+body	tests/foreign-commit.test.mjs	tests/foreign-commit.test.mjs is in the declared fast check	455a451544b7354878f510870bae2333a1e370ef0a95f922456fa62fd8e7cd40
+body	tests/foreign-commit.test.mjs	the occurrence masked is the message, not the same spelling run as code before it	5c831cbc938a20b52cde2baef3f53795fa2f07be4df5ba0bbbbfb91695bf8616
+body	tests/foreign-commit.test.mjs	the person told of a commit into another repository is told why it was allowed	3f45ae28ecb8c6fc22f05ba4e28f2943446939c09965798c3351f0ec9dabca0c
+body	tests/foreign-commit.test.mjs	the session helper runs the hook the implementation seam names	d1f3d549553f822798f3d27ceb1f201643c4f727bd8f59434030b6eed09663d1
+body	tests/foreign-commit.test.mjs	what runs beside the commit, or redirects it, keeps the refusal	29d7ed823dad2aefd379352312372c3a41002fb80228ec151c31e4bf741261e1
+body	tests/log-receipts.test.mjs	a hand-typed uncommitted log row is refused, and every row adr-verify writes carries a receipt	5d417f4e6da84fdbda344171daf6afc844e3c6b0cfbfc42bf8f51aa7b1e918d2
+body	tests/log-receipts.test.mjs	a moved task keeps the rows HEAD holds, and a row new to it still needs a receipt	8c827a50905976e89cc558199d1d9b859de29285a83580fc7c40bba8d32cf7fd
+body	tests/log-receipts.test.mjs	a row from a task no receipt names says its writer may predate receipts	65235329b75a9ba742ac5f40f61d31092b10f915b20332fbabe678f066912cfa
+body	tests/log-receipts.test.mjs	a task HEAD does not hold still needs a receipt for every row, and a moved task keeps its receipts	3a3dee9feb79f203b88dd91504ca2c9d1ce82d4212115cdefcc3a904b19cdb5a
+body	tests/log-receipts.test.mjs	the receipt times the fence and lock separately, including a relock with no fence	5b011e6a299d78390bba0ab165e4723cc50b0925e6d1bb77a59d24ae669685df
+body	tests/qh-core-parity.test.mjs	the Go classifier answers every literal of the classifier's own tests as the Node one does	537ee74bbeb3696dc04cb87753dc09c559bd02ae26d12b2c6c0a7d0388cf8d3d
+body	tests/qh-core-parity.test.mjs	the Go core judges what a context holds as the Node module does	f89ae9f41cfd1ea08c1f27d84fe2affa595573616b3974e324bf4a3600b431d6
+body	tests/qh-core-parity.test.mjs	the Go core reads the same fields and tree as the Node classifier	ff9023347806e91579e57fa3fdaf43208f135d5077da4ef29b393556b9a7fb1e
+body	tests/qh-core-parity.test.mjs	what a session leaves outside the ledgers, and what the next one reads back, is the same from either implementation	ad1e7f77e2b4de111ee021486c24e79e9634e4908277592632cc1dcaebe8d4f2

@@ -29,7 +29,9 @@ test('the corpus-chaos skill carries the release-loop protocol', () => {
   assert.match(runner, /checkout at the release-candidate sha/)
   assert.match(runner, /installed plugin cache[^\n]*\n?[^\n]*`at: null`/)
   const asker = section('Asker')
-  assert.match(asker, /once per batch/)
+  // The lanes change: the stacked tip is probed once, at one sha, and nobody waits per batch for fixes or CI.
+  assert.match(asker, /Probe the stacked tip once, at one sha/)
+  assert.match(asker, /do not wait per batch/)
   for (const shape of ['Rust', 'Go', 'Laravel', 'SPA', 'static site', 'Windows']) assert.ok(asker.includes(shape), `the roster names ${shape}`)
   for (const triage of [/false refusal or a fail-open[^.]*this batch/, /wording[^.]*next batch/, /corpus's own problem[^.]*its owner/, /by design[^.]*recorded/]) {
     assert.match(asker, triage)

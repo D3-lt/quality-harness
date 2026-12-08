@@ -1,0 +1,2 @@
+[PASS] docs/adr/ADR-075-a-campaign-runs-in-a-worktree-and-says-its-load.md + docs/adr/ADR-075-a-campaign-runs-in-a-worktree-and-says-its-load/tasks · adr-lint 3.8.85 (<root>)
+  advice: T2-a-campaign-runs-in-a-worktree.md: T2, T3-a-campaign-in-the-checkout-names-who-it-exposes.md: T3: lock map was taken by `adr-verify --relock --replace-hashes` — weaker than first-red

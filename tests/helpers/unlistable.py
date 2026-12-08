@@ -39,4 +39,7 @@ def walk(root, pattern="*", is_link=record._is_link, unlisted=None, list_dir=Non
 
 record.walk = walk
 sys.argv = [gate, *arguments]
+# The seam above patches the Python walk, so the gate must run as Python: the Go door (bin/go/adr-lint) would exec
+# away and never reach it. The Go build has its own walk, proven by the chmod 000 twin in tests/walk-unlisted.test.mjs.
+os.environ["QH_ADR_LINT"] = "py"
 runpy.run_path(gate, run_name="__main__")

@@ -105,6 +105,7 @@ func goModule(in In, mod string, files []string, hunks map[string][]Span) (Out, 
 		states[p.Rel] = s
 		order = append(order, s)
 	}
+	var out Out
 	var rest, modFiles []string
 	touched := map[*pkgState]bool{}
 	code := map[*pkgState][]string{} // changed files of each package other than its _test.go files
@@ -116,6 +117,14 @@ func goModule(in In, mod string, files []string, hunks map[string][]Span) (Out, 
 			}
 			modFiles = append(modFiles, f)
 			continue
+		}
+		// A surviving test in this or another package cannot stand in for a removed test.
+		if strings.HasSuffix(f, "_test.go") {
+			info, err := fs.Stat(in.FS, f)
+			if err != nil || !info.Mode().IsRegular() {
+				out.Unreached = append(out.Unreached, f)
+				continue
+			}
 		}
 		s := nearestPkg(states, path.Dir(rel))
 		if s == nil {
@@ -182,7 +191,6 @@ func goModule(in In, mod string, files []string, hunks map[string][]Span) (Out, 
 			break
 		}
 	}
-	var out Out
 	for _, s := range order {
 		if !impacted[s] {
 			continue

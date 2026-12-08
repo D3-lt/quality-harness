@@ -623,7 +623,7 @@ function statSyncDirectory(directory) {
 
 // runArtifactBatch keeps one Node runner per boundary while each shell keeps its
 // own timeout and process-tree cleanup. The deadline includes caller startup work.
-export async function runArtifactBatch(raw) {
+export async function runArtifactBatch(raw, landing = false) {
   let batch
   try { batch = JSON.parse(raw) } catch {}
   if (!Array.isArray(batch?.paths) || batch.paths.length === 0
@@ -639,7 +639,13 @@ export async function runArtifactBatch(raw) {
   // path's gate wrote there, so a pass behind the boundary can keep a verdict
   // and its findings on one line (ADR-080).
   // Only a caller that asked for it gets `said`: the others read stdout as before.
-  const report = (filePath, complete, said = '') => process.stdout.write(`${JSON.stringify({ gated: filePath, complete, ...(said && batch.said === true ? { said } : {}) })}\n`)
+  let completed = 0
+  let findings = false
+  const report = (filePath, complete, said = '') => {
+    if (complete) completed++
+    if (said.trim()) findings = true
+    process.stdout.write(`${JSON.stringify({ gated: filePath, complete, ...(said && batch.said === true ? { said } : {}) })}\n`)
+  }
   const history = archiveHistory(batch.paths, batch.deadline)
   for (const [index, filePath] of batch.paths.entries()) {
     const remaining = batch.deadline - Date.now()
@@ -688,6 +694,8 @@ export async function runArtifactBatch(raw) {
   }
   // All paths were attempted; individual shell records carry execution failures.
   finish('processed', { status: 0 })
+  if (landing && findings) return 1
+  if (landing && completed !== batch.paths.length) return 3
   return 0
 }
 
@@ -725,7 +733,7 @@ export async function runEditGate(raw) {
 
 if (isMainModule(import.meta.url)) {
   process.exitCode = process.argv[3] === '--batch' && process.argv[2] === 'facts-gate-dispatch.sh'
-    ? await runArtifactBatch(await readStdin())
+    ? await runArtifactBatch(await readStdin(), process.argv[4] === '--landing')
     : process.argv[2] === 'facts-gate-dispatch.sh'
       ? await runEditGate()
       : await runShellHook(process.argv[2])

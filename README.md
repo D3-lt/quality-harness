@@ -178,12 +178,8 @@ plugin; `sync-standalone.mjs --link --apply` replaces them with forwarders.
 - A bare gate name on `PATH` runs the installed release. Name the working-tree path to test an edit.
 - A marketplace added from a local path also copies ignored files, so it is larger than a
   published install.
-- For a PR to `main` changing a live ADR task, open **Actions → Task Acceptance** and find the run
-  named for the PR number and head commit. The workflow and verifier come from the protected default
-  branch. The summary lists each task, its command and Acceptance digest, or UNRUN with a reason.
-  Each runnable task gets a fresh offline Linux container with Bash, Git, Python and Node.
-  Its job log records the result at the requested commit. Earlier Verification Log rows keep their
-  original provenance.
+- To check a task against the current tree, run `python3 plugin/bin/adr-verify <task.md>`.
+  The verification log records the command, result and commit.
 
 This repository gates itself with the same tools, and [docs/BACKLOG.md](docs/BACKLOG.md)
 records each time its own checks were wrong.

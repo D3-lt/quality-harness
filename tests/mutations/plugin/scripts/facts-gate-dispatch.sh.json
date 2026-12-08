@@ -4,8 +4,8 @@
       "label": "a deleted Markdown file whose former text was a record passes as a plain document",
       "file": "plugin/scripts/facts-gate-dispatch.sh",
       "tests": ["tests/pre-merge-gate.test.mjs"],
-      "from": "    [ -z \"$(route_of)\" ]\n",
-      "to": "    true\n",
+      "from": "    route=$(route_of)\n    case \"$route\" in",
+      "to": "    route=''\n    case \"$route\" in",
       "only": "^a stack that deletes a record-shaped markdown file outside an archive catalog is RED and names it$"
     },
     {
@@ -413,8 +413,8 @@
         "tests/gates.test.mjs"
       ],
       "only": "shown inside a code block is an example",
-      "from": "structure=$(unfenced \"$f\" 2>/dev/null)",
-      "to": "structure=$(bom_free \"$f\" 2>/dev/null)"
+      "from": "structure=$(unfenced \"$f\" 2>/dev/null)\n",
+      "to": "structure=$(bom_free \"$f\" 2>/dev/null)\n"
     },
     {
       "label": "§297: record sections are read from the unfenced text",

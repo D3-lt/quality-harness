@@ -260,22 +260,33 @@ git_was_file() {
   return 1
 }
 
-# Whether a missing Markdown path was a plain document: its former text, read from the first history base that held it
-# as a file, is claimed by no gate arm (route_of, on a copy at the same repository-relative path, so the path rules hold
-# too). Fails when that text cannot be read or when it was an artifact: the caller then keeps its could-not-classify.
-former_plain_doc() (
-  local in_repo in_repo_rel b copy
+task_ref_of() {
+  bom_free "$1" | sed -nE '1s/^# (Task )?(ADR-[^: ]+).*/\2/p'
+}
+
+# Classify a deleted Markdown file from the first tree that held it. A task's former title identifies the live
+# record whose task set must still pass. A symlink blob contains a target path, not the document it used to name.
+former_markdown_kind() (
+  local in_repo in_repo_rel b copy route
   repo_path_of "$1" || return 1
   copy=$(mktemp -d) || return 1
   trap 'rm -rf -- "$copy"' EXIT
   for b in $(history_bases); do
-    [ "$(git -C "$in_repo" cat-file -t "$b:$in_repo_rel" 2>/dev/null)" = blob ] || continue
+    case "$(git -C "$in_repo" --literal-pathspecs ls-tree "$b" -- "$in_repo_rel")" in
+      '100644 blob '*|'100755 blob '*) ;;
+      '') continue ;;
+      *) return 1 ;;
+    esac
     mkdir -p "$copy/$(dirname "$in_repo_rel")" || return 1
     git -C "$in_repo" cat-file blob "$b:$in_repo_rel" > "$copy/$in_repo_rel" 2>/dev/null || return 1
     f=$copy/$in_repo_rel
     path_facts
-    structure=$(unfenced "$copy/$in_repo_rel" 2>/dev/null)
-    [ -z "$(route_of)" ]
+    structure=$(unfenced "$f" 2>/dev/null) || return 1
+    route=$(route_of)
+    case "$route" in
+      '') printf 'plain\n' ;;
+      task) [ "$tasks_index" = 0 ] && [ "$tasks_dir_lc" = tasks ] && printf 'task:%s\n' "$(task_ref_of "$f")" ;;
+    esac
     return
   done
   return 1
@@ -374,7 +385,7 @@ path_facts() {
 
 # Which gate a Markdown file's path and text route it to, the conditions of the gate chain below (each arm's comment there
 # says why): postmortem, record, task, spec or architecture; nothing when no arm claims it. Reads f, base, base_lc,
-# tasks_dir_lc, tasks_index and structure, so a deleted file's former text is routed by the same rules (former_plain_doc).
+# tasks_dir_lc, tasks_index and structure. A deleted file's former text uses the same rules in former_markdown_kind.
 route_of() {
   if [[ "$f" == */docs/postmortems/*.md ]] || is_postmortem "$f"; then
     echo postmortem
@@ -487,17 +498,23 @@ if [ -z "$archive_readme" ]; then
   fi
 
 fi
+deleted_task_ref=''
 if [ -z "$archive_readme" ]; then
   # Missing is could-not-look (ADR-005 / F-15), never a clean skip. Unreadable
   # existing files still fall through: -f is true, ADR-*.md can match by name,
   # and the UNPROVEN arm below names a file that exists but cannot be read.
-  if [ ! -f "$f" ]; then
+  if [[ ! -f "$f" && "$base_lc" == *.md ]]; then
+    former=$(former_markdown_kind "$f")
+    case "$former" in
+      plain) exit 0 ;;
+      task:?*) [ -d "$(dirname "$f")" ] && deleted_task_ref=${former#task:} ;;
+    esac
+  fi
+  if [ ! -f "$f" ] && [ -z "$deleted_task_ref" ]; then
     # A known deleted non-Markdown file still has a lock to check if a task names
     # it. A directory, a path Git never held, and a Markdown name whose former text
     # is unread or was an artifact keep their could-not-look: their role is not established here.
     # Batch argument 4 is the same answer, read in the batch's one history query; absent, ask git here.
-    # A deleted plain document has nothing to gate; its former text says so. An artifact's, or one unread, stays below.
-    [[ "$base_lc" == *.md ]] && former_plain_doc "$f" && exit 0
     case "$base_lc" in
       *.md) ;;
       *.*) if [ "${4+x}" = x ]; then [ "$4" = file ]; else git_was_file "$f"; fi && { lock_drift "$f"; exit $?; } ;;
@@ -513,9 +530,13 @@ fi
 path_facts
 # Titles are read from the unfenced text: a record's or a task's title is its own,
 # never an example's (BACKLOG §297).
-structure=$(unfenced "$f" 2>/dev/null)
 route=""
-[ -n "$archive_readme" ] || route=$(route_of)
+if [ -n "$deleted_task_ref" ]; then
+  route=task
+elif [ -z "$archive_readme" ]; then
+  structure=$(unfenced "$f" 2>/dev/null)
+  route=$(route_of)
+fi
 if [ -n "$archive_readme" ]; then
   gate="adr-retire-check"
   out=$("$BIN/adr-retire-check" "$archive_readme" 2>&1); rc=$?
@@ -555,7 +576,7 @@ elif [ "$route" = task ]; then
   # Resolve the ADR id from the task itself. Never pick the first nearby ADR: a wrong green
   # verdict is worse than an explicit ambiguity failure.
   tdir=$parent_dir; parent=$(dirname "$tdir")
-  adr_ref=$(bom_free "$f" | sed -nE '1s/^# (Task )?(ADR-[^: ]+).*/\2/p')
+  adr_ref=${deleted_task_ref:-$(task_ref_of "$f")}
   candidates=()
   shopt -s nullglob
   # Never above the repository: one directory up from a top-level folder is outside it, and a record another session left

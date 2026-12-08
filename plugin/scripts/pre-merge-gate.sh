@@ -37,7 +37,7 @@ git -C "$repo" worktree add --detach "$tree" "$tipsha" >/dev/null 2>&1 || { echo
 
 # 1. artifact pass + lock drift, once. The request is the batch contract of run-shell-hook.mjs. No delete filter and no rename
 # detection: a path that exists only at the base is judged too, or a landing that deletes a catalogued record passes with files=0.
-git -C "$tree" diff --name-only -z --no-renames "$basesha" "$tipsha" >"$scratch/files"
+git -C "$tree" diff --name-only -z --no-renames "$basesha" "$tipsha" >"$scratch/files" || { echo "pre-merge-gate: UNRUN could not list the changed paths"; exit 2; }
 files=$(tr -cd '\0' <"$scratch/files" | wc -c | tr -d ' ')
 request=$(node -e '
 const fs = require("fs"), path = require("path")
@@ -47,16 +47,21 @@ process.stdout.write(JSON.stringify({ paths, deadline: Date.now() + 300000, wind
 ' "$tree" "$scratch/files") || { echo "pre-merge-gate: UNRUN could not build the artifact request (node)"; exit 2; }
 artifact=ok
 if [ "$files" -gt 0 ]; then
-  # Both streams go through a pipe, never a file: the batch run from a detached caller exits 1 with a file for stdout
-  # (measured 2026-12-08), and its exit code is carried out through $scratch/rc.
-  # QUALITY_HARNESS_HISTORY_BASES: the batch's history read and the dispatcher's own lookups (historyBases, history_bases)
-  # look a deleted path up at the tip, then at the base.
-  { printf '%s' "$request" | ( cd "$tree" && QUALITY_HARNESS_HISTORY_BASES="$tipsha $basesha" CLAUDE_PLUGIN_ROOT=$(dirname "$here") node "$here/run-shell-hook.mjs" facts-gate-dispatch.sh --batch; echo $? >"$scratch/rc" ) 2>&1; } | cat >"$scratch/artifact.all"
-  status=$(cat "$scratch/rc" 2>/dev/null || echo 1)
-  [ "$status" -eq 0 ] || artifact="FAIL(exit $status)"
-  grep -q '"complete":false' "$scratch/artifact.all" && artifact="FAIL(incomplete)"
-  grep -v '^{"gated"' "$scratch/artifact.all" | grep -q '[^[:space:]]' && artifact="FAIL(findings)"
-  [ "$artifact" = ok ] || grep -v '^{"gated"' "$scratch/artifact.all" >&2
+  # The batch owns the verdict. Its stdout also contains informational messages about ordinary Markdown.
+  # Findings stay on stderr, including a missing or incomplete check.
+  status=0
+  # The session may postpone lint until landing. This batch owns a fresh ledger for that final pass.
+  printf '%s' "$request" | (
+    cd "$tree" && QH_ADR_LINT_DEFER=0 QUALITY_HARNESS_ADR_LEDGER="$scratch/adr-ledger" QH_LOCK_DRIFT_PASS= \
+      QUALITY_HARNESS_HISTORY_BASES="$tipsha $basesha" CLAUDE_PLUGIN_ROOT=$(dirname "$here") \
+      node "$here/run-shell-hook.mjs" facts-gate-dispatch.sh --batch --landing
+  ) >/dev/null || status=$?
+  case "$status" in
+    0) ;;
+    1) artifact="FAIL(findings)" ;;
+    3) artifact="FAIL(incomplete)" ;;
+    *) artifact="FAIL(exit $status)" ;;
+  esac
 fi
 
 # 2. the full project check, once per sha. The ledger is per worktree, so only the checkout that holds the tip can show a pass

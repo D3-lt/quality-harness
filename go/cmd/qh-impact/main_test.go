@@ -15,7 +15,7 @@ import (
 func wantPackages(t *testing.T, script string, dirs ...string) {
 	t.Helper()
 	for _, d := range dirs {
-		if !strings.Contains(script, "./"+d+")") {
+		if !strings.Contains(script, "'./"+d+"')") {
 			t.Errorf("no go test line for package %s in\n%s", d, script)
 		}
 	}
@@ -191,7 +191,7 @@ func TestEmitFallbackTestDefersToFullCheck(t *testing.T) {
 			t.Errorf("%v: code %d err %q script %q, want 3, %s named, no script", files, out.Code, out.Err, out.Script, want)
 		}
 	}
-	for files, want := range map[string]string{"go/e/e.go": "go test", "tests/amount.test.mjs": "node --test tests/amount.test.mjs"} {
+	for files, want := range map[string]string{"go/e/e.go": "go test", "tests/amount.test.mjs": "node --test './tests/amount.test.mjs'"} {
 		fake.Files = []string{files}
 		out := emit(emitIn{Repo: dir, Base: "base", Head: "HEAD", Outside: fake})
 		if out.Code != 0 || out.Err != "" || !strings.Contains(out.Script, want) {
@@ -232,7 +232,7 @@ func TestEmitUnreachedFileDefersToFullCheck(t *testing.T) {
 	for _, files := range []string{"tests/b.test.mjs", "tests/b.test.mjs docs/readme.md"} {
 		fake.Files = strings.Fields(files)
 		out := emit(emitIn{Repo: dir, Base: "base", Head: "HEAD", Outside: fake})
-		if out.Code != 0 || out.Err != "" || !strings.Contains(out.Script, "node --test tests/b.test.mjs)") {
+		if out.Code != 0 || out.Err != "" || !strings.Contains(out.Script, "node --test './tests/b.test.mjs')") {
 			t.Errorf("%v: code %d err %q script %q, want 0 and the node line of tests/b.test.mjs", files, out.Code, out.Err, out.Script)
 		}
 	}
@@ -360,19 +360,19 @@ func TestEmitExternalTestPackageIsSelected(t *testing.T) {
 	})
 	f.write("foo/foo.go", "package foo\n\nfunc Add(a, b int) int { return a + b + 1 }\n\nfunc Sub(a, b int) int { return a - b }\n")
 	out := emit(emitIn{Repo: f.dir, Base: "main", Head: "HEAD"})
-	if out.Code != 0 || !strings.Contains(out.Script, "-run '^(TestExt)$' ./foo") {
+	if out.Code != 0 || !strings.Contains(out.Script, "-run '^(TestExt)$' './foo'") {
 		t.Errorf("Add changed: code %d err %q script %q, want 0 and TestExt run", out.Code, out.Err, out.Script)
 	}
 	f.write("foo/foo.go", "package foo\n\nfunc Add(a, b int) int { return a + b }\n\nfunc Sub(a, b int) int { return a - b }\n")
 	f.write("foo/t.go", "package foo\n\ntype T struct{}\n\nfunc (T) M() int { return 2 }\n")
 	out = emit(emitIn{Repo: f.dir, Base: "main", Head: "HEAD"})
-	if out.Code != 0 || !strings.Contains(out.Script, "-run '^(TestExtM|TestMInt)$' ./foo") {
+	if out.Code != 0 || !strings.Contains(out.Script, "-run '^(TestExtM|TestMInt)$' './foo'") {
 		t.Errorf("method M changed: code %d err %q script %q, want 0 and TestExtM with TestMInt", out.Code, out.Err, out.Script)
 	}
 	f.write("foo/t.go", "package foo\n\ntype T struct{}\n\nfunc (T) M() int { return 1 }\n")
 	f.write("foo/foo.go", "package foo\n\nfunc Add(a, b int) int { return a + b }\n\nfunc Sub(a, b int) int { return a - b - 0 }\n")
 	out = emit(emitIn{Repo: f.dir, Base: "main", Head: "HEAD"})
-	if out.Code != 0 || !strings.Contains(out.Script, "-run '^(TestSubOnly)$' ./foo") {
+	if out.Code != 0 || !strings.Contains(out.Script, "-run '^(TestSubOnly)$' './foo'") {
 		t.Errorf("Sub changed: code %d err %q script %q, want 0 and only TestSubOnly", out.Code, out.Err, out.Script)
 	}
 }
@@ -403,7 +403,37 @@ func TestEmitConstrainedTestDefersToFullCheck(t *testing.T) {
 	}
 	f.write("foo/foo.go", "package foo\n\nfunc Add(a, b int) int { return a + b }\n\nfunc Sub(a, b int) int { return a - b - 0 }\n")
 	out = emit(emitIn{Repo: f.dir, Base: "main", Head: "HEAD"})
-	if out.Code != 0 || !strings.Contains(out.Script, "-run '^(TestSubOnly)$' ./foo") {
+	if out.Code != 0 || !strings.Contains(out.Script, "-run '^(TestSubOnly)$' './foo'") {
 		t.Errorf("Sub changed: code %d err %q script %q, want 0 and only TestSubOnly", out.Code, out.Err, out.Script)
+	}
+}
+
+func TestEmittedScriptRunsTestWithSpacesAndApostrophes(t *testing.T) {
+	f := fixture{t, filepath.Join(t.TempDir(), "author's repo")}
+	testFile := "tests/price list's copy.test.mjs"
+	f.write(testFile, "console.log('selected file ran')\n")
+	f.init()
+	f.write(testFile, "console.log('changed file ran')\n")
+	out := emit(emitIn{Repo: f.dir, Base: "main", Head: "HEAD"})
+	if out.Code != 0 {
+		t.Fatalf("emit: %s", out.Err)
+	}
+	output, err := exec.Command("sh", "-ec", out.Script).CombinedOutput()
+	if err != nil || !strings.Contains(string(output), "changed file ran") {
+		t.Fatalf("selected test did not run: %v\n%s", err, output)
+	}
+}
+
+func TestDeletedGoTestDefersMixedChange(t *testing.T) {
+	f := fixture{t, t.TempDir()}
+	f.write("go/go.mod", "module fixture\n\ngo 1.27\n")
+	f.write("go/calc/calc.go", "package calc\nimport \"fmt\"\nfunc CALC() string { return fmt.Sprint(1) }\n")
+	f.write("go/calc/calc_test.go", goTest("calc"))
+	f.init()
+	f.write("tests/valid.test.mjs", "console.log('ran')\n")
+	f.git("rm", "go/calc/calc_test.go")
+	out := emit(emitIn{Repo: f.dir, Base: "main", Head: "HEAD"})
+	if out.Code != 3 || out.Script != "" || !strings.Contains(out.Err, "calc/calc_test.go") {
+		t.Fatalf("deleted test absent from verdict: %+v", out)
 	}
 }

@@ -2,7 +2,7 @@
 // full check once on the stacked tip, and prints one verdict line.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
@@ -74,7 +74,7 @@ test('a red full check at the tip is a RED verdict and exit 1', () => {
 test('a broken ADR in the stack is a RED artifact verdict', () => {
   const s = stack({ files: { 'docs/adr/ADR-001-broken.md': '# ADR-001: Broken\n\n**Status:** Accepted\n\nno sections at all\n' } })
   try {
-    const out = run(s.dir, 'tip')
+    const out = spawnSync('sh', [gate, s.dir, 'tip'], { env: { ...env, QH_ADR_LINT_DEFER: '1' }, encoding: 'utf8', windowsHide: true, timeout: 200_000 })
     assert.equal(out.status, 1, out.stdout + out.stderr)
     assert.match(out.stdout, /RED .* artifact\+lock-drift=FAIL/)
   } finally { s.cleanup() }
@@ -104,6 +104,36 @@ test('a stack that renames a catalogued record out of its archive is RED and nam
     assert.match(out.stdout, / files=2 artifact\+lock-drift=FAIL\(findings\)/)
     assert.match(out.stderr, /archive catalog lists ADR-040, but no archived ADR file exists/)
   } finally { s.cleanup() }
+})
+
+test('a changed plain Markdown document passes alongside code', () => {
+  const s = stack({ files: { 'README.md': '# Getting started\n', 'a.txt': 'two\n' } })
+  try {
+    const out = run(s.dir, 'tip')
+    assert.equal(out.status, 0, out.stdout + out.stderr)
+    assert.match(out.stdout, /files=2 artifact\+lock-drift=ok check=ok/)
+    assert.doesNotMatch(out.stderr, /not-recognised/)
+  } finally { s.cleanup() }
+})
+
+test('a removed task is judged by its surviving record and index', () => {
+  const seed = {}
+  for (const name of ['ADR-001-selftest.md', 'spec-selftest.md', 'tasks/README.md', 'tasks/T1-fixture.md']) {
+    seed[name] = readFileSync(join(repoRoot, 'tests', 'fixtures', 'ok', name), 'utf8')
+  }
+  const index = seed['tasks/README.md']
+  seed['tasks/T2-extra.md'] = seed['tasks/T1-fixture.md'].replaceAll('T1-fixture', 'T2-extra')
+  seed['tasks/README.md'] += '| 2 | [T2-extra](T2-extra.md) | S | none | pending |\n'
+  for (const reconciled of [false, true]) {
+    const files = { 'tasks/T2-extra.md': null }
+    if (reconciled) files['tasks/README.md'] = index
+    const s = stack({ seed, files })
+    try {
+      const out = run(s.dir, 'tip')
+      assert.equal(out.status, reconciled ? 0 : 1, out.stdout + out.stderr)
+      if (!reconciled) assert.match(out.stderr, /T2.*no task file matches/)
+    } finally { s.cleanup() }
+  }
 })
 
 // A deleted plain document has nothing to gate: its former text, read from the base, is no record, task, postmortem, spec or

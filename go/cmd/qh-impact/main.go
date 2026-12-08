@@ -91,20 +91,23 @@ func emit(in emitIn) emitOut {
 		}
 		mod := modRoot(in.Repo, p)
 		rel, _ := filepath.Rel(mod, p)
-		lines = append(lines, fmt.Sprintf("(cd %q && go test -count=1 -run '^(%s)$' ./%s)", filepath.Join(in.Repo, mod), strings.Join(tests, "|"), rel))
+		lines = append(lines, fmt.Sprintf("(cd %s && go test -count=1 -run '^(%s)$' %s)", shellQuote(filepath.ToSlash(filepath.Join(in.Repo, mod))), strings.Join(tests, "|"), shellQuote("./"+filepath.ToSlash(rel))))
 	}
 	if len(out.Node) > 0 {
 		var args []string
 		for _, t := range out.Node {
-			args = append(args, t.Pkg+"/"+t.Name)
+			args = append(args, shellQuote("./"+t.Pkg+"/"+t.Name))
 		}
-		lines = append(lines, fmt.Sprintf("(cd %q && node --test %s)", in.Repo, strings.Join(args, " ")))
+		lines = append(lines, fmt.Sprintf("(cd %s && node --test %s)", shellQuote(filepath.ToSlash(in.Repo)), strings.Join(args, " ")))
 	}
 	if len(lines) == 0 { // only test-less packages: nothing would run, so this is no pass
 		return emitOut{Code: 3, Err: "qh-impact: the change reaches no test; keep the full check"}
 	}
 	return emitOut{Script: strings.Join(lines, "\n")}
 }
+
+// The emitted command is read by a POSIX shell, including Git Bash on Windows.
+func shellQuote(word string) string { return "'" + strings.ReplaceAll(word, "'", `'\''`) + "'" }
 
 // modRoot is the nearest directory at or above dir (repo-relative) that holds a go.mod.
 func modRoot(repo, dir string) string {

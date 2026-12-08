@@ -88,7 +88,7 @@ test('the release packager admits the selected shared completion reference', () 
     files[path.posix.join('.claude-plugin', 'plugin.json')] = readFileSync(path.join(repoRoot, 'plugin', '.claude-plugin', 'plugin.json'), 'utf8')
     const code = `import io, json, pathlib, runpy, sys, tarfile, zipfile
 bundle = runpy.run_path(sys.argv[1])["bundle"]
-files = json.load(sys.stdin)
+files = json.load(sys.stdin.buffer)
 with tarfile.open("source.tar", "w") as archive:
     for name, text in files.items():
         content = text.encode("utf-8")

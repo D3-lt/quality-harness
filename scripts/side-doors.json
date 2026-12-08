@@ -21,12 +21,12 @@
       "plugin/scripts/qh-check.mjs commit": "qh-check --commit commits only on its own check's pass, and refuses a tree unlike the index (ADR-100)"
     },
     "tool": {
-      "PostToolUse facts-gate-dispatch.sh mcp__mrw__mrw_write": "an mrw plan has no single file_path; the pre-merge gate checks the committed paths",
-      "PostToolUse post-edit-check.sh mcp__mrw__mrw_write": "the pre-merge gate reports syntax diagnostics for changed regular files in supported languages",
-      "PostToolUse facts-gate-dispatch.sh Bash": "the pre-merge gate reads the changed paths from Git, including shell writes",
-      "PostToolUse facts-gate-dispatch.sh PowerShell": "the pre-merge gate reads the changed paths from Git, including shell writes",
-      "PostToolUse post-edit-check.sh Bash": "the pre-merge gate checks syntax on the committed files",
-      "PostToolUse post-edit-check.sh PowerShell": "the pre-merge gate checks syntax on the committed files",
+      "PostToolUse facts-gate-dispatch.sh mcp__mrw__mrw_write": "an mrw plan has no single file_path; pre-merge-gate.sh checks the committed paths (ADR-080)",
+      "PostToolUse post-edit-check.sh mcp__mrw__mrw_write": "pre-merge-gate.sh reports advisory syntax diagnostics for changed regular files in supported languages (ADR-080, ADR-102)",
+      "PostToolUse facts-gate-dispatch.sh Bash": "pre-merge-gate.sh reads the changed paths from Git, including shell writes (ADR-080)",
+      "PostToolUse facts-gate-dispatch.sh PowerShell": "pre-merge-gate.sh reads the changed paths from Git, including shell writes (ADR-080)",
+      "PostToolUse post-edit-check.sh Bash": "pre-merge-gate.sh checks syntax on the committed files (ADR-080, ADR-102)",
+      "PostToolUse post-edit-check.sh PowerShell": "pre-merge-gate.sh checks syntax on the committed files (ADR-080, ADR-102)",
       "PostToolUse qh-hook Bash": "a shell command's writes are not named paths; PreToolUse reads its command and the turn end observes the tree it left (ADR-060, ADR-061)",
       "PostToolUse qh-hook PowerShell": "a shell command's writes are not named paths; PreToolUse reads its command and the turn end observes the tree it left (ADR-060, ADR-061)"
     }
@@ -72,7 +72,7 @@
     {
       "id": "mrw-mcp-write",
       "status": "caught",
-      "why": "the reviewer guard and write record see the plan; the pre-merge gate checks the committed files"
+      "why": "the reviewer guard and write record see the plan (ADR-113 T2); pre-merge-gate.sh checks the committed files (ADR-080)"
     },
     {
       "id": "unchecked-publish",

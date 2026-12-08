@@ -638,7 +638,11 @@ test('unconfirmed cleanup stops a batch while a direct hook stays advisory', t =
     const confirmedStatus = await runArtifactBatch(JSON.stringify({
       paths, deadline: Date.now() + 10_000, windowMs: 10_000, timeoutMs: 100,
     }))
-    process.stdout.write(JSON.stringify({ direct, batch, confirmed: { status: confirmedStatus, calls, stderr } }))
+    const confirmed = { status: confirmedStatus, calls, stderr }
+    const landing = await runArtifactBatch(JSON.stringify({
+      paths, deadline: Date.now() + 10_000, windowMs: 10_000, timeoutMs: 100,
+    }), true)
+    process.stdout.write(JSON.stringify({ direct, batch, confirmed, landing }))
   }
   const code = '(' + probe.toString() + ')(...' + JSON.stringify([
     pathToFileURL(path.join(pluginRoot, 'scripts', 'run-shell-hook.mjs')).href, root,
@@ -646,7 +650,8 @@ test('unconfirmed cleanup stops a batch while a direct hook stays advisory', t =
   // ADR-060 T6: the batch also writes one `{"gated":…}` line per path it
   // answered for, so the probe's own report is the LAST line of stdout.
   const said = run([process.execPath, '--input-type=module', '-e', code], root).stdout
-  const { direct, batch, confirmed } = JSON.parse(said.trim().split('\n').at(-1))
+  const { direct, batch, confirmed, landing } = JSON.parse(said.trim().split('\n').at(-1))
+  assert.equal(landing, 3, 'a timed-out artifact makes the landing incomplete even alongside a finding')
   assert.match(said, /"gated":/, 'the per-path results reach the caller')
   assert.equal(direct.calls, 1, 'the control must exercise the injected child')
   assert.equal(direct.status, 0, 'direct edit hooks stay advisory')

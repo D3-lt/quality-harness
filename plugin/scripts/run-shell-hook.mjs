@@ -692,11 +692,12 @@ export async function runArtifactBatch(raw, landing = false) {
       break
     }
   }
-  // All paths were attempted; individual shell records carry execution failures.
-  finish('processed', { status: 0 })
-  if (landing && findings) return 1
-  if (landing && completed !== batch.paths.length) return 3
-  return 0
+  // Keep diagnostics from completed checks even when another path could not be checked.
+  let status = 0
+  if (landing && completed !== batch.paths.length) status = 3
+  else if (landing && findings) status = 1
+  finish('processed', { status })
+  return status
 }
 
 // ADR-060 T6: the per-edit gate records what it gated, so rule A does not gate

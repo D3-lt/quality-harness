@@ -154,7 +154,7 @@ test('a stack that deletes a record-shaped markdown file outside an archive cata
   try {
     const out = run(s.dir, 'tip')
     assert.equal(out.status, 1, out.stdout + out.stderr)
-    assert.match(out.stdout.trim(), /^pre-merge-gate: RED tip=[0-9a-f]{12} files=1 artifact\+lock-drift=FAIL\(findings\) check=ok$/)
+    assert.match(out.stdout.trim(), /^pre-merge-gate: RED tip=[0-9a-f]{12} files=1 artifact\+lock-drift=FAIL\(incomplete\) check=ok$/)
     assert.match(out.stderr, /UNPROVEN: could not classify [^\n]*docs[\\/]decisions[\\/]choice\.md/)
   } finally { s.cleanup() }
 })

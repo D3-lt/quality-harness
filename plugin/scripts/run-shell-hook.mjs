@@ -404,6 +404,8 @@ export async function runShellHook(scriptName, raw, options = {}) {
         additionalContext: run.stdout.trim(),
       },
     }))
+  } else if (scriptName === 'post-edit-check.sh' && payload?.tool_name === 'Landing' && run.stdout) {
+    process.stderr.write(run.stdout)
   } else if (run.stdout) {
     process.stdout.write(run.stdout)
   }
@@ -690,6 +692,23 @@ export async function runArtifactBatch(raw, landing = false) {
       if (batch.said === true) process.stdout.write(`${JSON.stringify({ stopped: 'cleanup-unconfirmed' })}\n`)
       finish('cleanup-unconfirmed', { status, cleanupConfirmed: false })
       break
+    }
+  }
+  // Syntax is advisory. Run it after the required checks so an optional interpreter cannot consume their budget.
+  if (landing && completed === batch.paths.length && Array.isArray(batch.syntaxPaths)) {
+    for (const file of batch.syntaxPaths) {
+      const remaining = batch.deadline - Date.now()
+      if (remaining < 1000) {
+        process.stderr.write(`Syntax check UNRUN for ${file} and remaining files: landing time budget exhausted.\n`)
+        break
+      }
+      const result = await runShellHook('post-edit-check.sh', JSON.stringify({
+        cwd: batch.cwd, tool_name: 'Landing', tool_input: { file_path: file },
+      }), { timeoutMs: Math.min(batch.timeoutMs, remaining), windowMs: batch.windowMs, maxOutputBytes: ARTIFACT_OUTPUT_LIMIT })
+      if (result !== 0) {
+        process.stderr.write(`Syntax check UNRUN for ${file} and remaining files: checker cleanup was not confirmed.\n`)
+        break
+      }
     }
   }
   // Keep diagnostics from completed checks even when another path could not be checked.

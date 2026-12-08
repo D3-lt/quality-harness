@@ -10,6 +10,7 @@
 #      deleted and its target added): facts-gate-dispatch.sh --batch, which also scans lock drift for each changed non-md
 #      file (one pass, existing gates, no new engine). Its history lookups read the tip, then the base, so a deleted record
 #      is judged against the catalog the base held, even when that catalog moved or is gone at the tip;
+#      then report advisory syntax diagnostics for changed regular files that have a supported parser;
 #   2. the project's full check at the tip, once per sha: when the repository's own checkout IS the tip (HEAD at it, nothing
 #      changed or untracked), qh-check runs there without --again, so a pass already recorded for that tree (a release's own
 #      full check right before it lands) is reused and says "already passed", and a miss runs it once and records it; any
@@ -37,14 +38,23 @@ git -C "$repo" worktree add --detach "$tree" "$tipsha" >/dev/null 2>&1 || { echo
 
 # 1. artifact pass + lock drift, once. The request is the batch contract of run-shell-hook.mjs. No delete filter and no rename
 # detection: a path that exists only at the base is judged too, or a landing that deletes a catalogued record passes with files=0.
-git -C "$tree" diff --name-only -z --no-renames "$basesha" "$tipsha" >"$scratch/files" || { echo "pre-merge-gate: UNRUN could not list the changed paths"; exit 2; }
-files=$(tr -cd '\0' <"$scratch/files" | wc -c | tr -d ' ')
+git -C "$tree" diff --raw -z --no-renames "$basesha" "$tipsha" >"$scratch/files" || { echo "pre-merge-gate: UNRUN could not list the changed paths"; exit 2; }
 request=$(node -e '
 const fs = require("fs"), path = require("path")
-const [tree, list] = process.argv.slice(1)
-const paths = fs.readFileSync(list, "utf8").split("\0").filter(Boolean).map(file => path.join(tree, file))
-process.stdout.write(JSON.stringify({ paths, deadline: Date.now() + 300000, windowMs: 300000, timeoutMs: 30000, cwd: tree }))
-' "$tree" "$scratch/files") || { echo "pre-merge-gate: UNRUN could not build the artifact request (node)"; exit 2; }
+const [tree, list, count] = process.argv.slice(1)
+const entries = fs.readFileSync(list, "utf8").split("\0")
+const paths = [], syntaxPaths = []
+// Without rename detection each raw entry is a header followed by one path. Only parse regular files present at the tip.
+for (let i = 0; i + 1 < entries.length; i += 2) {
+  const file = path.join(tree, entries[i + 1])
+  paths.push(file)
+  const tipMode = entries[i].split(" ")[1]
+  if ((tipMode === "100644" || tipMode === "100755") && /\.(?:mjs|cjs|sh|bash|json|py|php)$/.test(file)) syntaxPaths.push(file)
+}
+fs.writeFileSync(count, String(paths.length))
+process.stdout.write(JSON.stringify({ paths, syntaxPaths, deadline: Date.now() + 300000, windowMs: 300000, timeoutMs: 30000, cwd: tree }))
+' "$tree" "$scratch/files" "$scratch/count") || { echo "pre-merge-gate: UNRUN could not build the artifact request (node)"; exit 2; }
+files=$(cat "$scratch/count") || exit 2
 artifact=ok
 if [ "$files" -gt 0 ]; then
   # The batch owns the verdict. Its stdout also contains informational messages about ordinary Markdown.

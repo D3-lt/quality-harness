@@ -148,6 +148,8 @@ export function reviewPrompt({ repo, scope, requirements = '', evidence = '' }) 
     'Inspect exactly that scope, read-only: for "uncommitted", `git status --short`, `git diff HEAD` and every untracked path; for "commit <sha>", `git show <sha>`; for "base <ref>", `git diff <ref>...HEAD`.',
     `Requirements: ${JSON.stringify(requirements || 'use repository-owned acceptance criteria')}.`,
     `Caller-observed evidence (immutable): ${evidence || 'none supplied'}.`,
+    'Check what success promises the caller against an in-scope case the supplied evidence leaves open. Report independent findings together and identify checks a blocker prevented. On a fix review, verify prior findings, deferred checks, and behavior affected by the repair.',
+    'For input or recovery risks, compare a baseline with a relevant perturbation. If conditions interact or scale matters, inspect a bounded combined or extreme fixture and its observed outcome.',
     BLOCKING_CRITERIA,
     'Reply with one JSON object {status, findings, model} and nothing else. status is clean, blocking, evidence-limited, or unavailable.',
     'Each finding is {file, line, problem, impact, evidence, minimal_fix, severity}, severity blocking or advisory.',

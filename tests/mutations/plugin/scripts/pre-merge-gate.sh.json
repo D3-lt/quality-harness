@@ -56,8 +56,8 @@
       "tests": [
         "tests/land-gate.test.mjs"
       ],
-      "from": "diff --name-only -z --no-renames ",
-      "to": "diff --name-only -z --no-renames --diff-filter=d ",
+      "from": "diff --raw -z --no-renames ",
+      "to": "diff --raw -z --no-renames --diff-filter=d ",
       "only": "^a deletion-only landing of a catalogued ADR stops at the pre-merge gate, which names the file, and nothing is pushed$"
     },
     {

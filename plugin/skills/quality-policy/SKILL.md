@@ -24,6 +24,11 @@ skill supplies the invariant and selects the least expensive quality depth that 
 - Require executed evidence before claiming success: the one run at task end, observed once, never re-run for its own sake.
 - Before success the author tries to disprove the promise (`execution` "Verify"); a change to anything
   that answers pass/fail also gets `review`'s adversarial pass.
+- Choose evidence by asking what could disprove the project's promise to its users. Start with
+  the normal outcome. A **perturbation** changes one assumption the behavior depends on, such as
+  delivery order or availability. If conditions can pass separately and fail together, or a size
+  limit matters, try a bounded combined or extreme case (an **abomination**). State the expected
+  outcome before the check. Carry the smallest revealing case into acceptance and review.
 - Escalate material ambiguity or scope expansion to the coordinator or user.
 
 ## Route by risk, not size alone

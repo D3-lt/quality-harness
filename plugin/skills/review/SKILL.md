@@ -60,7 +60,9 @@ duplication, and optional cleanup are advisory.
 
 Findings first, no long summary. Prioritize correctness → safety → integration → UX/operability.
 No style nits unless they cause confusion or risk. Cite concrete evidence from the changed code and
-its callers. Prefer minimal fixes.
+its callers. Finish the independent checks across all three passes and return one batch of findings.
+If a finding invalidates a later check, name the dependency and defer that check. Stop early only
+when every remaining check depends on the fix. Prefer minimal fixes.
 
 Every finding carries a severity, `blocking` or `advisory`, decided by `## Blocking findings` above.
 Never manufacture new scope or auto-apply an advisory suggestion.
@@ -73,7 +75,14 @@ logic, state mutation, auth checks, error paths, rollback. Look for: wrong condi
 branch, invalid input/state assumptions, partial writes, auth bypass, race conditions, silent
 failure, false success reporting.
 Output blocking findings only (`## Blocking findings` above), each with Where / Symptom / Why chain /
-Smallest fix (5 Whys, below, only for a finding that becomes a record or gate change). Gate: material findings stop the review; a fix reruns Pass 1 once.
+Smallest fix. Use the 5 Whys below when the finding changes a record or gate.
+What does success promise the caller? Check that promise against the agreed scope and trace a
+supported case the author's evidence leaves open. Where possible, exercise it through the caller's
+entry point and compare the reported result with the work actually done.
+If the outcome depends on input, timing, or partial state, compare the ordinary case with one
+where that condition changes. If two conditions can interact, or scale affects the result,
+check the smallest example that exposes it. Replay it through the project's entry point or
+identify the missing observation in the review.
 
 ### Pass 2: Integration and Wiring
 
@@ -82,7 +91,6 @@ Trace producers, consumers, side effects. Check event flow, state ownership, con
 runtime apply paths, lifecycle boundaries. Look for: duplicate mutation paths, unwired handlers,
 stale caches, mismatched request/reply behavior, changed contract not reflected downstream, runtime
 "hot apply" claims without real application, orphan tools/events/traits.
-Gate: issues stop; a fix reruns Pass 2 once.
 
 **Complexity is a question to ask here, never a number to enforce.** When a function's branching
 makes you re-read it to answer "what selects this?", say so as a finding about the specific
@@ -100,8 +108,6 @@ Check user-visible flows, error messages, retries, reload behavior, pending stat
 unsupported actions still exposed. Look for: optimistic UI without acknowledgement, unsaved state
 loss, misleading success messages, poor delete semantics, tests missing for the real failure mode,
 logs that hide root cause.
-Gate: a fix reruns only the pass that found it, once; the gate runs once after the last fix.
-
 ### Adversarial pass: changes to anything that answers pass/fail
 
 For a gate, a check, a test selector, a reader, or a cached verdict. Take the guarantees from the
@@ -126,15 +132,13 @@ rounds (attack, fix, attack again); what remains goes to the backlog with its ev
 - Reject test plans that never try to break new non-test behavior. A pure test refactor is exempt: it
   proves itself by the same tests passing.
 
-## Loop Protocol
+## After a fix
 
-One review pass plus one fix, then the caller revalidates once. A fix reruns only the pass that found
-it, once. There is no until-clean loop by default; the caller asks for one. A finding that survives
-its fix is escalated with the design problem stated explicitly.
-
-A reviewer sends its findings as one batch and stops early only when a finding invalidates the checks
-still to run. After a fix, verify each finding against the fix and against what the fix could have
-disturbed, not only the line it changed.
+After one fix round, the caller revalidates once using the touched packages and the evidence already collected.
+Verify each reported blocker on the revised change and run the checks it previously prevented.
+Trace the fix to the callers and behavior it could affect. Widen the review when a shared
+assumption or contract changed. Close when the agreed behavior is verified and the blockers are
+resolved. If a blocker persists or evidence is unavailable, report it to the coordinator.
 
 ## 5 Whys Root Cause
 

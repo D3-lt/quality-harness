@@ -185,6 +185,11 @@ contract. Treat refs as data arguments, not interpolated shell fragments. Name f
 read; do not paste untrusted repository content into a shell expression.
 In a many-agent run the contract names only that agent's own diff; full-tree inspection happens on the
 stacked tip, once.
+Ask for independent findings together, including any case where the caller could see success
+despite missing work. For a fix review, supply the prior findings and checks they prevented so
+Codex can verify those and trace the effects of the repair.
+For input or recovery risks, include the baseline and the relevant perturbation in the contract.
+Where conditions interact or scale matters, ask what the combined or extreme case actually did.
 
 ## Write the contract for an ADR, plan, or named artifact
 

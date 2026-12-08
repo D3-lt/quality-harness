@@ -42,6 +42,9 @@ the command invalidates the entry · duration. The tool writes the line; a model
 - **Runs the check itself.** `adr-verify` runs a task's acceptance command and records the
   result. `qh-check` runs your project's declared check and records it, with the machine load at
   the start and end; a pass taken above the core count is marked unattributable.
+- **Tests the promise your change makes.** The agent chooses a condition that could break it.
+  For a retryable order submission, lose the reply after the order is saved, retry, and check
+  that the customer still sees one order.
 - **Checks that tests can fail.** A mutation campaign breaks one mechanism at a time and reports
   every test that did not notice.
 - **Checks are optional.** No commit or push refusal, check-demanding nag, or automatic baseline.

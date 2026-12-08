@@ -110,6 +110,9 @@ grammar is parsed by spec-verify — keep it exact:
 `### UC<n>-S<m> [happy|failure] <title> [@tag] → `path::name``
 ≥1 `[happy]` + ≥1 `[failure]` per UC. A failure Then is explicit — never silent. Do NOT adopt
 cucumber/behave — the Gherkin never executes; the bound test does.
+Choose scenarios from the product's own assumptions. If an editor promises to preserve drafts,
+what should the writer see after losing the connection during a save and reopening the document?
+Bind the agreed outcome to a test.
 
 ### Stage 4 — Domain
 

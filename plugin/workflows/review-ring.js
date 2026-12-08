@@ -60,7 +60,7 @@ const VERDICT = {
           file: { type: 'string' },
           line: { type: 'number' },
           contract: { type: 'string', description: 'violated contract or invariant' },
-          path: { type: 'string', description: 'reachable failure path grounded in the code' },
+          path: { type: 'string', description: 'reachable failure path grounded in the code and any checks this failure prevents' },
           impact: { type: 'string', description: 'concrete user or system effect' },
           fix: { type: 'string', description: 'smallest sufficient correction' },
         },
@@ -127,5 +127,5 @@ return {
   fixed,
   reviewed_findings: blocking,
   advisories,
-  next: 'Caller must rerun its validation command and invoke /quality-harness:review-ring once with fresh evidence.',
+  next: 'Rerun the caller validation. Invoke /quality-harness:review-ring once with fresh evidence and a scope that includes the repair (uncommitted for working-tree edits). Include the reviewed findings and any checks they prevented in focus.',
 }

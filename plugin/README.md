@@ -3,6 +3,9 @@
 A development lifecycle whose claims are backed by tool-written evidence. Decisions get records,
 records get tasks, and a task is done when a tool ran its check and wrote down what happened.
 It also breaks your code on purpose, to show that a passing test can fail.
+When planning a change in your project, the agent asks which real condition could break the
+promised behavior and uses it to choose an acceptance check. For a retryable order submission,
+that can mean losing the reply, retrying, and checking how many orders the customer sees.
 
 ## What is installed
 

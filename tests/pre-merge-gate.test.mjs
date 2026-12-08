@@ -106,6 +106,17 @@ test('a stack that renames a catalogued record out of its archive is RED and nam
   } finally { s.cleanup() }
 })
 
+test('landing reports syntax in committed edits once regardless of the writing tool', () => {
+  const s = stack({ files: { "price list's copy.cjs": 'const = broken\n', 'ok.cjs': 'module.exports = 1\n' } })
+  try {
+    const out = run(s.dir, 'tip')
+    assert.equal(out.status, 0, out.stdout + out.stderr)
+    assert.match(out.stderr, /price list's copy\.cjs:1/)
+    assert.equal((out.stderr.match(/SyntaxError:/g) ?? []).length, 1)
+    assert.doesNotMatch(out.stderr, /ok\.cjs:/)
+  } finally { s.cleanup() }
+})
+
 test('a changed plain Markdown document passes alongside code', () => {
   const s = stack({ files: { 'README.md': '# Getting started\n', 'a.txt': 'two\n' } })
   try {

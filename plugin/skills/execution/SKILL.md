@@ -54,7 +54,8 @@ File count alone does not require an ADR. An existing accepted plan or ADR remai
 - Before calling it done, try to disprove the promise: pick a neighbour case the change treats
   differently from the reported example (a deletion for an addition, a rename source, a mixed change,
   another tree, a stale cache) and run it through the real entry point, not a helper. It joins the
-  task-end run; it is not a rerun.
+  task-end run. For a retry, interrupt a batch after its first write, retry it, and count the writes
+  per item. Shrink a failure that requires several conditions to its smallest replayable example.
 - Test budget (quality-policy "Test budget"): no test runs while coding except the one red run; commit after
   every small step; at the end run the touched packages and the root rules once, plus one mutant only when
   non-test code changed; a test name runs at most 3 times, a 4th stops and says why; no `-count>1`, no rerun
@@ -65,7 +66,9 @@ File count alone does not require an ADR. An existing accepted plan or ADR remai
 Read and apply [completion proof](../work/references/completion-proof.md) for substantive completion reports and explicit status requests.
 
 - Changed files and why each was necessary.
-- Exact checks and their results.
+- Exact checks and their results. For a fix, answer “Which case could have passed while the
+  behavior was wrong, and what did the entry point actually do?” Include the command and observed
+  result, or say what prevented the check.
 - Confirmed remaining risk or evidence limitations.
 - The answer to: what did I run that could have made this look green while it was wrong?
 - Commit work in progress on the task branch after every small step. Do not push, deploy, merge, or migrate unless the caller explicitly authorized it.

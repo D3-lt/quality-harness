@@ -34,3 +34,9 @@ duplication, and optional cleanup are advisory.
   thing is absent".
 - **Passing checks are addressed, not ignored.** If a check passes and you still think the code is
   wrong, say why the check does not settle it.
+- Test what a caller can infer from success. Try an in-scope case that takes a different path from
+  the author's example and compare the reported result with the work actually done.
+  For input or recovery risks, compare a baseline with one relevant perturbation. When conditions
+  interact or scale matters, replay a bounded combined or extreme fixture (an abomination).
+- Return independent findings together. Name any check a blocker prevented. On a fix review,
+  recheck the original findings, the deferred checks, and callers affected by the repair.

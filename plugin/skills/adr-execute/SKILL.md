@@ -330,6 +330,7 @@ you then read the result. Both spellings have put a red tree on `main`.
    human-observed Acceptance, a `· human-observed ·` sign-off), and (for acceptance recorded from
    2026-08-22, and only when non-test code changed) without a `mutant killed` entry in the Mutation Log.
 5. **Review & Sign-off** (READY lane; a PoC skips it and ends "waits main"): Run `git diff` to review your own changes. Ensure no regressions or out-of-scope changes.
+   Include the case that challenged the invariant from the [execution skill's Verify step](../execution/SKILL.md#verify).
 6. **Commit**: Commit each small step as you go. After the one validating run and the review, make the final commit with message format `{adr-id}: {task-id} — {task-goal}`. Mark the Todo complete.
 
 ### Subagent escape hatches (Claude Code only)

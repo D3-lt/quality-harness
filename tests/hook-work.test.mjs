@@ -598,6 +598,7 @@ test('unconfirmed cleanup stops a batch while a direct hook stays advisory', t =
     const { syncBuiltinESMExports } = await import('node:module')
     let calls = 0
     let closeObserved = false
+    let stallSyntax = false
     // Fault injection creates no OS process. The first arm never closes; the
     // second observes a close after the timeout, then normal later findings.
     cp.default.spawn = (command, args) => {
@@ -607,10 +608,10 @@ test('unconfirmed cleanup stops a batch while a direct hook stays advisory', t =
       child.stderr = new PassThrough()
       child.stdin = new PassThrough()
       child.unref = () => {}
-      if (closeObserved) {
+      if (closeObserved && !(stallSyntax && args[0].endsWith('post-edit-check.sh'))) {
         const slow = args[1].endsWith('current.md')
         const finish = () => {
-          if (!slow) child.stderr.write('CHECKED ' + args[1] + '\n')
+          if (!slow && !stallSyntax) child.stderr.write('CHECKED ' + args[1] + '\n')
           child.emit('close', 0)
         }
         if (slow) setTimeout(finish, 250)
@@ -642,7 +643,14 @@ test('unconfirmed cleanup stops a batch while a direct hook stays advisory', t =
     const landing = await runArtifactBatch(JSON.stringify({
       paths, deadline: Date.now() + 10_000, windowMs: 10_000, timeoutMs: 100,
     }), true)
-    process.stdout.write(JSON.stringify({ direct, batch, confirmed, landing }))
+    calls = 0
+    stderr = ''
+    stallSyntax = true
+    const codePaths = ['first.cjs', 'last.cjs'].map(name => root + '/' + name)
+    const syntaxStatus = await runArtifactBatch(JSON.stringify({
+      paths: codePaths, syntaxPaths: codePaths, deadline: Date.now() + 10_000, windowMs: 10_000, timeoutMs: 100,
+    }), true)
+    process.stdout.write(JSON.stringify({ direct, batch, confirmed, landing, syntax: { status: syntaxStatus, calls, stderr } }))
   }
   const code = '(' + probe.toString() + ')(...' + JSON.stringify([
     pathToFileURL(path.join(pluginRoot, 'scripts', 'run-shell-hook.mjs')).href, root,
@@ -650,7 +658,10 @@ test('unconfirmed cleanup stops a batch while a direct hook stays advisory', t =
   // ADR-060 T6: the batch also writes one `{"gated":…}` line per path it
   // answered for, so the probe's own report is the LAST line of stdout.
   const said = run([process.execPath, '--input-type=module', '-e', code], root).stdout
-  const { direct, batch, confirmed, landing } = JSON.parse(said.trim().split('\n').at(-1))
+  const { direct, batch, confirmed, landing, syntax } = JSON.parse(said.trim().split('\n').at(-1))
+  assert.equal(syntax.status, 0, 'advisory cleanup cannot override the completed required checks')
+  assert.equal(syntax.calls, 3, 'both required checks ran, then the first advisory stopped the loop')
+  assert.match(syntax.stderr, /UNRUN|unchecked/i)
   assert.equal(landing, 3, 'a timed-out artifact makes the landing incomplete even alongside a finding')
   assert.match(said, /"gated":/, 'the per-path results reach the caller')
   assert.equal(direct.calls, 1, 'the control must exercise the injected child')

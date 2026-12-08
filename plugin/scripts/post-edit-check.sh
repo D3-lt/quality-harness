@@ -6,13 +6,22 @@ set -euo pipefail
 tool_name=${1-}
 case "$tool_name" in
   Edit|Write|MultiEdit|NotebookEdit) ;;
+  Landing) [ ! -L "${2-}" ] || exit 0 ;;
   *) exit 0 ;;
 esac
 
 file_path=${2-}
 [ -n "$file_path" ] && [ -f "$file_path" ] || exit 0
 
+missing_checker() {
+  if [ "$tool_name" = Landing ]; then
+    echo "Syntax check UNRUN for $file_path: $1 is unavailable"
+  fi
+  exit 0
+}
+
 debounce() {
+  [ "$tool_name" = Landing ] && return 0
   local key="$1" marker now last tmp_root
   tmp_root=${TMPDIR:-/tmp}
   case "$tmp_root" in
@@ -35,7 +44,7 @@ case "$file_path" in
   *.cjs)
     # Always CommonJS, so node's own parser is the authority, and the §161 hazard below (a
     # `.js` carrying `export`) cannot occur in it (ADR-102).
-    command -v node >/dev/null 2>&1 || exit 0
+    command -v node >/dev/null 2>&1 || missing_checker node
     # The error alone: node follows it with its own stack frames, a version line and blank
     # lines, none of which is about the edited file (ADR-102 T4).
     if ! cjs_out=$(node --check "$file_path" 2>&1); then
@@ -53,7 +62,7 @@ case "$file_path" in
     # An ES module only: node's module goal is the only one a `.mjs` has, and the Workflow
     # fallback once accepted a `.mjs` carrying a top-level `return` silently.
     parse_mode=--module
-    command -v node >/dev/null 2>&1 || exit 0
+    command -v node >/dev/null 2>&1 || missing_checker node
     # ⚠ NOT `node --check` — TWICE WRONG on a .js file. It reports a SyntaxError on a
     # CORRECT Workflow script (`Illegal return statement`, node 26), and on node 24 it
     # exits 0 on ANY .js file containing an `export`, whatever error follows — so the
@@ -150,6 +159,8 @@ PARSE_OUT
           *) echo "UNRUN — node did not check $file_path (it could not start, or stopped without a verdict); the file is unchecked, not clean" ;;
         esac
       fi
+    else
+      missing_checker "jq or node"
     fi
     ;;
   # Project-wide TypeScript, Rust and Go checks belong in explicit acceptance
@@ -168,7 +179,7 @@ PARSE_OUT
         break
       fi
     done
-    [ -n "$py" ] || exit 0
+    [ -n "$py" ] || missing_checker Python
     # Syntax only, with warnings off: a SyntaxWarning (an invalid escape) is not an error, and
     # lint debt in a file the agent touched is not a syntax error, so ruff is not run (ADR-102).
     # The error itself, as path:line:column, never a traceback through `<string>` and ast.py
@@ -190,7 +201,7 @@ except ValueError as error:
     ;;
   *.php)
     debounce "php:$file_path" || exit 0
-    command -v php >/dev/null 2>&1 || exit 0
+    command -v php >/dev/null 2>&1 || missing_checker php
     # php -l says `No syntax errors detected` on a clean file and exits 255 on an error
     # (measured 2026-10-14), so only a failing run is printed (ADR-102).
     # The display only, the log off, whatever the host php.ini says: by default php -l printed the

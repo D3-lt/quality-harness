@@ -1,0 +1,54 @@
+adr-next — say which task is ready to execute, and what proves it done.
+
+Usage: adr-next <ADR.md | record-dir | tasks-dir | corpus-root> [--all] [--json]
+       adr-next --batch        (a JSON array of directory strings on standard input)
+
+Answers one question the corpus can already answer but nothing surfaces: given
+the task files as written, which task may be started RIGHT NOW, and what is its
+Acceptance command? Readiness is computed from the task files themselves —
+`Depends-on` plus the `Consumes`/`Produces` contract edges, the same edges
+adr-lint builds its DAG from — never from `tasks/README.md`, which is a derived
+index that can disagree with the files it indexes.
+
+A task is DONE when its Verification Log holds an exit-0 tool-written entry
+whose acceptance-sha256 matches its current Acceptance fence — the same
+evidence rule adr-lint enforces for a README `done` status, so a hand-typed
+"done" cannot make a task disappear from this list. A task is READY when every
+task it depends on is DONE.
+
+  --all   list every task with its state (done / ready / blocked-by / stopped)
+  --json  machine-readable, for a hook or a skill rather than a person
+  --batch answer many directories in one process, each as `adr-next <dir> --json` answers it
+          in a process of its own (ADR-145). For a caller that would otherwise start one
+          process per directory. One line of JSON per query, in the order asked:
+          {"i", "dir", "status", "warned", "stdout", "stderr"}. Exit 0 when every query got
+          its line, 1 when one could not be answered (no line for it or any after it) or the
+          input was not such an array.
+
+A task is STOPPED when its human sign-off states a stop, when its own `**Status:**`
+names a terminal state (`withdrawn`, `superseded`, `abandoned`, `cancelled`), or when
+that Status is a word this reader does not recognise. That is neither done nor
+ready nor waiting on an upstream — a person looked at this task and said do not
+proceed — so it is its own state, reported with the reason and where it came from.
+Calling it `ready` offered work the record forbids starting; calling it `blocked`
+would send the reader hunting for an upstream that does not exist.
+
+⚠ AN UNRECOGNISED STATUS IS NOT ACTIONABLE. Guessing the permissive answer is the
+wrong default for a router that tells a session what to build next: a task whose own
+file says it will never be built was offered as the DEFAULT NEXT ACTION, because the
+word was unknown and unknown meant ready (BACKLOG §166).
+
+Exit: 0 = a task is ready (printed alone, or among --all's rows)
+      3 = nothing ready: everything is done, or the rest is blocked or stopped (--all still
+          prints every row)
+      1 = the ADR or tasks directory could not be read, a named path that exists but could not be read,
+          or a tasks directory holding no task files (a corpus answers 3 for the same directory,
+          where it is one record among several — BACKLOG §270)
+      2 = could not run: plugin/lib/record.py is not beside this gate's bin/
+          (a gate copied on its own; ADR-045)
+
+`--version` prints this gate's name, the version read from the manifest beside
+IT, and that root. Ask the gate whose output you are questioning rather than a
+resolver: `qh-root` and `qh-doctor` answer which copy is newest on the machine,
+which on a box carrying both PATH mechanisms can be a different install from the
+one that just ran (ADR-031).

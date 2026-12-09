@@ -5271,3 +5271,50 @@ in the cases the review named; each is a neighbour not yet covered.
    and a test-less Go package changed beside a tested one, both send the change to the full check. Safe, not cheap.
 5. **`tests/artifact-key.test.mjs` "a verdict recorded through a symlinked path is found again at the turn end"** fails
    on the local host at the base as well as with these changes; not seen in CI.
+
+## 485. PARTLY CLOSED 2026-12-09 (item 2) — left by the review of `adr state next` and the kept lock answers
+
+Found by the review of the optimistic `adr state next` and of adr-next's lock answers kept in `adr.index`; each was
+checked against the source and against the first build of that work, and is older than it unless it says so.
+
+1. **`next --done` on the last ready task forgets the done record and keeps the claim.** `pick` writes the done
+   record and the release into the transaction, then finds nothing else ready and returns `errNothingReady`;
+   `stateLocked` writes nothing when its function returns an error (`go/cmd/adr/state.go`, `stateLocked`: `out, err
+   := f(tx); if err != nil { return out, err }`). The agent is told "done X by a" and exit 3, while X stays claimed
+   and no `done_by` is written. Same code in the first build (`cmdNext`, the single `stateLocked` closure).
+2. **`next` with a claim already held hands it out again without asking the claims under the lock.** `cmdNext` reads
+   `claims.nq` before the lock and, when the agent holds a task, calls `handOut` under the lock, which never reads
+   `tx.claims`. A `--steal` by another agent between the two reads leaves both agents told they hold the task. Same
+   in the first build. The fix is a `holderOf(tx.claims, s)` check in that closure, falling through to the pick.
+   **Fixed 2026-12-09 in the same change:** under the lock `cmdNext` asks `holderOf(tx.claims, s)` again; a claim another
+   agent holds, or nobody, is said ("lost ADR-N/Tn: held by ...") and next picks as if the agent held nothing. The
+   test hook `beforeLock` runs in that window too, with try 0. Test: `go/cmd/adr/state_test.go`
+   `TestNextDoesNotHandOutAHeldTaskStolenInTheWindow` (red before the fix); mutant: the check made `false && (...)`,
+   RED. Class, enumerated with `grep -n "readQuads(a.claimsPath())\|claimOfAgent(" go/cmd/adr/*.go`: the only other
+   pre-lock read of the claims is `stateShow`, which writes nothing and decides nothing under the lock.
+3. **`tests/adr-next-batch.test.mjs` watches the Python gate, and the Go door replaces it.** Four tests ("each batch
+   query reads its task file once, including repeated directories", "a failed object-format lookup stays inside its
+   query", "a frame is written when its query ends", "no child of a query reads the batch's input") run
+   `plugin/bin/adr-next` under a Python audit hook; once `go/install.sh` has built `plugin/bin/go/adr-next` the door
+   execs it, the hook sees nothing and they fail. Measured 2026-12-09: the same four fail on the first build with its Go
+   build installed, and pass with `QH_ADR_NEXT=py`. They should pin `QH_ADR_NEXT=py` (all ten
+   are locked by ADR-145 T1: a relock in the same change).
+4. **A Run memo that reads the outside would be shared past the lock answers' recorders.** adr-next computes each
+   lock answer over a recorder of its own but hands it the query's `checksio.Run`. Its testlookup memo is a function
+   of text alone and reads nothing, so nothing is missed today; `mutationLabels` (`labelsOnce`) reads the catalogue
+   through the first caller's Env, and the lock reader does not reach it now. A lock-path change that does would keep
+   answers blind to the catalogue. Either give the recorders a Run without that memo or record it once per group.
+5. **On Windows `ixfile.Lock` and `TryLock` always fail** (`go/ixfile/lock_other.go`, `errNoLock`): `adr state`
+   refuses every write there and the index is never saved. Same in the first build.
+6. **`settle` re-raises the first panic in time, not in job order**, so which of two crashing task files a corpus
+   query names can differ between runs.
+7. **`startAbsent`'s git call outlives a query that exits early** (`r.exit` in a later directory's read): the
+   goroutine runs to git's end and its answer is dropped. Bounded by the git call; nothing is written.
+8. **Outside calls that bypass the Env wrapper on the index path:** `os.Getenv` in `debugIndex`/`debugf`,
+   `os.OpenFile` for the debug and times files, `StatSig`, and `corpus.Real{}` in `inputs.Locate`, `TreeOf` and
+   `RunInputs`. None can be faked in a test.
+9. **An agent whose claim was stolen before its `next` is not told so.** Found 2026-12-09 while fixing item 2: once
+   another agent's `--steal` has landed, `next --agent a` reads no claim of a's and picks a new task without a word
+   about the stolen one (shown through the built `adr`: claim T1 for a, steal it for b, `next --agent a` prints only
+   "claimed ADR-001/T2 for a"). The steal is in `state.nq` (`<qh:stolen>`); next could say it, as it now does when
+   the steal lands inside its window. Not checked on the first build.

@@ -250,14 +250,21 @@ var floorMs = []struct {
 	{reMust(`\bgit[`, sp, `]+clone\b`), 200},
 }
 
-// unsignedHumanProofSteps is unsigned_human_proof_steps(text) (record.py 1260, ADR-074 T4).
-func unsignedHumanProofSteps(text string) []string {
+// UnsignedStepsIn is a task's text.
+type UnsignedStepsIn struct{ Text string }
+
+// UnsignedStepsOut is the steps that carry a [proof: human: …] marker and no human-observed sign-off.
+type UnsignedStepsOut struct{ Steps []string }
+
+// UnsignedHumanProofSteps is unsigned_human_proof_steps(text) (record.py 1260, ADR-074 T4).
+func UnsignedHumanProofSteps(in UnsignedStepsIn) UnsignedStepsOut {
+	text := in.Text
 	signed := map[string]bool{}
 	for _, line := range section(text, "Verification Log") {
 		if strings.Contains(line, "· human-observed ·") {
 			named := signedStepWord(line)
 			if len(named) == 0 {
-				return nil
+				return UnsignedStepsOut{}
 			}
 			for _, n := range named {
 				signed[n] = true
@@ -284,7 +291,7 @@ func unsignedHumanProofSteps(text string) []string {
 			}
 		}
 	}
-	return steps
+	return UnsignedStepsOut{Steps: steps}
 }
 
 // signedStepWord is re.findall(r"\bS[1-9]\d*\b", line) with Unicode word boundaries.
@@ -303,10 +310,23 @@ func signedStepWord(line string) []string {
 	return out
 }
 
-// signoffDigest is signoff_digest(section): the digest of the runnable fence, else of the whole section; ok=false for no section.
-func signoffDigest(lines []string, present bool) (string, bool) {
+// SignoffDigestIn is the Acceptance section's lines, and whether the section is there.
+type SignoffDigestIn struct {
+	Lines   []string
+	Present bool
+}
+
+// SignoffDigestOut is the digest; OK=false for no section.
+type SignoffDigestOut struct {
+	Digest string
+	OK     bool
+}
+
+// SignoffDigest is signoff_digest(section): the digest of the runnable fence, else of the whole section.
+func SignoffDigest(in SignoffDigestIn) SignoffDigestOut {
+	lines, present := in.Lines, in.Present
 	if !present {
-		return "", false
+		return SignoffDigestOut{}
 	}
 	cp := append([]string{}, lines...)
 	fence := grammar.AcceptanceFence(grammar.AcceptanceFenceIn{Lines: cp})
@@ -314,19 +334,32 @@ func signoffDigest(lines []string, present bool) (string, bool) {
 	if fence.Found {
 		raw = fence.Body
 	}
-	return acceptanceDigest(grammar.NormalizeAcceptance(grammar.NormalizeAcceptanceIn{Raw: raw}).Text), true
+	return SignoffDigestOut{Digest: acceptanceDigest(grammar.NormalizeAcceptance(grammar.NormalizeAcceptanceIn{Raw: raw}).Text), OK: true}
 }
 
-// signoffBinding is signoff_binding(note, current): bound, stale or legacy.
-func signoffBinding(note, current string, haveCurrent bool) string {
-	m := signoffRe.FindStringSubmatch(note)
+// SignoffBindingIn is a sign-off note and the Acceptance digest now (HaveCurrent=false for no section).
+type SignoffBindingIn struct {
+	Note, Current string
+	HaveCurrent   bool
+}
+
+// SignoffBindingOut is bound, stale or legacy, and the note without its digest (signoff_binding's second half).
+type SignoffBindingOut struct {
+	Binding string
+	Note    string
+}
+
+// SignoffBinding is signoff_binding(note, current): bound, stale or legacy.
+func SignoffBinding(in SignoffBindingIn) SignoffBindingOut {
+	m := signoffRe.FindStringSubmatchIndex(in.Note)
 	if m == nil {
-		return "legacy"
+		return SignoffBindingOut{Binding: "legacy", Note: in.Note}
 	}
-	if haveCurrent && m[1] == current {
-		return "bound"
+	note := in.Note[:m[0]]
+	if in.HaveCurrent && in.Note[m[2]:m[3]] == in.Current {
+		return SignoffBindingOut{Binding: "bound", Note: note}
 	}
-	return "stale"
+	return SignoffBindingOut{Binding: "stale", Note: note}
 }
 
 // CheckVerification is check_verification (adr-lint 2873): a done claim requires tool-written passing evidence.
@@ -359,7 +392,7 @@ func CheckVerification(in VerificationIn) VerificationOut {
 		}
 		var unsigned []string
 		if !inf.Human {
-			unsigned = unsignedHumanProofSteps(inf.Text)
+			unsigned = UnsignedHumanProofSteps(UnsignedStepsIn{Text: inf.Text}).Steps
 		}
 		if len(unsigned) > 0 {
 			verb := "name"
@@ -382,7 +415,8 @@ func CheckVerification(in VerificationIn) VerificationOut {
 				}
 			}
 			acc, accOK := sectionOK(inf.Text, "Acceptance")
-			current, haveCurrent := signoffDigest(acc, accOK)
+			dg := SignoffDigest(SignoffDigestIn{Lines: acc, Present: accOK})
+			current, haveCurrent := dg.Digest, dg.OK
 			recorded := map[string]bool{}
 			for k := range known {
 				recorded[pyStrip(k)] = true
@@ -390,7 +424,7 @@ func CheckVerification(in VerificationIn) VerificationOut {
 			type standing struct{ b, s string }
 			var sts []standing
 			for _, b := range signs {
-				sts = append(sts, standing{b, signoffBinding(b, current, haveCurrent)})
+				sts = append(sts, standing{b, SignoffBinding(SignoffBindingIn{Note: b, Current: current, HaveCurrent: haveCurrent}).Binding})
 			}
 			var fresh []string
 			for _, st := range sts {

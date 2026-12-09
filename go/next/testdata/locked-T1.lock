@@ -1,0 +1,3 @@
+check@2	absent
+body	internal/cart/cart_test.go	appends without changing the input	88065e8c7646331dab2c712df4c9f1ad19fa4314b951145172e77599422f7bdc
+unproven	internal/cart/cart_test.go	TestAdd

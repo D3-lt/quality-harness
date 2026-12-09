@@ -3,7 +3,7 @@
 // Calling `dispatch()` directly would test the dispatch and not the transport,
 // and the framing is exactly where a hand-written JSON-RPC server goes wrong.
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { remove } from './helpers/remove.mjs'
 import { tmpdir } from 'node:os'
@@ -159,7 +159,8 @@ const bin = join(repoRoot, 'plugin', 'bin')
 // that machine is the SERVER's, not the caller's — an answer about a different
 // thing than the caller believes, which is the defect ADR-031 exists to prevent.
 const READING_GATES = ['qh_adr_lint', 'qh_adr_next', 'qh_adr_debt', 'qh_adr_judge', 'qh_arch_lint',
-  'qh_adr_retire_check', 'qh_postmortem_verify', 'qh_adr_context', 'qh_orientation']
+  'qh_adr_retire_check', 'qh_postmortem_verify', 'qh_adr_context', 'qh_orientation',
+  'qh_adr_show', 'qh_adr_state', 'qh_adr_graph_conflicts', 'qh_adr_graph_candidates', 'qh_adr_index_status']
 
 // The server captures the gate in Python's text mode, which translates CRLF to
 // LF; Node's spawnSync captures the bytes as written. So on Windows the same
@@ -512,4 +513,75 @@ test('adr-judge that could not read its named path reaches the client as could-n
   const judged = call('qh_adr_judge', { adr: join(fixture, 'ADR-001-selftest.md') })
   assert.equal(judged.error, undefined, JSON.stringify(judged.error))
   assert.equal(judged.result.isError, false)
+})
+
+// docs/port/adr-state.md: the adr read tools over a scratch repository, with the adr binary built into a copy of the
+// plugin. Writers run in other processes while the server reads: every answer must be whole N-Quads.
+test('the adr read tools answer from a scratch repository, and reads during writes always parse', { skip: process.platform === 'win32' ? 'adr writes need flock, which Windows lacks here' : false }, async (t) => {
+  if (spawnSync('go', ['version'], { encoding: 'utf8', windowsHide: true, timeout: 60_000 }).status !== 0) {
+    t.skip('go is not on PATH, so the adr binary cannot be built')
+    return
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'qh-mcp-adr-'))
+  try {
+    const plugin = join(dir, 'plugin')
+    cpSync(bin, join(plugin, 'bin'), { recursive: true })
+    cpSync(join(repoRoot, 'plugin', 'lib'), join(plugin, 'lib'), { recursive: true })
+    cpSync(join(repoRoot, 'plugin', '.claude-plugin'), join(plugin, '.claude-plugin'), { recursive: true })
+    const adrExe = join(plugin, 'bin', 'go', 'adr')
+    const built = spawnSync('go', ['build', '-o', adrExe, './cmd/adr'], { cwd: join(repoRoot, 'go'), encoding: 'utf8', windowsHide: true, timeout: 170_000 })
+    assert.equal(built.status, 0, built.stderr)
+    const repo = join(dir, 'a repo')
+    mkdirSync(repo)
+    const sh = (cmd, args) => {
+      const r = spawnSync(cmd, args, { cwd: repo, encoding: 'utf8', windowsHide: true, timeout: 60_000 })
+      assert.equal(r.status, 0, `${cmd} ${args.join(' ')}: ${r.stderr}`)
+      return r.stdout
+    }
+    sh('git', ['init', '-q'])
+    sh('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'init'])
+    sh(adrExe, ['new', 'Shared work'])
+    sh(adrExe, ['task', 'add', 'ADR-1', 'One'])
+    sh(adrExe, ['state', 'claim', 'ADR-1/T1', '--agent', 'a'])
+
+    const ask = calls => {
+      const requests = [INIT, ...calls.map(([name, args], i) => ({ jsonrpc: '2.0', id: i + 2, method: 'tools/call', params: { name, arguments: args } }))]
+      const input = requests.map(request => JSON.stringify(request)).join('\n') + '\n'
+      const result = runPython([join(plugin, 'bin', 'qh-mcp')], { input, encoding: 'utf8', timeout: 120_000 })
+      assert.equal(result.status, 0, result.stderr)
+      return result.stdout.split('\n').filter(Boolean).map(line => JSON.parse(line)).filter(reply => reply.id >= 2)
+    }
+    const quad = /^<[^>]+> <[^>]+> (<[^>]+>|"(?:[^"\\]|\\.)*") <[^>]+> \.$/
+    const body = reply => reply.result.content[0].text.split('\n').slice(3).filter(Boolean)
+
+    const writers = [0, 1, 2, 3].map(w => new Promise((resolve) => {
+      const loop = Array.from({ length: 15 }, (_, k) => `"$0" know add ADR-1/T1 "w${w}.${k}" || exit 1`).join('; ')
+      const child = spawn('sh', ['-c', loop, adrExe], { cwd: repo, stdio: 'ignore', windowsHide: true, timeout: 120_000 })
+      child.on('exit', code => resolve(code))
+    }))
+    const replies = ask(Array.from({ length: 30 }, () => ['qh_adr_state', { repo }]))
+    assert.deepEqual(await Promise.all(writers), [0, 0, 0, 0], 'a writer failed')
+    assert.equal(replies.length, 30)
+    for (const reply of replies) {
+      assert.equal(reply.error, undefined, JSON.stringify(reply.error))
+      assert.match(reply.result.content[0].text, /^adr exit 0\n/)
+      for (const line of body(reply)) assert.match(line, quad, 'a read during writes saw a broken line')
+    }
+    const [state, show, index, conflicts, outside, flag] = ask([
+      ['qh_adr_state', { repo, node: 'agent:a' }],
+      ['qh_adr_show', { repo, node: 'ADR-1/T1' }],
+      ['qh_adr_index_status', { repo }],
+      ['qh_adr_graph_conflicts', { repo }],
+      ['qh_adr_state', { repo: dir }],
+      ['qh_adr_show', { repo, node: '--dir' }],
+    ])
+    assert.equal(body(state).filter(line => line.includes('<qh:claimed_by> "a" <claim>')).length, 1, JSON.stringify(state))
+    assert.equal(body(show).filter(line => line.includes('<qh:lesson>')).length, 60, 'every writer line is there and none twice')
+    assert.match(show.result.content[0].text, /<qh:task_of> <a:ADR-001>/)
+    assert.match(index.result.content[0].text, /state: docs\/adr\/state\.nq, 60 statements/)
+    assert.equal(conflicts.error, undefined, JSON.stringify(conflicts.error))
+    assert.match(conflicts.result.content[0].text, /^adr exit [013]\n/, 'adr graph is built in, so the tool answers')
+    assert.match(outside.error?.message ?? '', /^could not run: adr exit 2 — adr: not inside a git repository/, JSON.stringify(outside))
+    assert.match(flag.error?.message ?? '', /is not a node/, JSON.stringify(flag))
+  } finally { remove(dir) }
 })

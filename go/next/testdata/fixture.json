@@ -1,0 +1,65 @@
+{
+ "files": {
+  "/fx/docs/adr/ADR-001-demo.md": "# ADR-001: demo\n\n**Status:** Accepted\n\n## Context\n\nx\n\n## Decision\n\ny\n",
+  "/fx/docs/adr/ADR-001-demo/tasks/T1-first.md": "# Task ADR-001-T1: first step\n\n**Depends-on:** none\n\n## Acceptance\n\n```bash\nset -e\nnpm test\n```\n\n## Verification Log\n",
+  "/fx/docs/adr/ADR-001-demo/tasks/T2-second.md": "# Task ADR-001-T2: second <step>\n\n**Depends-on:** T1, ADR-009-T4\n\n## Acceptance\n\n```bash\nmake check\n```\n",
+  "/fx/docs/adr/ADR-001-demo/tasks/T3-stop.md": "# Task ADR-001-T3: signed stop\n\n## Acceptance\n\nAcceptance is human-observed: a person looks.\n\n## Verification Log\n\n- 2026-01-02 · human-observed · decision BLOCKED — neither ship nor withdraw\n",
+  "/fx/docs/adr/ADR-001-demo/tasks/T4-gone.md": "# Task ADR-001-T4: café ✓ 😀 \"q\"\n\n**Status:** Withdrawn 2026-01-01. Not built.\n\n## Acceptance\n\n```bash\ntrue\n```\n",
+  "/fx/docs/adr/ADR-001-demo/tasks/T5-wait.md": "# Task ADR-001-T5: outside\n\n**Blocked-on:** the vendor\n\n## Acceptance\n\n```bash\ntrue\n```\n",
+  "/fx/docs/adr/ADR-001-demo/tasks/notes.md": "# Task ADR-007-T6: copied\n\n## Acceptance\n\n```bash\ntrue\n```\n"
+ },
+ "cases": [
+  {
+   "args": [
+    "/fx/docs/adr/ADR-001-demo/tasks"
+   ],
+   "stdout": "Next: T1 — «Task ADR-001-T1: first step»\n  file: /fx/docs/adr/ADR-001-demo/tasks/T1-first.md\n  acceptance: «npm test»\n  prove it:   adr-verify /fx/docs/adr/ADR-001-demo/tasks/T1-first.md\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "args": [
+    "/fx/docs/adr/ADR-001-demo/tasks",
+    "--json"
+   ],
+   "stdout": "{\n  \"tasks_dir\": \"/fx/docs/adr/ADR-001-demo/tasks\",\n  \"ready\": [\n    {\n      \"id\": \"T1\",\n      \"path\": \"/fx/docs/adr/ADR-001-demo/tasks/T1-first.md\",\n      \"goal\": \"Task ADR-001-T1: first step\",\n      \"depends_on\": \"none\",\n      \"consumes\": \"\",\n      \"produces\": \"\",\n      \"acceptance\": \"npm test\",\n      \"human_observed\": false,\n      \"done\": false,\n      \"unproven\": null,\n      \"unsigned_human_proof\": [],\n      \"stopped_by\": null,\n      \"foreign\": false,\n      \"terminal_stop\": null,\n      \"blocked_on\": null\n    }\n  ],\n  \"done\": [],\n  \"blocked\": [\n    {\n      \"id\": \"T2\",\n      \"path\": \"/fx/docs/adr/ADR-001-demo/tasks/T2-second.md\",\n      \"goal\": \"Task ADR-001-T2: second <step>\",\n      \"depends_on\": \"T1, ADR-009-T4\",\n      \"consumes\": \"\",\n      \"produces\": \"\",\n      \"acceptance\": \"make check\",\n      \"human_observed\": false,\n      \"done\": false,\n      \"unproven\": null,\n      \"unsigned_human_proof\": [],\n      \"stopped_by\": null,\n      \"foreign\": false,\n      \"terminal_stop\": null,\n      \"blocked_on\": null,\n      \"blocked_by\": [\n        \"T1\",\n        \"ADR-009-T4 (cannot evaluate)\"\n      ]\n    }\n  ],\n  \"stopped\": [\n    {\n      \"id\": \"T3\",\n      \"path\": \"/fx/docs/adr/ADR-001-demo/tasks/T3-stop.md\",\n      \"goal\": \"Task ADR-001-T3: signed stop\",\n      \"depends_on\": \"\",\n      \"consumes\": \"\",\n      \"produces\": \"\",\n      \"acceptance\": null,\n      \"human_observed\": true,\n      \"done\": false,\n      \"unproven\": null,\n      \"unsigned_human_proof\": [],\n      \"stopped_by\": \"a human sign-off says stop on \\u00abBLOCKED\\u00bb: decision BLOCKED \\u2014 neither ship nor withdraw\",\n      \"foreign\": false,\n      \"terminal_stop\": null,\n      \"blocked_on\": null\n    },\n    {\n      \"id\": \"T4\",\n      \"path\": \"/fx/docs/adr/ADR-001-demo/tasks/T4-gone.md\",\n      \"goal\": \"Task ADR-001-T4: caf\\u00e9 \\u2713 \\ud83d\\ude00 \\\"q\\\"\",\n      \"depends_on\": \"\",\n      \"consumes\": \"\",\n      \"produces\": \"\",\n      \"acceptance\": \"true\",\n      \"human_observed\": false,\n      \"done\": false,\n      \"unproven\": null,\n      \"unsigned_human_proof\": [],\n      \"stopped_by\": \"its own **Status:** says `withdrawn` \\u2014 withdrawn 2026-01-01. not built.\",\n      \"foreign\": false,\n      \"terminal_stop\": \"its own **Status:** says `withdrawn` \\u2014 withdrawn 2026-01-01. not built.\",\n      \"blocked_on\": null\n    },\n    {\n      \"id\": \"T5\",\n      \"path\": \"/fx/docs/adr/ADR-001-demo/tasks/T5-wait.md\",\n      \"goal\": \"Task ADR-001-T5: outside\",\n      \"depends_on\": \"\",\n      \"consumes\": \"\",\n      \"produces\": \"\",\n      \"acceptance\": \"true\",\n      \"human_observed\": false,\n      \"done\": false,\n      \"unproven\": null,\n      \"unsigned_human_proof\": [],\n      \"stopped_by\": \"waiting on an outside event \\u2014 the vendor\",\n      \"foreign\": false,\n      \"terminal_stop\": null,\n      \"blocked_on\": \"the vendor\"\n    },\n    {\n      \"id\": \"T6\",\n      \"path\": \"/fx/docs/adr/ADR-001-demo/tasks/notes.md\",\n      \"goal\": \"Task ADR-007-T6: copied\",\n      \"depends_on\": \"\",\n      \"consumes\": \"\",\n      \"produces\": \"\",\n      \"acceptance\": \"true\",\n      \"human_observed\": false,\n      \"done\": false,\n      \"unproven\": null,\n      \"unsigned_human_proof\": [],\n      \"stopped_by\": \"its title names ADR-007, not ADR-001, whose tasks directory it was read from (a link, or a copy) \\u2014 prove it from ADR-007's own tasks\",\n      \"foreign\": true,\n      \"terminal_stop\": null,\n      \"blocked_on\": null\n    }\n  ],\n  \"status\": \"Accepted\",\n  \"undecided\": false,\n  \"owner_unreadable\": false,\n  \"owner_unreadable_because\": null,\n  \"owner_missing\": false\n}\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "args": [
+    "/fx/docs/adr/ADR-001-demo",
+    "--all"
+   ],
+   "stdout": "READY    T1  Task ADR-001-T1: first step\nblocked  T2  Task ADR-001-T2: second ‹step›  (waiting on T1, ADR-009-T4 (cannot evaluate))\nstopped  T3  Task ADR-001-T3: signed stop  (a human sign-off says stop on ‹BLOCKED›: decision BLOCKED — neither ship nor withdraw)\nstopped  T4  Task ADR-001-T4: café ✓ 😀 \"q\"  (its own **Status:** says `withdrawn` — withdrawn 2026-01-01. not built.)\nstopped  T5  Task ADR-001-T5: outside  (waiting on an outside event — the vendor)\nstopped  T6  Task ADR-007-T6: copied  (its title names ADR-007, not ADR-001, whose tasks directory it was read from (a link, or a copy) — prove it from ADR-007's own tasks)\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "args": [
+    "/fx/docs/adr",
+    "--json"
+   ],
+   "stdout": "{\n  \"records\": {\n    \"ADR-001-demo\": {\n      \"tasks_dir\": \"/fx/docs/adr/ADR-001-demo/tasks\",\n      \"ready\": [\n        {\n          \"id\": \"T1\",\n          \"path\": \"/fx/docs/adr/ADR-001-demo/tasks/T1-first.md\",\n          \"goal\": \"Task ADR-001-T1: first step\",\n          \"depends_on\": \"none\",\n          \"consumes\": \"\",\n          \"produces\": \"\",\n          \"acceptance\": \"npm test\",\n          \"human_observed\": false,\n          \"done\": false,\n          \"unproven\": null,\n          \"unsigned_human_proof\": [],\n          \"stopped_by\": null,\n          \"foreign\": false,\n          \"terminal_stop\": null,\n          \"blocked_on\": null\n        }\n      ],\n      \"done\": [],\n      \"blocked\": [\n        {\n          \"id\": \"T2\",\n          \"path\": \"/fx/docs/adr/ADR-001-demo/tasks/T2-second.md\",\n          \"goal\": \"Task ADR-001-T2: second <step>\",\n          \"depends_on\": \"T1, ADR-009-T4\",\n          \"consumes\": \"\",\n          \"produces\": \"\",\n          \"acceptance\": \"make check\",\n          \"human_observed\": false,\n          \"done\": false,\n          \"unproven\": null,\n          \"unsigned_human_proof\": [],\n          \"stopped_by\": null,\n          \"foreign\": false,\n          \"terminal_stop\": null,\n          \"blocked_on\": null,\n          \"blocked_by\": [\n            \"T1\",\n            \"ADR-009-T4 (cannot evaluate)\"\n          ]\n        }\n      ],\n      \"stopped\": [\n        {\n          \"id\": \"T3\",\n          \"path\": \"/fx/docs/adr/ADR-001-demo/tasks/T3-stop.md\",\n          \"goal\": \"Task ADR-001-T3: signed stop\",\n          \"depends_on\": \"\",\n          \"consumes\": \"\",\n          \"produces\": \"\",\n          \"acceptance\": null,\n          \"human_observed\": true,\n          \"done\": false,\n          \"unproven\": null,\n          \"unsigned_human_proof\": [],\n          \"stopped_by\": \"a human sign-off says stop on \\u00abBLOCKED\\u00bb: decision BLOCKED \\u2014 neither ship nor withdraw\",\n          \"foreign\": false,\n          \"terminal_stop\": null,\n          \"blocked_on\": null\n        },\n        {\n          \"id\": \"T4\",\n          \"path\": \"/fx/docs/adr/ADR-001-demo/tasks/T4-gone.md\",\n          \"goal\": \"Task ADR-001-T4: caf\\u00e9 \\u2713 \\ud83d\\ude00 \\\"q\\\"\",\n          \"depends_on\": \"\",\n          \"consumes\": \"\",\n          \"produces\": \"\",\n          \"acceptance\": \"true\",\n          \"human_observed\": false,\n          \"done\": false,\n          \"unproven\": null,\n          \"unsigned_human_proof\": [],\n          \"stopped_by\": \"its own **Status:** says `withdrawn` \\u2014 withdrawn 2026-01-01. not built.\",\n          \"foreign\": false,\n          \"terminal_stop\": \"its own **Status:** says `withdrawn` \\u2014 withdrawn 2026-01-01. not built.\",\n          \"blocked_on\": null\n        },\n        {\n          \"id\": \"T5\",\n          \"path\": \"/fx/docs/adr/ADR-001-demo/tasks/T5-wait.md\",\n          \"goal\": \"Task ADR-001-T5: outside\",\n          \"depends_on\": \"\",\n          \"consumes\": \"\",\n          \"produces\": \"\",\n          \"acceptance\": \"true\",\n          \"human_observed\": false,\n          \"done\": false,\n          \"unproven\": null,\n          \"unsigned_human_proof\": [],\n          \"stopped_by\": \"waiting on an outside event \\u2014 the vendor\",\n          \"foreign\": false,\n          \"terminal_stop\": null,\n          \"blocked_on\": \"the vendor\"\n        },\n        {\n          \"id\": \"T6\",\n          \"path\": \"/fx/docs/adr/ADR-001-demo/tasks/notes.md\",\n          \"goal\": \"Task ADR-007-T6: copied\",\n          \"depends_on\": \"\",\n          \"consumes\": \"\",\n          \"produces\": \"\",\n          \"acceptance\": \"true\",\n          \"human_observed\": false,\n          \"done\": false,\n          \"unproven\": null,\n          \"unsigned_human_proof\": [],\n          \"stopped_by\": \"its title names ADR-007, not ADR-001, whose tasks directory it was read from (a link, or a copy) \\u2014 prove it from ADR-007's own tasks\",\n          \"foreign\": true,\n          \"terminal_stop\": null,\n          \"blocked_on\": null\n        }\n      ],\n      \"status\": \"Accepted\",\n      \"undecided\": false\n    }\n  },\n  \"unreadable\": []\n}\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "args": [
+    "/fx/docs/adr"
+   ],
+   "stdout": "ADR-001-demo  READY    T1  Task ADR-001-T1: first step\n1 record(s) with tasks, 1 ready.\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "args": [
+    "/fx/docs/adr/ADR-001-demo.md",
+    "--all"
+   ],
+   "stdout": "READY    T1  Task ADR-001-T1: first step\nblocked  T2  Task ADR-001-T2: second ‹step›  (waiting on T1, ADR-009-T4 (cannot evaluate))\nstopped  T3  Task ADR-001-T3: signed stop  (a human sign-off says stop on ‹BLOCKED›: decision BLOCKED — neither ship nor withdraw)\nstopped  T4  Task ADR-001-T4: café ✓ 😀 \"q\"  (its own **Status:** says `withdrawn` — withdrawn 2026-01-01. not built.)\nstopped  T5  Task ADR-001-T5: outside  (waiting on an outside event — the vendor)\nstopped  T6  Task ADR-007-T6: copied  (its title names ADR-007, not ADR-001, whose tasks directory it was read from (a link, or a copy) — prove it from ADR-007's own tasks)\n",
+   "stderr": "",
+   "code": 0
+  }
+ ]
+}

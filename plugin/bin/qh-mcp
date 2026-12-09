@@ -230,7 +230,7 @@ class GateDidNotRun(Exception):
 # Keyed on the CODE, never on the wording: a classifier over stderr text
 # is an empirical claim about every gate's prose (CLAUDE.md §16).
 UNRUN_EXIT = {"adr-lint": 2, "adr-next": 2, "adr-debt": 2, "arch-lint": 2,
-              "adr-retire-check": 2, "postmortem-verify": 2, "adr-judge": 2}
+              "adr-retire-check": 2, "postmortem-verify": 2, "adr-judge": 2, "adr": 2}
 
 
 def _gate_result(gate, completed, paths):
@@ -628,6 +628,96 @@ reading_tool(
         "additionalProperties": False,
     },
     _orientation,
+)
+
+
+# docs/port/adr-state.md. The Go `adr` binary, built by go/install.sh into bin/go/ beside adr-lint's Go build. These
+# five commands read the corpus, adr.index, state.nq and claims.nq without taking any lock and write nothing; none runs
+# text the corpus supplies. adr is started per call with the repository as its working directory, so several servers on
+# one repository share the files and none holds a cache that could go stale. Its writing commands are not here: they
+# wait on an amendment to ADR-012. adr's exit 2 is its could-not-run (not a
+# repository, a state file it cannot read), relayed on the error channel like the gates' own.
+ADR_EXE = os.path.join(BIN, "go", "adr" + (".exe" if os.name == "nt" else ""))
+
+
+def _run_adr(arguments, *args):
+    repo = _paths(arguments.get("repo"))[0]
+    if not os.path.isdir(repo):
+        raise GateDidNotRun("could not run: 'repo' must be a directory, not {}".format(home_shown(repo)))
+    if not os.path.isfile(ADR_EXE):
+        raise GateDidNotRun("could not run: adr is not built at {} (go/install.sh builds it)".format(home_shown(ADR_EXE)))
+    try:
+        completed = run_bounded([ADR_EXE, *args], capture_output=True, text=True, timeout=120,
+                                encoding="utf-8", errors="replace", cwd=repo)
+    except OSError as unstartable:
+        raise GateDidNotRun("could not run: adr did not start ({})".format(unstartable))
+    except subprocess.TimeoutExpired:
+        raise GateDidNotRun("could not run: adr did not finish within 120s")
+    return _gate_result("adr", completed, [repo])
+
+
+def _node(value):
+    """A node goes to adr as one argument; one that starts with '-' would be read as a flag."""
+    if value.startswith("-"):
+        raise GateDidNotRun("could not run: {!r} is not a node (ADR-N, ADR-N/Tn or agent:<name>)".format(value))
+    return value
+
+
+def _adr_graph(verb):
+    def handler(arguments):
+        # Built on another branch: a build without it answers `graph --help` with exit 2, and that is "not available".
+        try:
+            _run_adr(arguments, "graph", "--help")
+        except GateDidNotRun as unrun:
+            if "adr exit 2" in str(unrun):
+                raise GateDidNotRun("not available: this adr build has no `adr graph {}`".format(verb))
+            raise
+        return _run_adr(arguments, "graph", verb)
+    return handler
+
+
+_REPO = {"type": "string", "description": "A directory inside the git repository (its worktree is the one read)."}
+_NODE = {"type": "string", "description": "ADR-N or ADR-N/Tn."}
+
+reading_tool(
+    "qh_adr_show",
+    "One record or task as N-Quads: its fields, the edges into it, its state, lessons and claims. "
+    "Exit 1 = adr refused (no such node), and says why.",
+    {"type": "object", "properties": {"repo": _REPO, "node": _NODE}, "required": ["repo", "node"],
+     "additionalProperties": False},
+    lambda arguments: _run_adr(arguments, "show", _node(arguments["node"])),
+)
+
+reading_tool(
+    "qh_adr_state",
+    "Who holds which task now (claims, shared by every worktree), what was done by whom, where agents stopped, and "
+    "lessons, as N-Quads; all of it, or one node or agent:<name>.",
+    {"type": "object", "properties": {"repo": _REPO, "node": {"type": "string", "description": "ADR-N, ADR-N/Tn or agent:<name>; omitted, every line."}},
+     "required": ["repo"], "additionalProperties": False},
+    lambda arguments: _run_adr(arguments, "state", "show", *([_node(arguments["node"])] if arguments.get("node") else [])),
+)
+
+reading_tool(
+    "qh_adr_graph_conflicts",
+    "Structural contradictions the corpus proves (adr graph conflicts): one line per finding with file:line and the "
+    "two nodes, UNPROVEN where it could not look. Exit 1 = a contradiction. An error says when this build lacks it.",
+    {"type": "object", "properties": {"repo": _REPO}, "required": ["repo"], "additionalProperties": False},
+    _adr_graph("conflicts"),
+)
+
+reading_tool(
+    "qh_adr_graph_candidates",
+    "Pairs of tasks that share a test, file, symbol, spec id or governed file, as JSON (adr graph candidates): a place "
+    "to look, never a finding. An error says when this build lacks it.",
+    {"type": "object", "properties": {"repo": _REPO}, "required": ["repo"], "additionalProperties": False},
+    _adr_graph("candidates"),
+)
+
+reading_tool(
+    "qh_adr_index_status",
+    "Where adr.index, state.nq and claims.nq are, whether the index is whole, and how many statements each holds.",
+    {"type": "object", "properties": {"repo": _REPO}, "required": ["repo"], "additionalProperties": False},
+    lambda arguments: _run_adr(arguments, "index"),
 )
 
 

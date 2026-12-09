@@ -33,6 +33,9 @@ func inTable(t [][2]rune, r rune) bool {
 // DigitClass is Python's `\d` for str patterns as an RE2 class body (the runs of digitTable).
 var DigitClass = classBody(digitTable)
 
+// WordClass is Python's `\w` for str patterns as an RE2 class body (the runs of wordTable).
+var WordClass = classBody(wordTable)
+
 func classBody(t [][2]rune) string {
 	var b strings.Builder
 	for _, r := range t {

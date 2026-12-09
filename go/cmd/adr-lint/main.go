@@ -22,11 +22,21 @@ func main() {
 		os.Exit(code)
 	}
 	sh := newShared(env)
-	cmd := sh.lint(lintIn{Args: args})
+	ix := openIndexed(env, [][]string{args})
+	var cmd command
+	if v, ok := ix.hit(args); ok {
+		cmd = v.command(0)
+	} else if ix != nil {
+		cmd = ix.lint(lintIn{Args: args})
+	} else {
+		cmd = sh.lint(lintIn{Args: args})
+	}
 	out, errText := split(cmd)
 	fmt.Fprint(os.Stdout, out)
 	fmt.Fprint(os.Stderr, errText)
-	os.Exit(finish(sh, &cmd, nil))
+	code := finish(sh, &cmd, nil)
+	ix.save()
+	os.Exit(code)
 }
 
 // split returns the record's stdout and stderr text. A single run keeps the two apart, as Python does.
@@ -82,6 +92,11 @@ func batch(env corpus.Env, list string) int {
 		}
 	}
 	sh := newShared(env)
+	argLists := make([][]string, len(paths))
+	for k := range paths {
+		argLists[k] = []string{paths[k]}
+	}
+	ix := openIndexed(env, argLists)
 	n := runtime.NumCPU()
 	if e := os.Getenv("ADR_LINT_WORKERS"); e != "" {
 		fmt.Sscan(e, &n)
@@ -95,7 +110,14 @@ func batch(env corpus.Env, list string) int {
 			defer wg.Done()
 			for k := range jobs {
 				t0 := time.Now()
-				c := sh.lint(lintIn{Args: []string{paths[k]}, Key: k})
+				var c command
+				if v, ok := ix.hit(argLists[k]); ok {
+					c = v.command(k)
+				} else if ix != nil {
+					c = ix.lint(lintIn{Args: argLists[k], Key: k})
+				} else {
+					c = sh.lint(lintIn{Args: argLists[k], Key: k})
+				}
 				recordDone(paths[k], t0)
 				cmds <- c
 			}
@@ -129,6 +151,7 @@ func batch(env corpus.Env, list string) int {
 			next++
 		}
 	}
+	ix.save()
 	return worst // the worst record decides, as one run per record would
 }
 

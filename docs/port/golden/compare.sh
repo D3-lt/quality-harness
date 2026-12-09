@@ -19,17 +19,8 @@ fi
 export ADR_LINT_PLUGIN_ROOT=$CHECKOUT/plugin
 # Python's check_readme walks a set: its run of "lists 'Tn' but no task file matches" lines comes in hash order; sort that run.
 mask() { sed -E 's#(· adr-lint [0-9.]+ )\([^)]*\)#\1(<root>)#' "$1" | awk '/but no task file matches/ {b[n++]=$0; next} {if(n){asort(b); for(i=1;i<=n;i++) print b[i]; delete b; n=0} print} END{if(n){asort(b); for(i=1;i<=n;i++) print b[i]}}'; }
-# A Windows checkout refuses a name that ends in a dot, so a fixture that needs one tracks it as <name>trailing-dot
-# (tests/windows-names.test.mjs). made SRC DST copies the fixture, makes each real name and stages the copy in its
-# own git; it prints the reason and returns 1 where this filesystem or git cannot hold the name.
-made() {
-  cp -R "$1" "$2" || { echo "could not copy the fixture"; return 1; }
-  while IFS= read -r -d '' f; do
-    t=${f%trailing-dot}; mv -- "$f" "$t" || { echo "could not make $(basename "$t")"; return 1; }
-    ls -a "$(dirname "$t")" | grep -Fxq -- "$(basename "$t")" || { echo "this filesystem does not keep the name $(basename "$t")"; return 1; }
-  done < <(find "$2" -name '*.trailing-dot' -print0)
-  err=$(cd "$2" && git init -q && git add -A 2>&1) || { echo "git cannot stage it here: $err"; return 1; }
-}
+# made SRC DST: the fixture copy with its trailing-dot names made, staged in its own git; isolate_git: see made.sh.
+. "$HERE/made.sh"; isolate_git
 # the repos: REPO itself, or each fixture below it
 if [ -d "$REPO/docs/adr" ]; then REPOS=("$REPO"); else REPOS=(); for d in "$REPO"/*/; do [ -d "$d/docs/adr" ] && REPOS+=("${d%/}"); done; fi
 n=0; diffs=0; shown=0; pyms=0; goms=0; skipped=0
@@ -37,7 +28,7 @@ now() { date +%s%N; }
 for R in "${REPOS[@]}"; do
   tag=$(basename "$R"); [ "${#REPOS[@]}" -eq 1 ] && tag=.
   D=$WORK/$(echo "$tag" | tr '/' '_'); mkdir -p "$D/py" "$D/go"
-  if [ -n "$(find "$R" -name '*.trailing-dot' -print -quit)" ]; then
+  if needs_made "$R"; then
     why=$(made "$R" "$D/repo") || { echo "skip $tag: $why"; skipped=$((skipped+1)); continue; }; R=$D/repo
   fi
   ( cd "$R" && find docs/adr -maxdepth 2 -name 'ADR-*.md' -not -path '*/tasks/*' | sort ) > "$D/list"

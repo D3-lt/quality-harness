@@ -15,4 +15,5 @@ taken from the real corpus or from Python's own output (`python3 -c ...`), never
 - bundle/ | port | 2026-12-08 | ttl=3 | ptr=bundle/ | reads a frozen corpus (tar.gz) so a fixture never reads the live repo
 - checks/ | port | 2026-12-08 | ttl=3 | ptr=checks/ | the checks, pure over a corpus snapshot
 - testlookup/ | port | 2026-12-08 | ttl=3 | ptr=testlookup/ | finding test definitions per language
+- recordfs/ | port | 2026-12-08 | ttl=3 | ptr=recordfs/ | placing a record on disk: recognised as a record, git root, home-shown paths, OS reasons, gate identity, pathlib helpers
 - cmd/adr-lint/ | port | 2026-12-08 | ttl=3 | ptr=cmd/adr-lint/ | flags, wiring, exit codes

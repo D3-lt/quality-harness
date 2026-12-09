@@ -176,8 +176,8 @@
       "tests": [
         "tests/mcp-server.test.mjs"
       ],
-      "from": "              \"adr-retire-check\": 2, \"postmortem-verify\": 2, \"adr-judge\": 2}",
-      "to": "              \"adr-retire-check\": 2, \"postmortem-verify\": 2}",
+      "from": "              \"adr-retire-check\": 2, \"postmortem-verify\": 2, \"adr-judge\": 2, \"adr\": 2}",
+      "to": "              \"adr-retire-check\": 2, \"postmortem-verify\": 2, \"adr\": 2}",
       "only": "adr-judge that could not read its named path"
     },
     {

@@ -388,6 +388,9 @@ type LockFindingsIn struct {
 	// OnlyFile (HasOnly) limits the findings to the locked bodies of that repository-relative test file (--lock-drift).
 	OnlyFile string
 	HasOnly  bool
+	// NoAdvice is advise=False: a caller that discards the advice skips the second, newest-hasher reading of
+	// JavaScript test files, whose only output is advice (ADR-078). Blocks are the same either way.
+	NoAdvice bool
 }
 
 // LockFindingsOut: blocking findings and advice.
@@ -539,7 +542,7 @@ func LockFindings(in LockFindingsIn) LockFindingsOut {
 	for _, t := range tests {
 		anyJS = anyJS || jsSuffixes[strings.ToLower(pySuffix(pathName(t.Rel)))]
 	}
-	if anyJS {
+	if anyJS && !in.NoAdvice {
 		newer := in.Lookup.Snapshot(SnapshotIn{Tests: tests})
 		if newer.Hasher > hasher && !sameSnapshot(newer, current) {
 			adr := "ADR-083"
@@ -656,9 +659,17 @@ func (w World) lockedBodyFindings(lookup TestLookup, prefix string, hasher int, 
 		case !has:
 			blocks = append(blocks, fmt.Sprintf("%slocked test `%s`::%s vanished — done is refused", prefix, rel, name))
 		case now != e.digest:
-			if lg := lookup.LegacyDigest(LegacyIn{Rel: rel, Name: name, Option: "options_as_body"}); hasher == 1 && lg.OK && lg.Digest == e.digest {
+			// Python's `hasher == 1 and _legacy_digest(...)`: the port is asked only under hasher 1.
+			legacy := func(option string) bool {
+				if hasher != 1 {
+					return false
+				}
+				lg := lookup.LegacyDigest(LegacyIn{Rel: rel, Name: name, Option: option})
+				return lg.OK && lg.Digest == e.digest
+			}
+			if legacy("options_as_body") {
 				blocks = append(blocks, fmt.Sprintf("%slocked test `%s`::%s was locked over its options object (`test(name, {…}, fn)`), never its body (BACKLOG §305): an edit to the test was invisible to that lock — UNPROVEN, done is refused until `adr-verify --relock --replace-hashes` locks the body", prefix, rel, name))
-			} else if lg := lookup.LegacyDigest(LegacyIn{Rel: rel, Name: name, Option: "before_regex_masking"}); hasher == 1 && lg.OK && lg.Digest == e.digest {
+			} else if legacy("before_regex_masking") {
 				blocks = append(blocks, fmt.Sprintf("%slocked test `%s`::%s was locked before regex literals were masked, over a span that stopped inside one (BACKLOG §212): that span is unchanged and the rest of the body was never locked — UNPROVEN, done is refused until `adr-verify --relock --replace-hashes` locks the whole body", prefix, rel, name))
 			} else {
 				blocks = append(blocks, fmt.Sprintf("%slocked test `%s`::%s hash moved — done is refused; once the change to the test is reviewed, `adr-verify --relock --replace-hashes` re-locks it", prefix, rel, name))

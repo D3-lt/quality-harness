@@ -62,14 +62,14 @@ whose catalog says what each one's decision effect is now.
 | [ADR-055](ADR-055-an-escaped-quote-is-still-the-name.md) | An escaped quote is still the name | Accepted |
 | [ADR-057](ADR-057-every-shipped-element-has-a-named-route.md) | Every shipped element has a named route | Accepted |
 | [ADR-060](ADR-060-advisories-react-to-observed-events.md) | Advisories react to observed events, not to parsed commands | Accepted |
-| [ADR-061](ADR-061-an-unchecked-publish-is-refused.md) | An unchecked publish is refused | Accepted |
+| [ADR-061](ADR-061-an-unchecked-publish-is-refused.md) | Check evidence when publishing (ADR-130 retired automatic refusal) | Accepted |
 | [ADR-062](ADR-062-a-review-is-a-host-result.md) | A review is a host result (`bound` vocabulary superseded by ADR-119 T2) | Accepted |
 | [ADR-063](ADR-063-a-record-is-its-number-or-its-stem.md) | A record is its number, or its stem | Accepted |
 | [ADR-064](ADR-064-corpus-chaos-is-the-release-loop.md) | Corpus chaos is the release loop | Accepted |
 | [ADR-065](ADR-065-branch-state-serves-its-snapshot.md) | The per-prompt branch-state brief serves its snapshot and refreshes behind the prompt | Accepted |
-| [ADR-066](ADR-066-git-refuses-an-unchecked-publish.md) | Git itself refuses an unchecked publish, and a plain invocation is left to it | Accepted |
+| [ADR-066](ADR-066-git-refuses-an-unchecked-publish.md) | Git commit tracking after ADR-130 retired the refusing hooks | Accepted |
 | [ADR-067](ADR-067-the-publish-classifier-reads-the-command-as-the-shell-splits-it.md) | The publish classifier reads a command as the shell splits it | Accepted |
-| [ADR-068](ADR-068-git-refuses-in-a-linked-worktree-and-says-when-it-is-armed.md) | Git refuses in a linked worktree too, and the session is told when it is armed | Accepted |
+| [ADR-068](ADR-068-git-refuses-in-a-linked-worktree-and-says-when-it-is-armed.md) | Linked worktree commit tracking after ADR-130 retired publish refusal | Accepted |
 | [ADR-069](ADR-069-a-stale-mutant-is-repointed-by-its-own-edit.md) | A stale mutant is repointed by its own edit | Accepted |
 | [ADR-070](ADR-070-a-peer-attestation-is-imported-and-checked-against-its-commit.md) | A peer's attestation is imported, and checked against its commit | Accepted |
 | [ADR-071](ADR-071-a-rewritten-line-is-reanchored-on-the-text-around-its-edit.md) | A rewritten line is re-anchored on the text around its edit | Accepted |
@@ -82,7 +82,7 @@ whose catalog says what each one's decision effect is now.
 | [ADR-078](ADR-078-a-lock-reads-javascript-as-javascript.md) | A lock reads JavaScript as JavaScript, and says which reading took it | Accepted |
 | [ADR-079](ADR-079-every-gate-reads-javascript-one-way.md) | Every gate reads JavaScript one way | Accepted |
 | [ADR-080](ADR-080-no-hook-waits-on-the-artifact-pass.md) | No hook waits on the artifact pass | Accepted |
-| [ADR-081](ADR-081-qh-check-reads-its-own-ledger.md) | qh-check reads its own ledger | Accepted |
+| [ADR-081](ADR-081-qh-check-reads-its-own-ledger.md) | Explicit qh-check reuses its ledger (ADR-130 retired the publish requirement) | Accepted |
 | [ADR-082](ADR-082-an-attestation-says-what-changed.md) | An attestation says what its run changed | Accepted |
 | [ADR-083](ADR-083-the-lexer-reads-jsx.md) | The lexer reads JSX | Accepted |
 | [ADR-084](ADR-084-count-the-skills-adopters-use.md) | Count the skills adopters use, and read the ledgers in one report | Accepted |
@@ -101,7 +101,7 @@ whose catalog says what each one's decision effect is now.
 | [ADR-097](ADR-097-remove-what-nothing-acts-on.md) | Remove what nothing acts on | Accepted |
 | [ADR-098](ADR-098-what-the-plugin-says-matches-what-it-does.md) | What the plugin says matches what it does | Accepted |
 | [ADR-099](ADR-099-sessionstart-does-not-list-ready-tasks.md) | SessionStart does not list ready tasks; work-next owns ready | Accepted |
-| [ADR-100](ADR-100-a-repeated-procedure-is-one-command.md) | A procedure the agent repeats is one command | Accepted |
+| [ADR-100](ADR-100-a-repeated-procedure-is-one-command.md) | Check-and-commit is optional under ADR-130 | Accepted |
 | [ADR-101](ADR-101-one-reader-per-check-ledger.md) | One reader per check ledger | Accepted |
 | [ADR-102](ADR-102-a-syntax-finding-at-the-edit-reaches-the-agent.md) | A syntax finding at the edit reaches the agent | Accepted |
 | [ADR-103](ADR-103-qh-check-points-at-a-faster-check.md) | qh-check points at a faster check, and says when a run was slow for its history | Accepted |
@@ -112,7 +112,7 @@ whose catalog says what each one's decision effect is now.
 | [ADR-108](ADR-108-the-hooks-say-what-to-do-next.md) | The hooks say what to do next, the mrw way | Accepted |
 | [ADR-109](ADR-109-a-landed-plan-is-a-mutant-catalogue.md) | The agent writes the tests; the plugin tests the trust between the code and the contract | Accepted |
 | [ADR-110](ADR-110-a-static-core-owns-the-hooks.md) | A static core owns the hooks, and the lifecycle is opt-in | Accepted |
-| [ADR-111](ADR-111-the-turn-end-judges-against-a-baseline.md) | The turn end judges the work against a baseline taken at session start | Accepted |
+| [ADR-111](ADR-111-the-turn-end-judges-against-a-baseline.md) | Turn-end evidence after ADR-130 retired automatic baselines and check demands | Accepted |
 | [ADR-112](ADR-112-the-lifecycle-is-measured-where-it-can-work.md) | The plugin is measured where its mechanism can work, against a kill criterion | Accepted |
 | [ADR-113](ADR-113-the-go-core-takes-the-rules-and-side-doors-are-enumerated.md) | The Go core takes the hooks' rules, and the gaps between paths are enumerated | Accepted |
 | [ADR-114](ADR-114-the-core-serves-state-as-mcp-resources.md) | The core serves session state as MCP resources, and pushes nothing less | Accepted |

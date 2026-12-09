@@ -1,12 +1,14 @@
-# ADR-068: Git refuses in a linked worktree too, and the session is told when it is armed
+# ADR-068: Linked worktree commit tracking after ADR-130 retired publish refusal
 
 **Status:** Accepted
+**Current scope:** [ADR-130](ADR-130-checks-are-optional-tools.md) amended “Git refuses in a linked worktree too, and the session is told when it is armed”. Post-commit tracking recognizes the session’s linked worktrees. The refusal and arming notice described below were retired with ADR-066’s refusing hooks. The original decision and its execution history follow.
 **Date:** 2026-09-27
 **Owner:** Zy
 **Spec:** None — no spec stage; ADR-066's Follow-ups and BACKLOG §304 items 3 and 4, the second record the owner chose on 2026-09-27
 **Cross-references:** docs/adr/ADR-066-git-refuses-an-unchecked-publish.md, docs/adr/ADR-061-an-unchecked-publish-is-refused.md, docs/adr/ADR-067-the-publish-classifier-reads-the-command-as-the-shell-splits-it.md, docs/BACKLOG.md
 **Governs:** plugin/scripts/publish-hook.mjs, core/hooks/lifecycle.go, core/hooks/publish.go, plugin/scripts/tree-facts.mjs
-**Enforced-by:** `tests/publish-hook.test.mjs::an unchecked commit in a linked worktree of the session's repository is refused`
+**Enforced-by:** `tests/optional-check.test.mjs::post-commit tracks actual commits in this session and linked worktrees`
+**Enforcement at adoption:** `tests/publish-hook.test.mjs::an unchecked commit in a linked worktree of the session's repository is refused`
 **Invalidates:** none — checked. ADR-066 Decision 2's "a repository holding no log for that session is not this session's project" is narrowed, not reversed: a linked worktree of a repository that holds the log is the session's project.
 **Served-path change:** an unchecked `git commit` or `git push` in a linked worktree of the session's repository is refused by git's hook, as it is in the main checkout; and after a compaction or resume, SessionStart says that git's refusal arms only from the next prompt.
 

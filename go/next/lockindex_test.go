@@ -205,7 +205,7 @@ func TestAKeptLockAnswerHandsItsInputsToTheAdopter(t *testing.T) {
 		}
 	}
 	if !read {
-		t.Fatal("no kept answer read the locked test file, so the check above proves nothing about what only the lock reader reads")
+		t.Fatalf("no kept answer read the locked test file; readiness was %s", got.Stdout)
 	}
 }
 
@@ -234,7 +234,7 @@ func TestAKeptLockAnswerGoesStaleWhenTheLockedTestChanges(t *testing.T) {
 	got := lockQuery(t, dir)
 	for k, e := range lockEntries(t, dir) {
 		if b := before[k]; b != nil && b.Group == e.Group {
-			t.Fatalf("%q: kept over a change to the test it locked (input set %s unchanged)", k, e.Group)
+			t.Fatalf("%q: kept over a change to the test it locked (input set %s unchanged): %s", k, e.Group, e.Verdict)
 		}
 	}
 	cold := Main(MainIn{Env: offEnv{}, Args: []string{filepath.Join(dir, "docs", "adr"), "--json"}})

@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"path"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -241,7 +242,10 @@ func (w World) lockFromRow(line, digest string) (*lockMap, string, bool) {
 		return nil, fmt.Sprintf("its lock file `%s` could not be resolved (%s)", rel, osReason(firstErr(err, err2))), false
 	}
 	st, serr := w.Env.Stat(corpus.StatIn{Path: p})
-	if resolved.Path != path.Join(rootR.Path, rel) || !strings.HasPrefix(resolved.Path, rootR.Path+"/") || serr != nil || !st.IsRegular {
+	// Git lists slash paths; Resolve returns a host-native path. Compare the
+	// resolved relative spelling so a link cannot substitute another lock.
+	actual, relErr := filepath.Rel(rootR.Path, resolved.Path)
+	if relErr != nil || !filepath.IsLocal(actual) || filepath.ToSlash(actual) != rel || serr != nil || !st.IsRegular {
 		if serr != nil && isNotExist(serr) {
 			return nil, fmt.Sprintf("its lock file `%s` could not be resolved (%s)", rel, osReason(serr)), false
 		}

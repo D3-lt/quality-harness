@@ -82,6 +82,7 @@ Do not declare completion when native identity is only a version string, a claim
     }
   ```
 - 2026-10-29 · a276b4d6* · exit 0 · `node --test --test-concurrency=1 tests/native-release.test.mjs tests/native-provenance.test.mjs tests/native-import.test.mjs tests/native-probe-path.test.mjs` · acceptance-sha256:77657ea192050a3c9ada7214be1da9092595dacb2b06cce5afd752424f1f6088 · ms:3269
+- 2026-12-10 · 5fd8c5c9c* · exit 0 · `adr-verify --relock --replace-hashes` · acceptance-sha256:77657ea192050a3c9ada7214be1da9092595dacb2b06cce5afd752424f1f6088 · ms:6 · test-lock-sha256:b16d47dd1c941923e384ada75f8d15bee91714acc7bce2944766a6c7f138c0d5 · test-lock-file:docs/adr/locks/b16d47dd1c941923e384ada75f8d15bee91714acc7bce2944766a6c7f138c0d5.lock · test-lock-kind:replace
 
 ## Mutation Log
 - 2026-10-28 · a276b4d6* · mutant killed · exit 1 · `plugin/scripts/reader-paths.mjs` · A native-only source change cannot be omitted from outside-run coverage · acceptance-sha256:77657ea192050a3c9ada7214be1da9092595dacb2b06cce5afd752424f1f6088

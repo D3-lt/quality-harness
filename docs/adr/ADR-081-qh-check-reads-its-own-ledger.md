@@ -1,6 +1,7 @@
-# ADR-081: qh-check reads its own ledger
+# ADR-081: Explicit qh-check reuses its ledger (ADR-130 retired the publish requirement)
 
 **Status:** Accepted
+**Current scope:** [ADR-130](ADR-130-checks-are-optional-tools.md) amended “qh-check reads its own ledger”. An explicit check can reuse a matching pass. Commits and pushes no longer depend on obtaining one. The original decision and its execution history follow.
 **Date:** 2026-10-01
 **Owner:** Zy
 **Spec:** docs/specs/2026-10-01-qh-check-reads-its-own-ledger.md

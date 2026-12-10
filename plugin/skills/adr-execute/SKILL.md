@@ -155,7 +155,7 @@ IS checked is the sha's width: in a SHA-1 repository a sha over 40 characters is
    Take the next item from `adr-next <ADR.md>`. It shows the task's goal as «…» and the first line of
    its Acceptance fence for display only (sanitised and shortened: read the fence in the task file),
    plus the exact `adr-verify` invocation that runs the fence as written and records it.
-3. Several agents on one corpus, where the Go `adr` is built (`${CLAUDE_PLUGIN_ROOT}/bin/go/adr`): take work with
+3. Several agents on one corpus, using `node "${CLAUDE_PLUGIN_ROOT}/scripts/native-cli.mjs" adr` for the commands below: take work with
    `adr state next --agent <name>`. It claims one ready task by adr-next's readiness (no two agents get one task) and
    prints its path, Acceptance and what proves it done. Work it through the pipeline below; once `adr-verify` has
    recorded the evidence, `adr state next --agent <name> --done <ADR-N/Tn>` hands it back and takes the next. An

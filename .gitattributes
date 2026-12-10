@@ -21,6 +21,8 @@ plugin/bin/* text eol=lf
 docs/corpus-reports/*.json text eol=lf
 # Native provenance includes this build-version input byte for byte (ADR-131).
 plugin/.claude-plugin/plugin.json text eol=lf
+# Embedded verbatim in the ADR readiness reader on every release target.
+go/next/doc.txt text eol=lf
 # A fixture whose point is its bytes: a task saved as UTF-16LE. `*.md` above would
 # make it text, and a text conversion on any checkout could change what the readers
 # are handed. Asserted with `git check-attr` in tests/corpus-matrix.test.mjs.

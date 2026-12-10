@@ -1,4 +1,4 @@
-package main
+package adr
 
 import (
 	"errors"
@@ -152,11 +152,13 @@ func (a *app) stateLocked(f func(*stateTx) (string, error)) (string, error) {
 		return "", refuse("%v: mend it by hand, then run this again", err)
 	}
 	out, err := f(tx)
-	if err != nil {
-		return out, err
+	// Finding no successor is a completed search. A verified handback still commits.
+	var none errNothingReady
+	if err != nil && !errors.As(err, &none) {
+		return "", err
 	}
 	if a.opts.dry {
-		return out + "dry run: nothing written\n", nil
+		return out + "dry run: nothing written\n", err
 	}
 	for _, w := range []struct {
 		set  bool
@@ -167,13 +169,13 @@ func (a *app) stateLocked(f func(*stateTx) (string, error)) (string, error) {
 			continue
 		}
 		if err := a.env.MkdirAll(corpus.MkdirAllIn{Path: filepath.Dir(w.path)}); err != nil {
-			return out, err
+			return "", err
 		}
 		if err := a.env.AtomicWrite(corpus.AtomicWriteIn{Path: w.path, Data: []byte(w.q.canonical().text())}); err != nil {
-			return out, err
+			return "", err
 		}
 	}
-	return out, nil
+	return out, err
 }
 
 // noteHeld reports how long the state lock was held: to a test's hook, and to the file QH_ADR_STATE_TIMES names (one
@@ -295,6 +297,7 @@ func (a *app) cmdNext(in nextIn) (string, error) {
 		return "", err
 	}
 	var done *node
+	var observedClaim string
 	lost := ""
 	if in.Done != "" {
 		n, err := resolve(recs, in.Done, 1)
@@ -303,21 +306,9 @@ func (a *app) cmdNext(in nextIn) (string, error) {
 		}
 		done = &n
 	} else if claims, err := readQuads(a.claimsPath()); err == nil {
-		if s, ok := claimOfAgent(claims, in.Agent); ok {
-			if a.beforeLock != nil {
-				a.beforeLock(0)
-			}
-			out, err := a.stateLocked(func(tx *stateTx) (string, error) {
-				if h, held := holderOf(tx.claims, s); !held || h.agent != in.Agent {
-					return "", errLost{subject: s, holder: h, held: held}
-				}
-				return a.handOut(tx, recs, in.Agent, s, "you already hold it")
-			})
-			var l errLost
-			if !errors.As(err, &l) {
-				return out, err
-			}
-			lost = l.Error() + "\n"
+		observedClaim, _ = claimOfAgent(claims, in.Agent)
+		if observedClaim != "" && a.beforeLock != nil {
+			a.beforeLock(0)
 		}
 	}
 	last := ""
@@ -342,6 +333,11 @@ func (a *app) cmdNext(in nextIn) (string, error) {
 		out, err := a.stateLocked(func(tx *stateTx) (string, error) {
 			if ch := inputs.Changed(inputs.ChangedIn{Env: a.env, Inputs: asked}); ch.Changed {
 				return "", errStale{ch.ID.Kind + " " + ch.ID.Key}
+			}
+			if observedClaim != "" {
+				if h, held := holderOf(tx.claims, observedClaim); !held || h.agent != in.Agent {
+					lost = (errLost{subject: observedClaim, holder: h, held: held}).Error() + "\n"
+				}
 			}
 			return a.pick(tx, recs, in, done, cands)
 		})
@@ -370,32 +366,26 @@ func (e errLost) Error() string {
 	return fmt.Sprintf("lost %s: no longer claimed", name)
 }
 
-// readiness is adr-next's answer for state next, outside the lock: the done task's record first, the corpus when
-// nothing there is ready; with every input either answer asked (one input asked twice two ways is changed already).
+// Read the complete candidate set before taking the state lock. Only under that lock
+// do we know whether the ready tasks in the finished record are already claimed.
 func (a *app) readiness(done *node) ([]readyRecord, []inputs.Recorded, error) {
-	var cands []readyRecord
-	var asked []inputs.Recorded
+	r, err := a.ready(readyIn{Dir: a.dir})
+	if err != nil {
+		return nil, nil, err
+	}
 	if done != nil {
-		r, err := a.ready(readyIn{Dir: done.rec.tasksDir()})
-		if err != nil {
-			return nil, nil, err
-		}
-		cands, asked = r.Records, r.Inputs
+		sort.SliceStable(r.Records, func(i, j int) bool {
+			return r.Records[i].ID == done.rec.id && r.Records[j].ID != done.rec.id
+		})
 	}
-	if len(readyTasks(cands)) == 0 {
-		r, err := a.ready(readyIn{Dir: a.dir})
-		if err != nil {
-			return nil, nil, err
-		}
-		cands, asked = r.Records, append(asked, r.Inputs...)
-	}
-	return cands, asked, nil
+	return r.Records, r.Inputs, nil
 }
 
 // pick is the part of next that runs under the lock once readiness holds: the done check and record, then the first
 // ready task nobody holds and doneEvidence does not already call done.
 func (a *app) pick(tx *stateTx, recs []record, in nextIn, done *node, cands []readyRecord) (string, error) {
 	var out strings.Builder
+	replayed := false
 	if done != nil {
 		text, err := a.read(done.task.path)
 		if err != nil {
@@ -409,18 +399,40 @@ func (a *app) pick(tx *stateTx, recs []record, in nextIn, done *node, cands []re
 			return "", refuse("not done: %s: %s; nothing handed out, the claim kept", done.name(), why)
 		}
 		s := done.subject()
+		author, recorded := tx.tracked.one(s, "<qh:done_by>", gState)
+		if recorded && author != in.Agent {
+			return "", refuse("%s was completed by %s", done.name(), author)
+		}
 		if h, held := holderOf(tx.claims, s); held {
 			if h.agent != in.Agent {
 				return "", refuse("%s is held by %s, not %s; nothing handed out", done.name(), h, in.Agent)
 			}
 			tx.setClaims(tx.claims.without(s, "", gClaim))
+		} else if recorded {
+			replayed = true
+		} else {
+			return "", refuse("%s has no claim for %s", done.name(), in.Agent)
 		}
-		t := tx.tracked.without(s, "<qh:done_by>", gState).without(s, "<qh:done_at>", gState)
-		tx.setTracked(append(t, line(s, "<qh:done_by>", in.Agent, gState), line(s, "<qh:done_at>", tx.now, gState)))
+		if !recorded {
+			tx.setTracked(append(tx.tracked, line(s, "<qh:done_by>", in.Agent, gState), line(s, "<qh:done_at>", tx.now, gState)))
+		}
 		fmt.Fprintf(&out, "done %s by %s\n", done.name(), in.Agent)
 	}
+	ready := readyTasks(cands)
+	if held, ok := claimOfAgent(tx.claims, in.Agent); ok {
+		for _, candidate := range ready {
+			if held == "<a:"+candidate.node+">" {
+				next, err := a.handOut(tx, recs, in.Agent, held, "you already hold it")
+				return out.String() + next, err
+			}
+		}
+		return "", refuse("your held task %s is no longer ready; hand it back with --done if verified or release the claim", held)
+	}
+	if replayed {
+		return out.String() + "handback already recorded; no current claim\n", errNothingReady{"no current claim"}
+	}
 	var claimedBy []string
-	for _, c := range readyTasks(cands) {
+	for _, c := range ready {
 		n, err := resolve(recs, c.node, 1)
 		if err != nil || (done != nil && n.subject() == done.subject()) {
 			continue

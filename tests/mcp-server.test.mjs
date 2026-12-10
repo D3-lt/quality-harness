@@ -3,14 +3,17 @@
 // Calling `dispatch()` directly would test the dispatch and not the transport,
 // and the framing is exactly where a hand-written JSON-RPC server goes wrong.
 import assert from 'node:assert/strict'
-import { spawn, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { coreAsset } from '../plugin/scripts/core-assets.mjs'
+import { execFile, spawnSync } from 'node:child_process'
+import { promisify } from 'node:util'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { remove } from './helpers/remove.mjs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { runPython } from '../scripts/python-interpreter.mjs'
+import { pythonArgv, runPython } from '../scripts/python-interpreter.mjs'
 
 const testDir = dirname(fileURLToPath(import.meta.url))
 const repoRoot = join(testDir, '..')
@@ -517,7 +520,7 @@ test('adr-judge that could not read its named path reaches the client as could-n
 
 // docs/port/adr-state.md: the adr read tools over a scratch repository, with the adr binary built into a copy of the
 // plugin. Writers run in other processes while the server reads: every answer must be whole N-Quads.
-test('the adr read tools answer from a scratch repository, and reads during writes always parse', { skip: process.platform === 'win32' ? 'adr writes need flock, which Windows lacks here' : false }, async (t) => {
+test('the adr read tools answer from a scratch repository, and reads during writes always parse', async (t) => {
   if (spawnSync('go', ['version'], { encoding: 'utf8', windowsHide: true, timeout: 60_000 }).status !== 0) {
     t.skip('go is not on PATH, so the adr binary cannot be built')
     return
@@ -528,9 +531,14 @@ test('the adr read tools answer from a scratch repository, and reads during writ
     cpSync(bin, join(plugin, 'bin'), { recursive: true })
     cpSync(join(repoRoot, 'plugin', 'lib'), join(plugin, 'lib'), { recursive: true })
     cpSync(join(repoRoot, 'plugin', '.claude-plugin'), join(plugin, '.claude-plugin'), { recursive: true })
-    const adrExe = join(plugin, 'bin', 'go', 'adr')
-    const built = spawnSync('go', ['build', '-o', adrExe, './cmd/adr'], { cwd: join(repoRoot, 'go'), encoding: 'utf8', windowsHide: true, timeout: 170_000 })
+    cpSync(join(repoRoot, 'plugin', 'scripts'), join(plugin, 'scripts'), { recursive: true })
+    mkdirSync(join(plugin, 'native'))
+    const adrExe = join(plugin, 'native', coreAsset(process.platform, process.arch))
+    const built = spawnSync('go', ['build', '-o', adrExe, './cmd/qh'], { cwd: join(repoRoot, 'core'), encoding: 'utf8', windowsHide: true, timeout: 170_000 })
     assert.equal(built.status, 0, built.stderr)
+    writeFileSync(adrExe + '.sha256', createHash('sha256').update(readFileSync(adrExe)).digest('hex') + '\n')
+    const env = { ...process.env }
+    delete env.QUALITY_HARNESS_QH_BIN
     const repo = join(dir, 'a repo')
     mkdirSync(repo)
     const sh = (cmd, args) => {
@@ -540,38 +548,40 @@ test('the adr read tools answer from a scratch repository, and reads during writ
     }
     sh('git', ['init', '-q'])
     sh('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'init'])
-    sh(adrExe, ['new', 'Shared work'])
-    sh(adrExe, ['task', 'add', 'ADR-1', 'One'])
-    sh(adrExe, ['state', 'claim', 'ADR-1/T1', '--agent', 'a'])
+    sh(adrExe, ['adr', 'new', 'Shared work'])
+    sh(adrExe, ['adr', 'task', 'add', 'ADR-1', 'One'])
+    sh(adrExe, ['adr', 'state', 'claim', 'ADR-1/T1', '--agent', 'a'])
 
-    const ask = calls => {
+    const ask = async calls => {
       const requests = [INIT, ...calls.map(([name, args], i) => ({ jsonrpc: '2.0', id: i + 2, method: 'tools/call', params: { name, arguments: args } }))]
       const input = requests.map(request => JSON.stringify(request)).join('\n') + '\n'
-      const result = runPython([join(plugin, 'bin', 'qh-mcp')], { input, encoding: 'utf8', timeout: 120_000 })
-      assert.equal(result.status, 0, result.stderr)
-      return result.stdout.split('\n').filter(Boolean).map(line => JSON.parse(line)).filter(reply => reply.id >= 2)
+      const [python, ...prefix] = pythonArgv()
+      const request = promisify(execFile)(python, [...prefix, join(plugin, 'bin', 'qh-mcp')], { env, encoding: 'utf8', windowsHide: true, timeout: 120_000 })
+      request.child.stdin.end(input)
+      const { stdout } = await request
+      return stdout.split('\n').filter(Boolean).map(line => JSON.parse(line)).filter(reply => reply.id >= 2)
     }
     const quad = /^<[^>]+> <[^>]+> (<[^>]+>|"(?:[^"\\]|\\.)*") <[^>]+> \.$/
     const body = reply => reply.result.content[0].text.split('\n').slice(3).filter(Boolean)
 
-    const writers = [0, 1, 2, 3].map(w => new Promise((resolve) => {
-      const loop = Array.from({ length: 15 }, (_, k) => `"$0" know add ADR-1/T1 "w${w}.${k}" || exit 1`).join('; ')
-      const child = spawn('sh', ['-c', loop, adrExe], { cwd: repo, stdio: 'ignore', windowsHide: true, timeout: 120_000 })
-      child.on('exit', code => resolve(code))
-    }))
-    const replies = ask(Array.from({ length: 30 }, () => ['qh_adr_state', { repo }]))
-    assert.deepEqual(await Promise.all(writers), [0, 0, 0, 0], 'a writer failed')
+    const writers = [0, 1, 2, 3].map(async w => {
+      for (let k = 0; k < 15; k++) {
+        await promisify(execFile)(adrExe, ['adr', 'know', 'add', 'ADR-1/T1', `w${w}.${k}`], { cwd: repo, windowsHide: true, timeout: 60_000 })
+      }
+    })
+    const [replies] = await Promise.all([ask(Array.from({ length: 30 }, () => ['qh_adr_state', { repo }])), ...writers])
     assert.equal(replies.length, 30)
     for (const reply of replies) {
       assert.equal(reply.error, undefined, JSON.stringify(reply.error))
       assert.match(reply.result.content[0].text, /^adr exit 0\n/)
       for (const line of body(reply)) assert.match(line, quad, 'a read during writes saw a broken line')
     }
-    const [state, show, index, conflicts, outside, flag] = ask([
+    const [state, show, index, conflicts, candidates, outside, flag] = await ask([
       ['qh_adr_state', { repo, node: 'agent:a' }],
       ['qh_adr_show', { repo, node: 'ADR-1/T1' }],
       ['qh_adr_index_status', { repo }],
       ['qh_adr_graph_conflicts', { repo }],
+      ['qh_adr_graph_candidates', { repo }],
       ['qh_adr_state', { repo: dir }],
       ['qh_adr_show', { repo, node: '--dir' }],
     ])
@@ -579,9 +589,14 @@ test('the adr read tools answer from a scratch repository, and reads during writ
     assert.equal(body(show).filter(line => line.includes('<qh:lesson>')).length, 60, 'every writer line is there and none twice')
     assert.match(show.result.content[0].text, /<qh:task_of> <a:ADR-001>/)
     assert.match(index.result.content[0].text, /state: docs\/adr\/state\.nq, 60 statements/)
+    assert.equal(candidates.error, undefined, JSON.stringify(candidates.error))
+    assert.match(candidates.result.content[0].text, /^adr exit 0\n/)
     assert.equal(conflicts.error, undefined, JSON.stringify(conflicts.error))
     assert.match(conflicts.result.content[0].text, /^adr exit [013]\n/, 'adr graph is built in, so the tool answers')
     assert.match(outside.error?.message ?? '', /^could not run: adr exit 2 — adr: not inside a git repository/, JSON.stringify(outside))
     assert.match(flag.error?.message ?? '', /is not a node/, JSON.stringify(flag))
+    writeFileSync(adrExe + '.sha256', '0'.repeat(64))
+    const [damaged] = await ask([['qh_adr_state', { repo }]])
+    assert.match(damaged.error?.message ?? '', /checksum differs/)
   } finally { remove(dir) }
 })

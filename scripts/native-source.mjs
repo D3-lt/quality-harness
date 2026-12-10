@@ -8,11 +8,15 @@ import { parseCoreManifest } from '../plugin/scripts/native-provenance.mjs'
 
 // Include embedded data and assembly; only tests and explicit build outputs are excluded.
 const NATIVE_BUILD_FILES = ['scripts/build-core.mjs', 'scripts/build-plugin.mjs', 'scripts/plugin-bundle.py', 'scripts/core-release-assets.mjs', 'scripts/native-source.mjs', 'plugin/scripts/core-assets.mjs', 'plugin/.claude-plugin/plugin.json', '.github/workflows/selftest.yml']
-export const NATIVE_READER_ROOTS = ['core', ...NATIVE_BUILD_FILES]
+const ADR_ROOTS = ['go/go.mod', 'go/go.sum', ...['adrdoc', 'adrgraph', 'checks', 'cli/adr', 'corpus', 'grammar', 'inputs', 'ixfile', 'next', 'recordfs', 'report', 'testlookup', 'textx'].map(dir => 'go/' + dir)]
+export const NATIVE_READER_ROOTS = ['core', ...ADR_ROOTS, ...NATIVE_BUILD_FILES]
 export function isNativeReaderPath(file) {
   const name = String(file).replaceAll('\\', '/')
   return NATIVE_BUILD_FILES.includes(name)
-    || (name.startsWith('core/') && !name.startsWith('core/bin/') && !name.endsWith('_test.go'))
+    || (!name.endsWith('_test.go') && (
+      (name.startsWith('core/') && !name.startsWith('core/bin/'))
+      || (ADR_ROOTS.some(root => name === root || name.startsWith(root + '/')) && !name.includes('/testdata/'))
+    ))
 }
 export function isReaderPath(file) {
   const name = String(file).replaceAll('\\', '/')
@@ -39,7 +43,9 @@ export function nativeSourcesAt(git, at) {
   })
   if (!files.some(file => file.startsWith('core/') && file.endsWith('.go'))) return null
   try {
-    return hashSources(files, file => {
+    // Releases before the core linked adr did not hash its independent Go module.
+    const inputs = files.includes('go/cli/adr/main.go') ? files : files.filter(file => !file.startsWith('go/'))
+    return hashSources(inputs, file => {
       const answer = git('show', at + ':' + file)
       if (answer.error || answer.status !== 0) throw new Error('unreadable native blob')
       return answer.stdout

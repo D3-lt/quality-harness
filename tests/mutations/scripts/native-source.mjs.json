@@ -16,8 +16,8 @@
       "tests": [
         "tests/native-release.test.mjs"
       ],
-      "from": "    || (name.startsWith('core/') && !name.startsWith('core/bin/') && !name.endsWith('_test.go'))",
-      "to": "    || false",
+      "from": "(name.startsWith('core/') && !name.startsWith('core/bin/'))",
+      "to": "false",
       "only": "^a native-only production change requires fresh outside evidence$"
     },
     {

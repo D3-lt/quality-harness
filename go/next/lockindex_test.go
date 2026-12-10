@@ -188,7 +188,10 @@ func TestAKeptLockAnswerHandsItsInputsToTheAdopter(t *testing.T) {
 	for _, in := range rec.Inputs() {
 		have[in.ID] = true
 	}
-	testFile := filepath.Join(dir, "internal", "cart", "cart_test.go")
+	testFile, err := filepath.EvalSymlinks(filepath.Join(dir, "internal", "cart", "cart_test.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	read := false
 	for k, e := range es {
 		for _, in := range ix.Groups[e.Group] {

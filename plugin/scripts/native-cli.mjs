@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isMainModule } from './main-module.mjs'
 import { coreAsset } from './core-assets.mjs'
 import { verifiedCore } from './qh-fetch.mjs'
 
@@ -20,19 +21,21 @@ export function nativeBinaryPath(version, env = process.env,
   return path.join(data, 'qh', version, coreAsset(platform, arch))
 }
 
-export function execNative(args, input) {
+export function execNative(args, input, failureCode = 1) {
   const root = fileURLToPath(new URL('..', import.meta.url))
   const { version } = JSON.parse(readFileSync(new URL('../.claude-plugin/plugin.json', import.meta.url), 'utf8'))
   // The probe uses this same selector so its identity describes the executable this transport starts.
   const binary = nativeBinaryPath(version)
   if (!process.env.QUALITY_HARNESS_QH_BIN && !verifiedCore(binary)) {
     process.stderr.write('quality-harness: could not run: a verified Go core is missing or its checksum differs; reinstall a bundled plugin, or run qh-fetch for a source checkout\n')
-    return 1
+    return failureCode
   }
   const result = spawnSync(binary, args, {
     env: { ...process.env, CLAUDE_PLUGIN_ROOT: root }, timeout: 120_000, windowsHide: true,
     stdio: input === undefined ? 'inherit' : ['pipe', 'inherit', 'inherit'], ...(input === undefined ? {} : { input }),
   })
   if (result.error) process.stderr.write(`quality-harness: could not run the Go core: ${result.error.message}\n`)
-  return result.error ? 1 : result.status ?? 1
+  return result.error ? failureCode : result.status ?? failureCode
 }
+
+if (isMainModule(import.meta.url)) process.exitCode = execNative(process.argv.slice(2), undefined, 2)

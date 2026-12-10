@@ -1,4 +1,4 @@
-package main
+package adr
 
 import (
 	"fmt"
@@ -154,7 +154,7 @@ func TestReadsDuringWritesAlwaysParse(t *testing.T) {
 	}
 }
 
-var claimedRe = regexp.MustCompile(`(?m)^claimed (ADR-001/T\d+) for `)
+var claimedRe = regexp.MustCompile(`(?m)^claimed (ADR-\d+/T\d+) for `)
 
 func TestEightAgentsCallingNextGetDistinctTasks(t *testing.T) {
 	repo(t)
@@ -568,5 +568,54 @@ func TestALockTimesFileThatCannotBeWrittenIsSaid(t *testing.T) {
 	must(t, r, 0, "next")
 	if !strings.Contains(r.err, "QH_ADR_STATE_TIMES") {
 		t.Fatalf("a times file that could not be written was dropped in silence: stderr %q", r.err)
+	}
+}
+
+func TestLastHandbackPersistsAndCannotBeReattributed(t *testing.T) {
+	dir := repo(t)
+	accepted(t, 1)
+	must(t, adrR("state", "next", "--agent", "a"), 0, "claim")
+	evidence(t, glob1(t, filepath.Join(dir, "docs/adr/ADR-001-*/tasks/T1-*.md")))
+	finish := func(agent string) result { return adrR("state", "next", "--agent", agent, "--done", "ADR-1/T1") }
+	must(t, finish("a"), 3, "finish last task")
+	state := filepath.Join(dir, "docs/adr/state.nq")
+	before := readFile(t, state)
+	if !strings.Contains(before, `<qh:done_by> "a"`) || strings.Join(claimLines(t, dir), "") != "" {
+		t.Fatal("completion must release the claim and preserve its author")
+	}
+	must(t, finish("a"), 3, "repeat last handback")
+	must(t, finish("b"), 1, "other agent cannot take credit")
+	if readFile(t, state) != before {
+		t.Fatal("replay changed completion")
+	}
+}
+
+func TestHandoffSearchesOtherRecordsAndReplayKeepsSuccessor(t *testing.T) {
+	dir := repo(t)
+	accepted(t, 2)
+	must(t, adr("", "new", "Second"), 0, "new")
+	for _, title := range []string{"Next", "Another"} {
+		must(t, adr("", "task", "add", "ADR-2", title), 0, "task")
+	}
+	must(t, adr("", "status", "set", "ADR-2", "accepted"), 0, "accept")
+	must(t, adrR("state", "next", "--agent", "a"), 0, "claim")
+	must(t, adr("", "state", "claim", "ADR-1/T2", "--agent", "b"), 0, "hold sibling")
+	evidence(t, glob1(t, filepath.Join(dir, "docs/adr/ADR-001-*/tasks/T1-*.md")))
+	for range 2 {
+		res := adrR("state", "next", "--agent", "a", "--done", "ADR-1/T1")
+		must(t, res, 0, "cross-record handoff")
+		if m := claimedRe.FindStringSubmatch(res.out); m == nil || m[1] != "ADR-002/T1" {
+			t.Fatalf("unexpected successor: %s", res.out)
+		}
+	}
+}
+
+func TestHeldTaskInWithdrawnRecordIsNotOffered(t *testing.T) {
+	repo(t)
+	accepted(t, 1)
+	must(t, adrR("state", "next", "--agent", "a"), 0, "claim")
+	must(t, adr("", "status", "set", "ADR-1", "withdrawn"), 0, "withdraw")
+	if r := adrR("state", "next", "--agent", "a"); r.code == 0 || claimedRe.MatchString(r.out) {
+		t.Fatalf("offered withdrawn work: %+v", r)
 	}
 }

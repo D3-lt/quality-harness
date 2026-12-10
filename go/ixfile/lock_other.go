@@ -1,4 +1,4 @@
-//go:build !unix
+//go:build !unix && !windows
 
 package ixfile
 
@@ -9,7 +9,7 @@ import (
 
 var errNoLock = errors.New("adr index: no writer lock on this platform")
 
-// MapFile reads the index whole: Windows mapping and locking are deferred (docs/port/adr-index.md).
+// MapFile reads the index whole on platforms without mapping support.
 func MapFile(path string) ([]byte, func(), error) {
 	b, err := os.ReadFile(path)
 	return b, func() {}, err

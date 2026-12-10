@@ -131,7 +131,7 @@ func (Real) AtomicWrite(in AtomicWriteIn) error {
 	temp := filepath.Join(filepath.Dir(in.Path), fmt.Sprintf("%s.%d.tmp", filepath.Base(in.Path), os.Getpid()))
 	err := os.WriteFile(temp, in.Data, 0o644)
 	if err == nil {
-		err = os.Rename(temp, in.Path)
+		err = replaceFile(temp, in.Path)
 	}
 	if err != nil {
 		_ = os.Remove(temp)

@@ -2,7 +2,7 @@
 
 Up: `docs/port/00-index.md`. Lane: PoC, branch `poc/adr-crud` (on `poc/adr-index`). Code: `go/adrdoc` (the model:
 parse, canonical emit, header/section/table edits), `go/ixfile` (the index file's grammar, checksum, lock, map; shared
-with adr-lint), `go/cmd/adr` (the commands). Measured 2026-12-08 on the shared 32-core host over this repository's
+with adr-lint), `go/cli/adr` (the commands). Measured 2026-12-08 on the shared 32-core host over this repository's
 corpus (137 records, 413 task files, 133 tasks READMEs).
 
 ## Promise
@@ -115,12 +115,11 @@ What could have made this look green while wrong: the lint verdicts above are ad
 a skeleton that the lint happens to accept today passes; the round trip counts come from the same `Canonical` function
 the binary uses (the binary run over the clone agrees, 667); the concurrency test runs four goroutines of one process
 (flock is per open file, so they contend as processes do), and the scratch run used four processes; nothing here ran on
-Windows, where the lock refuses and so every write command exits 2.
+Windows in that trial.
 
 ## Known limits, deferred
 
 - Retire and supersede (Superseded needs the record that supersedes it), multi-repo.
-- Windows: no lock, so no writes (`ixfile.Lock` refuses).
 - README tables other than the Task Index (Execution Order, waves, Contract Coupling) are not regenerated; `link`
   does not re-level a wave table, so a wave/order finding from adr-lint is possible after a link.
 - Consumes edges are not part of the cycle check (`checks.DagEdges` reads them inside one record; adr-lint still does).

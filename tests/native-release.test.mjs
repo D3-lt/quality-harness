@@ -33,7 +33,7 @@ function repository(t, changed) {
 
 test('a native-only production change requires fresh outside evidence', t => {
   for (const file of ['core/hooks/policy.go', 'core/hooks/policy-ą.go', 'core/hooks/policy space.go', 'core/go.mod', 'core/go.sum',
-    'core/hooks/template.dat', 'core/native.s', 'core/native.syso', 'core/README.md',
+    'go/cli/adr/state.go', 'go/next/doc.txt', 'go/go.sum', 'core/hooks/template.dat', 'core/native.s', 'core/native.syso', 'core/README.md',
     'scripts/build-core.mjs', 'plugin/scripts/core-assets.mjs', 'plugin/.claude-plugin/plugin.json', '.github/workflows/selftest.yml']) {
     const answer = repository(t, file)
     assert.equal(answer.verdict, 'unproven', file + ': ' + answer.reason)

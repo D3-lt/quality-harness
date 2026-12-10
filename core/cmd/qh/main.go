@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 
+	"adrlint/cli/adr"
 	"github.com/D3-lt/quality-harness/core/hooks"
 )
 
@@ -15,6 +16,8 @@ var version = "dev"
 func main() {
 	args := os.Args[1:]
 	switch {
+	case len(args) > 0 && args[0] == "adr":
+		os.Exit(adr.Main(args[1:]))
 	case len(args) == 1 && (args[0] == "--version" || args[0] == "-v"):
 		fmt.Printf("qh version %s\n", version)
 	case len(args) == 3 && args[0] == "hook" && args[1] == "--artifact-pass":
@@ -38,7 +41,7 @@ func main() {
 		cwd, _ := os.Getwd()
 		os.Exit(hooks.ServeMCP(os.Stdin, os.Stdout, cwd))
 	default:
-		fmt.Fprintln(os.Stderr, "usage: qh hook <event> | qh bridge <branch-state|shell-hook> [args] | qh reviewer-guard | qh first-mention <session> <key> | qh check-command <dir> | qh mcp | qh --version")
+		fmt.Fprintln(os.Stderr, "usage: qh adr <command> | qh hook <event> | qh bridge <branch-state|shell-hook> [args] | qh reviewer-guard | qh first-mention <session> <key> | qh check-command <dir> | qh mcp | qh --version")
 		os.Exit(2)
 	}
 }

@@ -631,7 +631,7 @@ reading_tool(
 )
 
 
-# docs/port/adr-state.md. The Go `adr` binary, built by go/install.sh into bin/go/ beside adr-lint's Go build. These
+# docs/port/adr-state.md. The bundled core includes adr. Source checkouts can also build a standalone adr. These
 # five commands read the corpus, adr.index, state.nq and claims.nq without taking any lock and write nothing; none runs
 # text the corpus supplies. adr is started per call with the repository as its working directory, so several servers on
 # one repository share the files and none holds a cache that could go stale. Its writing commands are not here: they
@@ -644,10 +644,17 @@ def _run_adr(arguments, *args):
     repo = _paths(arguments.get("repo"))[0]
     if not os.path.isdir(repo):
         raise GateDidNotRun("could not run: 'repo' must be a directory, not {}".format(home_shown(repo)))
-    if not os.path.isfile(ADR_EXE):
-        raise GateDidNotRun("could not run: adr is not built at {} (go/install.sh builds it)".format(home_shown(ADR_EXE)))
+    root = os.path.dirname(BIN)
+    bundled = os.path.exists(os.path.join(root, ".claude-plugin", "bundle.json")) or os.path.isdir(os.path.join(root, "native"))
+    if not bundled and os.path.isfile(ADR_EXE):
+        command = [ADR_EXE]
+    else:
+        node = shutil.which("node")
+        if not node:
+            raise GateDidNotRun("could not run: node is required to start the verified adr core")
+        command = [node, os.path.join(root, "scripts", "native-cli.mjs"), "adr"]
     try:
-        completed = run_bounded([ADR_EXE, *args], capture_output=True, text=True, timeout=120,
+        completed = run_bounded([*command, *args], capture_output=True, text=True, timeout=120,
                                 encoding="utf-8", errors="replace", cwd=repo)
     except OSError as unstartable:
         raise GateDidNotRun("could not run: adr did not start ({})".format(unstartable))
@@ -665,13 +672,6 @@ def _node(value):
 
 def _adr_graph(verb):
     def handler(arguments):
-        # Built on another branch: a build without it answers `graph --help` with exit 2, and that is "not available".
-        try:
-            _run_adr(arguments, "graph", "--help")
-        except GateDidNotRun as unrun:
-            if "adr exit 2" in str(unrun):
-                raise GateDidNotRun("not available: this adr build has no `adr graph {}`".format(verb))
-            raise
         return _run_adr(arguments, "graph", verb)
     return handler
 

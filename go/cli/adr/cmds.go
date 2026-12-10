@@ -1,4 +1,4 @@
-package main
+package adr
 
 import (
 	"fmt"
@@ -523,14 +523,11 @@ func (a *app) cmdSetSection(st *store, in setSectionIn) (string, error) {
 type normalizeIn struct{ Path string }
 
 func (a *app) cmdNormalize(st *store, in normalizeIn) (string, error) {
-	p := in.Path
-	if !filepath.IsAbs(p) {
-		r, err := a.env.Resolve(corpus.ResolveIn{Path: p})
-		if err != nil {
-			return "", err
-		}
-		p = r.Path
+	resolved, err := a.env.Resolve(corpus.ResolveIn{Path: in.Path})
+	if err != nil {
+		return "", err
 	}
+	p := resolved.Path
 	rel := a.relOf(p)
 	if !a.structureFile(rel) {
 		return "", refuse("%s is not a record, a task file or a tasks README of the corpus %s", in.Path, a.rel)

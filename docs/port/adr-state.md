@@ -1,8 +1,8 @@
 # adr state: who works on what, and what was learned, beside the corpus (PoC)
 
-Up: `docs/port/00-index.md`. Lane: PoC, branch `poc/adr-state` (on `poc/adr-crud`). Code: `go/cmd/adr/state.go` (the
-files, the lock, the commands), `go/cmd/adr/ready.go` (adr-next's answer, read as JSON), `plugin/bin/qh-mcp` (the read
-tools), `plugin/skills/adr-execute/SKILL.md` (the loop). Tests: `go/cmd/adr/state_test.go`, the last test of
+Up: `docs/port/00-index.md`. Lane: PoC, branch `poc/adr-state` (on `poc/adr-crud`). Code: `go/cli/adr/state.go` (the
+files, the lock, the commands), `go/cli/adr/ready.go` (adr-next's answer, read as JSON), `plugin/bin/qh-mcp` (the read
+tools), `plugin/skills/adr-execute/SKILL.md` (the loop). Tests: `go/cli/adr/state_test.go`, the last test of
 `tests/mcp-server.test.mjs`. Measured 2026-12-08 on the shared 32-core host.
 
 ## Promise
@@ -55,7 +55,7 @@ marker is the likely cause) and is a could-not-run for every reader (exit 2).
 
 - **One writer, one lock.** Every command that writes either file takes `quality-harness/state.lock` (flock, beside
   claims.nq in the git common dir, so every worktree takes the same one), reads both files as they are then, and
-  writes what changed by temp file and rename. Windows has no lock here (`ixfile.Lock` refuses), so every write exits 2.
+  writes what changed by temp file and rename. Windows uses LockFileEx on the same lock file.
 - **Claim is compare-and-set.** Under the lock: nobody holds the task, or the caller does, so it is written; another
   agent holds it, so it is refused with who, since when and in which worktree. `--steal "<reason>"` takes it anyway
   and writes the steal to `<state>`; there is no timeout, a stale claim is taken only by someone who says why.
@@ -72,8 +72,7 @@ marker is the likely cause) and is a could-not-run for every reader (exit 2).
 ## `adr state next --agent A [--done ADR-N/Tn]`
 
 1. Before the lock, readiness is adr-next's: package next answers `adr-next <dir> --json` in the same process (no
-   python3, nothing found on disk), first over the done task's record, then, when nothing there is ready, over the
-   corpus, over package inputs' recorder, so every question the answer asked of the outside (each file read, stat,
+   python3, nothing found on disk), over the corpus, with the completed task's record first, over package inputs' recorder, so every question the answer asked of the outside (each file read, stat,
    listing, git call) comes back with it. Under the lock each of those questions is asked again (a read whose file
    keeps its stat signature answers as it did); one that answers otherwise means the answer may be stale: nothing is
    written, the lock is let go and readiness is read again (the records read again with it), at most 5 times, then
@@ -85,11 +84,11 @@ marker is the likely cause) and is a could-not-run for every reader (exit 2).
 2. Then `--done` reads the task file and applies `doneEvidence`, the function `adr status set done` uses
    (exit-0 Verification Log entry of the current fence's digest; a killed mutant bound to it unless the task is
    test-only; a human sign-off for a human-observed Acceptance). Missing: exit 1, "not done: <what>", nothing handed
-   out, the claim kept. Present: the claim is released (refused if another agent holds it) and done_by/done_at written.
+   out, the claim kept. Present: the holder releases the claim and records done_by/done_at even when no successor is ready. Repeating the handback preserves its author and timestamp.
 3. The first ready task in adr-next's order that nobody holds and that `doneEvidence` does not already call done is
    claimed and printed: path, Depends-on, the whole Acceptance fence, what proves it done, and the `--done` call to make.
 4. Nothing: exit 3 and why (every ready task claimed, by whom; blocked tasks and what they wait on; stopped tasks;
-   ready tasks of records not Accepted). An agent that already holds a claim and passes no `--done` gets it again.
+   ready tasks of records not Accepted). An agent that already holds a claim and passes no `--done` gets it again while it is ready in an Accepted record.
 
 It writes no markdown: the README's status cell is still `adr status set ADR-N/Tn done`, which checks the same evidence.
 
@@ -119,7 +118,7 @@ del, know add) are not exposed: an amendment to ADR-012 would have to allow them
 
 ## Proved (run for real, once each)
 
-- `go test ./cmd/adr`: 8 concurrent claims of one task, exactly 1 winner and 7 refusals naming the holder; 8 claims of
+- `go test ./cli/adr`: 8 concurrent claims of one task, exactly 1 winner and 7 refusals naming the holder; 8 claims of
   8 tasks, 24 claim lines; 8 writers x 10 lessons while 2 readers loop `state show`, every answer parses, 80 lessons,
   state.nq sorted; 8 agents call `next` on 6 ready tasks, 6 distinct tasks and 2 exit 3 "every ready task is claimed";
   `next --done` on an unverified task exits 1 "not done", claims byte-identical; with the evidence rows written, done_by
@@ -135,7 +134,7 @@ del, know add) are not exposed: an amendment to ADR-012 would have to allow them
 - Mutant, one run each: the state lock removed fails the one-task, eight-task, reads-during-writes and both
   eight-agents `next` tests (readiness is read before the lock now, so the agents reach the critical section together);
   the re-check under the lock disabled fails the stopped-in-the-window and never-holds-still tests.
-- Optimistic hand-out (`go test ./cmd/adr`): a task withdrawn between reading readiness and taking the lock is not
+- Optimistic hand-out (`go test ./cli/adr`): a task withdrawn between reading readiness and taking the lock is not
   handed out, readiness is read twice and the next task taken; a task another agent claims in that window is skipped
   without a second read (a claim is checked under the lock, it is not a readiness input); an edit before every try
   gives exit 1 after 5 reads and writes no claim.
@@ -159,7 +158,7 @@ written by the test in adr-verify's row shape, not by adr-verify; adr-next's rea
 
 ## Known limits, deferred
 
-- Write tools over MCP (the amendment), Windows writes (no lock).
+- Write tools over MCP (the amendment).
 - A claim has no expiry; a crashed agent's claim stays until stolen with a reason or released.
 - The re-check asks every input of the readiness answer again, not only the chosen task's: the read models adr-next
   shares between tasks (the tracked list, the test lookups) do not say which task asked what, so a change anywhere in

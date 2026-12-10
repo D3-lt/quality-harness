@@ -1,4 +1,4 @@
-package main
+package adr
 
 import (
 	"errors"
@@ -54,7 +54,7 @@ func open(env corpus.Env, opts options) (*app, error) {
 		common = r.Path
 	}
 	rel := path.Clean(filepath.ToSlash(opts.dir))
-	if rel == "." || strings.HasPrefix(rel, "../") || path.IsAbs(rel) {
+	if !filepath.IsLocal(filepath.FromSlash(rel)) || rel == "." {
 		return nil, fmt.Errorf("--dir %q is not a directory inside the repository", opts.dir)
 	}
 	index := filepath.Join(common, "quality-harness", "adr.index")

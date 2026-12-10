@@ -15,7 +15,7 @@ every verdict as its own object and took a file with any other shape for corrupt
 With the index, `adr-lint` (one record and `--batch`) prints byte-identical stdout, stderr and exit code to a run
 without it, for every input state; a record is re-linted whenever any input it read changed (its md, its tasks, a
 test file a lock or Tests row reads, a code file a pointer or enforcement check reads, git HEAD and what git answered,
-the binary and the pysha beside it, every env knob the lint reads). Deferred: Windows file locking, a query API.
+the binary and the pysha beside it, every env knob the lint reads). Windows writers now use LockFileEx. A query API is deferred.
 
 ## How it works
 
@@ -119,7 +119,7 @@ inputs and the key, and a new direct OS call in the lint would not be seen by th
 
 ## Known limits, deferred
 
-- Windows: no writer lock (the index is read-only there) and no mmap; the stat signature exists on linux and darwin.
+- Windows: LockFileEx for writers, whole-file reads instead of mmap; the stat signature exists on linux and darwin.
 - A query API over the graph; the per-record edges (`has_task`, `links_to`, `locks_test`) are not written, since in a
   shared group every record depends on the same set.
 - A lint that starts reading the outside around `corpus.Env` would escape the recorder; the drift checker's list of

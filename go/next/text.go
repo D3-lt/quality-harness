@@ -2,6 +2,7 @@ package next
 
 import (
 	"math/big"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -110,11 +111,13 @@ func shlexQuote(s string) string {
 }
 
 // The pathlib spellings, through recordfs.
-func pyPath(s string) string    { return recordfs.PyPath(recordfs.PathIn{Path: s}).Path }
+func pyPath(s string) string    { return filepath.ToSlash(recordfs.PyPath(recordfs.PathIn{Path: s}).Path) }
 func pyName(p string) string    { return recordfs.PyName(recordfs.PathIn{Path: p}).Path }
 func pyParent(p string) string  { return recordfs.PyParent(recordfs.PathIn{Path: p}).Path }
 func pyStem(name string) string { return recordfs.PyStem(recordfs.PathIn{Path: name}).Path }
-func pyJoin(a, b string) string { return recordfs.PyJoin(recordfs.JoinIn{A: a, B: b}).Path }
+func pyJoin(a, b string) string {
+	return filepath.ToSlash(recordfs.PyJoin(recordfs.JoinIn{A: a, B: b}).Path)
+}
 func withSuffix(p, s string) string {
 	return recordfs.WithSuffix(recordfs.WithSuffixIn{Path: p, Suffix: s}).Path
 }

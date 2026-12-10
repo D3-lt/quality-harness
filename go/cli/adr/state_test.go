@@ -676,3 +676,18 @@ func TestHandbackRefusesAnUnprovenTestLock(t *testing.T) {
 		t.Fatalf("expected a lock finding and the original claim; got %q", r.err)
 	}
 }
+
+func TestTrackedStateReadsCRLFAndWritesCanonicalLines(t *testing.T) {
+	dir := repo(t)
+	accepted(t, 1)
+	must(t, adr("", "know", "add", "ADR-1/T1", "first"), 0, "write state")
+	p := filepath.Join(dir, "docs", "adr", "state.nq")
+	if err := os.WriteFile(p, []byte(strings.ReplaceAll(readFile(t, p), "\n", "\r\n")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	must(t, adr("", "know", "add", "ADR-1/T1", "second"), 0, "update CRLF state")
+	got := readFile(t, p)
+	if strings.Contains(got, "\r") || !strings.Contains(got, "first") || !strings.Contains(got, "second") {
+		t.Fatalf("canonical state should preserve both lessons: %q", got)
+	}
+}

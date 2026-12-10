@@ -2,6 +2,7 @@ package ixfile
 
 import (
 	"errors"
+	"io"
 	"os"
 
 	"golang.org/x/sys/windows"
@@ -9,7 +10,19 @@ import (
 
 // MapFile returns a snapshot, leaving the index free for atomic replacement.
 func MapFile(path string) ([]byte, func(), error) {
-	b, err := os.ReadFile(path)
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	h, err := windows.CreateFile(name, windows.GENERIC_READ,
+		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE,
+		nil, windows.OPEN_EXISTING, windows.FILE_ATTRIBUTE_NORMAL, 0)
+	if err != nil {
+		return nil, nil, &os.PathError{Op: "open", Path: path, Err: err}
+	}
+	f := os.NewFile(uintptr(h), path)
+	defer f.Close()
+	b, err := io.ReadAll(f)
 	return b, func() {}, err
 }
 

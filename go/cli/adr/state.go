@@ -68,6 +68,7 @@ func readQuads(path string) (quads, error) {
 	release()
 	var out quads
 	for i, l := range strings.Split(text, "\n") {
+		l = strings.TrimSuffix(l, "\r") // tracked state can be checked out as CRLF
 		if l == "" {
 			continue
 		}

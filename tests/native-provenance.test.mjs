@@ -163,10 +163,11 @@ test('release manifests bind a stable source snapshot and refuse changes during 
 
 test('native version metadata has a stable checkout representation', () => {
   const repoRoot = new URL('../', import.meta.url)
-  const attr = spawnSync('git', ['check-attr', 'eol', '--', 'plugin/.claude-plugin/plugin.json', 'go/next/doc.txt', 'LICENSE'],
+  const attr = spawnSync('git', ['check-attr', 'eol', '--', 'plugin/.claude-plugin/plugin.json', 'go/next/doc.txt', 'go/next/testdata/locked-T1.lock', 'LICENSE'],
     { cwd: repoRoot, encoding: 'utf8', timeout: 10_000, windowsHide: true })
   assert.equal(attr.status, 0, attr.stderr)
   assert.match(attr.stdout, /plugin\.json: eol: lf/)
   assert.match(attr.stdout, /doc\.txt: eol: lf/)
+  assert.match(attr.stdout, /locked-T1\.lock: eol: lf/)
   assert.match(attr.stdout, /LICENSE: eol: unspecified/, 'the attribute query can distinguish an unpinned file')
 })

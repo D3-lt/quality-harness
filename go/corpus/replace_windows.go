@@ -14,7 +14,7 @@ func replaceFile(from, to string) error {
 	deadline := time.Now().Add(time.Second)
 	for {
 		err := os.Rename(from, to)
-		if !errors.Is(err, windows.ERROR_SHARING_VIOLATION) || time.Now().After(deadline) {
+		if (!errors.Is(err, windows.ERROR_SHARING_VIOLATION) && !errors.Is(err, windows.ERROR_ACCESS_DENIED)) || time.Now().After(deadline) {
 			return err
 		}
 		time.Sleep(5 * time.Millisecond)

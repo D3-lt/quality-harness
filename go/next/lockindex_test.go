@@ -188,14 +188,17 @@ func TestAKeptLockAnswerHandsItsInputsToTheAdopter(t *testing.T) {
 	for _, in := range rec.Inputs() {
 		have[in.ID] = true
 	}
-	testFile, err := filepath.EvalSymlinks(filepath.Join(dir, "internal", "cart", "cart_test.go"))
+	expected, err := os.Stat(filepath.Join(dir, "internal", "cart", "cart_test.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	read := false
 	for k, e := range es {
 		for _, in := range ix.Groups[e.Group] {
-			read = read || in.ID == inputs.ID{Kind: inputs.KindRead, Key: testFile}
+			if in.ID.Kind == inputs.KindRead {
+				info, err := os.Stat(in.ID.Key)
+				read = read || (err == nil && os.SameFile(expected, info))
+			}
 			if in.ID.Kind != "run" && in.ID.Kind != inputs.KindTree && !have[in.ID] {
 				t.Fatalf("%q: the kept answer read %s %q and the adopter was not handed it", k, in.ID.Kind, in.ID.Key)
 			}

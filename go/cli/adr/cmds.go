@@ -13,6 +13,7 @@ import (
 	"adrlint/corpus"
 	"adrlint/grammar"
 	"adrlint/grammar/rows"
+	"adrlint/next"
 	"adrlint/testlookup"
 )
 
@@ -225,7 +226,7 @@ func (a *app) taskStatus(st *store, n node, to string) (string, error) {
 		return "", refuse("%s is %s; %s -> %s is not a legal move (from %s: %s)", n.name(), from, from, to, from, orNone(taskMoves[from]))
 	}
 	if to == "done" {
-		if why := doneEvidence(told, td); why != "" {
+		if why := a.doneEvidence(n, told, td); why != "" {
 			return "", refuse("%s cannot be done: %s", n.name(), why)
 		}
 	}
@@ -257,7 +258,14 @@ func (a *app) taskStatus(st *store, n node, to string) (string, error) {
 // doneEvidence is "" when the task file holds what the lint asks of a done task: an exit-0 Verification Log entry
 // bound to the current Acceptance fence and, unless every affected file is a test, a killed mutant bound to it; for
 // a human-observed Acceptance, a human-observed entry.
-func doneEvidence(text string, d adrdoc.Doc) string {
+func (a *app) doneEvidence(n node, text string, d adrdoc.Doc) string {
+	if why := requiredEvidence(text, d); why != "" {
+		return why
+	}
+	return next.CompletionProblem(next.CompletionIn{Env: a.env, Root: a.top, Path: n.task.path, ID: n.task.id, Owner: n.rec.n, Text: text})
+}
+
+func requiredEvidence(text string, d adrdoc.Doc) string {
 	acc := adrdoc.Find(adrdoc.SectionIn{Doc: d, Heading: "Acceptance"}).Index
 	if acc < 0 {
 		return "it has no ## Acceptance section"
@@ -282,7 +290,8 @@ func doneEvidence(text string, d adrdoc.Doc) string {
 	if tio.TaskNeedsMutant(tio.TaskNeedsMutantIn{Text: text}).Needs {
 		killed := false
 		for _, l := range strings.Split(sectionText(d, "Mutation Log"), "\n") {
-			killed = killed || strings.Contains(l, " · mutant killed · ") && strings.Contains(l, bound)
+			m := rows.MatchRow(rows.MatchIn{Kind: rows.MlogDigest, Line: strings.TrimSpace(l)})
+			killed = killed || m.Matched && m.Groups["verdict"] == "killed" && m.Groups["exit"] != "0" && m.Groups["digest"] == digest
 		}
 		if !killed {
 			return "its Mutation Log has no killed mutant bound to the current Acceptance fence; run adr-verify --mutant"

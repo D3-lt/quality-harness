@@ -292,20 +292,9 @@ const nextTries = 5
 // A claim the agent already held when claims.nq was read is asked again under the lock too: one stolen meanwhile is
 // not handed out again; the agent is told it lost it and next picks as if it held nothing.
 func (a *app) cmdNext(in nextIn) (string, error) {
-	recs, err := a.scan()
-	if err != nil {
-		return "", err
-	}
-	var done *node
 	var observedClaim string
 	lost := ""
-	if in.Done != "" {
-		n, err := resolve(recs, in.Done, 1)
-		if err != nil {
-			return "", err
-		}
-		done = &n
-	} else if claims, err := readQuads(a.claimsPath()); err == nil {
+	if claims, err := readQuads(a.claimsPath()); in.Done == "" && err == nil {
 		observedClaim, _ = claimOfAgent(claims, in.Agent)
 		if observedClaim != "" && a.beforeLock != nil {
 			a.beforeLock(0)
@@ -313,12 +302,7 @@ func (a *app) cmdNext(in nextIn) (string, error) {
 	}
 	last := ""
 	for try := 1; try <= nextTries; try++ {
-		if try > 1 {
-			if recs, err = a.scan(); err != nil {
-				return lost, err
-			}
-		}
-		cands, asked, err := a.readiness(done)
+		ready, err := a.ready(readyIn{Dir: a.dir})
 		var rs errStale
 		if errors.As(err, &rs) { // one question answered two ways while the answer was read: read it again
 			last = rs.what
@@ -327,6 +311,16 @@ func (a *app) cmdNext(in nextIn) (string, error) {
 		if err != nil {
 			return lost, err
 		}
+		// Record the directory scan too. Readiness and node resolution must
+		// describe the same task set when the state lock is held.
+		recorder := inputs.NewRec(a.env)
+		reader := *a
+		reader.env = recorder
+		recs, err := reader.scan()
+		if err != nil {
+			return lost, err
+		}
+		asked := append(ready.Inputs, recorder.Inputs()...)
 		if a.beforeLock != nil {
 			a.beforeLock(try)
 		}
@@ -339,7 +333,18 @@ func (a *app) cmdNext(in nextIn) (string, error) {
 					lost = (errLost{subject: observedClaim, holder: h, held: held}).Error() + "\n"
 				}
 			}
-			return a.pick(tx, recs, in, done, cands)
+			var done *node
+			if in.Done != "" {
+				n, err := resolve(recs, in.Done, 1)
+				if err != nil {
+					return "", err
+				}
+				done = &n
+				sort.SliceStable(ready.Records, func(i, j int) bool {
+					return ready.Records[i].ID == n.rec.id && ready.Records[j].ID != n.rec.id
+				})
+			}
+			return a.pick(tx, recs, in, done, ready.Records)
 		})
 		var stale errStale
 		if !errors.As(err, &stale) {
@@ -366,23 +371,8 @@ func (e errLost) Error() string {
 	return fmt.Sprintf("lost %s: no longer claimed", name)
 }
 
-// Read the complete candidate set before taking the state lock. Only under that lock
-// do we know whether the ready tasks in the finished record are already claimed.
-func (a *app) readiness(done *node) ([]readyRecord, []inputs.Recorded, error) {
-	r, err := a.ready(readyIn{Dir: a.dir})
-	if err != nil {
-		return nil, nil, err
-	}
-	if done != nil {
-		sort.SliceStable(r.Records, func(i, j int) bool {
-			return r.Records[i].ID == done.rec.id && r.Records[j].ID != done.rec.id
-		})
-	}
-	return r.Records, r.Inputs, nil
-}
-
 // pick is the part of next that runs under the lock once readiness holds: the done check and record, then the first
-// ready task nobody holds and doneEvidence does not already call done.
+// ready task nobody holds. The readiness result already accounts for verification evidence.
 func (a *app) pick(tx *stateTx, recs []record, in nextIn, done *node, cands []readyRecord) (string, error) {
 	var out strings.Builder
 	replayed := false
@@ -395,7 +385,7 @@ func (a *app) pick(tx *stateTx, recs []record, in nextIn, done *node, cands []re
 		if err != nil {
 			return "", refuse("%s: %v", a.relOf(done.task.path), err)
 		}
-		if why := doneEvidence(text, d.Doc); why != "" {
+		if why := a.doneEvidence(*done, text, d.Doc); why != "" {
 			return "", refuse("not done: %s: %s; nothing handed out, the claim kept", done.name(), why)
 		}
 		s := done.subject()
@@ -434,17 +424,15 @@ func (a *app) pick(tx *stateTx, recs []record, in nextIn, done *node, cands []re
 	var claimedBy []string
 	for _, c := range ready {
 		n, err := resolve(recs, c.node, 1)
-		if err != nil || (done != nil && n.subject() == done.subject()) {
+		if err != nil {
+			return "", errStale{"ready task " + c.node + " no longer resolves"}
+		}
+		if done != nil && n.subject() == done.subject() {
 			continue
 		}
 		if h, held := holderOf(tx.claims, n.subject()); held {
 			claimedBy = append(claimedBy, n.name()+" by "+h.agent)
 			continue
-		}
-		if text, err := a.read(n.task.path); err == nil {
-			if d, err := adrdoc.Parse(adrdoc.ParseIn{Text: text}); err == nil && doneEvidence(text, d.Doc) == "" {
-				continue // done by the rule `adr status set done` uses, though adr-next still lists it
-			}
 		}
 		if _, err := a.claim(tx, claimIn{Node: n, Agent: in.Agent}); err != nil {
 			return "", err

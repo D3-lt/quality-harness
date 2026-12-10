@@ -453,3 +453,25 @@ func (r *run) loadAbsent(tasksDir string, set *taskSet, out corpus.GitOut, err e
 		set.set(tid, unreadableTask(tid, pyJoin(tasksDir, name), fmt.Sprintf("could not read it: git lists %s here but the disk does not hold it, so its state is UNPROVEN", name)))
 	}
 }
+
+// CompletionIn names a task the writer is about to mark complete.
+type CompletionIn struct {
+	Env                  corpus.Env
+	Root, Path, ID, Text string
+	Owner                int
+}
+
+// CompletionProblem applies the same proof, ownership and stop checks as a readiness query.
+func CompletionProblem(in CompletionIn) string {
+	info := newRun(in.Env, "").task(in.ID, in.Path, in.Text, in.Root, in.Owner, true)
+	if info.StoppedBy != nil {
+		return *info.StoppedBy
+	}
+	if info.Unproven != nil {
+		return *info.Unproven
+	}
+	if !info.Done {
+		return "adr-next could not verify completion against the current Acceptance and test lock"
+	}
+	return ""
+}

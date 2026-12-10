@@ -1,8 +1,13 @@
 package next
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -33,9 +38,47 @@ func TestMainMatchesPython(t *testing.T) {
 	if len(fx.Cases) == 0 {
 		t.Fatal("fixture holds no cases")
 	}
+	// Exercise each spelling through a real host filesystem. The recorded /fx
+	// replay below additionally checks byte stability on its original POSIX paths.
+	root := t.TempDir()
+	native := func(path string) string {
+		return filepath.Join(root, filepath.FromSlash(strings.TrimPrefix(path, "/fx/")))
+	}
+	for path, content := range fx.Files {
+		file := native(path)
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("QH_ADR_NEXT", "py")
+	t.Setenv("QH_ADR_LINT_INDEX", "off")
+	t.Setenv("PYTHONUTF8", "1")
+	gate := filepath.Join("..", "..", "plugin", "bin", "adr-next")
 	for _, c := range fx.Cases {
+		args := append([]string{native(c.Args[0])}, c.Args[1:]...)
+		got := Main(MainIn{Env: corpus.Real{}, Args: args})
+		cmd := exec.Command("python3", append([]string{gate}, args...)...)
+		var stdout, stderr bytes.Buffer
+		cmd.Stdout, cmd.Stderr = &stdout, &stderr
+		code := 0
+		if err := cmd.Run(); err != nil {
+			var exit *exec.ExitError
+			if !errors.As(err, &exit) {
+				t.Fatal(err)
+			}
+			code = exit.ExitCode()
+		}
+		if got.Code != code || got.Stdout != strings.ReplaceAll(stdout.String(), "\r\n", "\n") || got.Stderr != strings.ReplaceAll(stderr.String(), "\r\n", "\n") {
+			t.Fatalf("native %q: Go (%d) %s%s; Python (%d) %s%s", args, got.Code, got.Stdout, got.Stderr, code, stdout.String(), stderr.String())
+		}
+		if runtime.GOOS == "windows" {
+			continue // /fx in the recorded POSIX transcript has no drive.
+		}
 		env := corpus.NewFake(corpus.NewFakeIn{Files: fx.Files, Now: time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)})
-		got := Main(MainIn{Env: env, Args: c.Args})
+		got = Main(MainIn{Env: env, Args: c.Args})
 		if got.Stdout != c.Stdout || got.Stderr != c.Stderr || got.Code != c.Code {
 			t.Errorf("adr-next %s:\n--- go (exit %d)\n%s%s\n--- python (exit %d)\n%s%s", strings.Join(c.Args, " "),
 				got.Code, got.Stdout, got.Stderr, c.Code, c.Stdout, c.Stderr)

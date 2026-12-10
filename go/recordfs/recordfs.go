@@ -41,7 +41,7 @@ func homeShown(env corpus.Env, p string) string {
 	}
 	for _, h := range homes {
 		rel, err := filepath.Rel(h, p)
-		if err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
+		if err != nil || !filepath.IsLocal(rel) {
 			continue
 		}
 		if rel == "." {
@@ -160,14 +160,11 @@ func recordSection(line string) bool {
 func recordID(name string) (string, bool) { return checksio.RecordID(name) }
 
 func relativeTo(p, base string) (string, bool) {
-	p, base = filepath.Clean(p), filepath.Clean(base)
-	if p == base {
-		return ".", true
+	rel, err := filepath.Rel(base, p)
+	if err != nil || !filepath.IsLocal(rel) {
+		return "", false
 	}
-	if rest, ok := strings.CutPrefix(p, strings.TrimRight(base, "/")+"/"); ok {
-		return rest, true
-	}
-	return "", false
+	return rel, true
 }
 
 func dirParts(rel string) []string {
@@ -195,7 +192,7 @@ func recordPlacement(env corpus.Env, p, root string) (parts []string, name strin
 	realRoot, okRoot := realPath(env, root)
 	through, okThrough := "", false
 	if rd, ok := realPath(env, filepath.Dir(abs)); ok {
-		through, okThrough = rd+"/"+filepath.Base(abs), true
+		through, okThrough = filepath.Join(rd, filepath.Base(abs)), true
 	}
 	listedRel, haveListed := "", false
 	cands := [][2]string{{absRoot, abs}, {realRoot, abs}}

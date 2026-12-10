@@ -109,11 +109,9 @@ adr-lint's.
 ## MCP
 
 Five read tools, each `{repo, ...}`: `qh_adr_show` (node), `qh_adr_state` (node or agent:<name>, optional),
-`qh_adr_graph_conflicts`, `qh_adr_graph_candidates`, `qh_adr_index_status`. The binary is `bin/go/adr`, built by
-`go/install.sh` beside adr-lint's Go build; absent, every tool says so on the error channel. adr's exit 2 (not a
-repository, an unreadable state file) is relayed as could-not-run, its exit 1 (no such node) as content. The two graph
-tools probe `adr graph --help` first: a build without that command (it is built on `poc/adr-conflicts`) answers "not
-available". A node starting with `-` is refused before anything runs. The writing commands (claim, release, next, set,
+`qh_adr_graph_conflicts`, `qh_adr_graph_candidates`, `qh_adr_index_status`. Installed bundles invoke `qh adr` through the verified native launcher. An unbundled checkout can also use
+`bin/go/adr` built by `go/install.sh`. Missing or damaged binaries and exit 2 (outside a repository or unreadable
+state) reach the error channel. Exit 1 (such as an unknown node) returns content. A node starting with `-` is refused before anything runs. The writing commands (claim, release, next, set,
 del, know add) are not exposed: an amendment to ADR-012 would have to allow them first.
 
 ## Proved (run for real, once each)

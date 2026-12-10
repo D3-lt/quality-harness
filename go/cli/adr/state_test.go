@@ -1,6 +1,8 @@
 package adr
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"fmt"
 	"os"
 	"os/exec"
@@ -194,7 +196,9 @@ func evidence(t *testing.T, p string) {
 	f := grammar.AcceptanceFence(grammar.AcceptanceFenceIn{Text: strings.SplitN(strings.SplitN(text, "## Acceptance\n", 2)[1], "\n## ", 2)[0]})
 	h := grammar.AcceptanceDigest(grammar.AcceptanceDigestIn{Command: grammar.NormalizeAcceptance(grammar.NormalizeAcceptanceIn{Raw: f.Body}).Text}).Hex
 	text = strings.Replace(text, "## Mutation Log\n", "## Mutation Log\n\n- 2026-12-08 · abcdef1 · mutant killed · exit 1 · `x.go` · the check · acceptance-sha256:"+h+"\n", 1)
-	text = strings.Replace(text, "## Verification Log\n", "## Verification Log\n\n- 2026-12-08 · abcdef1 · exit 0 · `false` · acceptance-sha256:"+h+"\n", 1)
+	lock := []byte("check@3\tabsent\n")
+	red := fmt.Sprintf("- 2026-12-08 · abcdef1 · exit 1 · `false` · acceptance-sha256:%s · test-lock-sha256:%x · test-lock-b64:%s\n", h, sha256.Sum256(lock), base64.RawURLEncoding.EncodeToString(lock))
+	text = strings.Replace(text, "## Verification Log\n", "## Verification Log\n\n"+red+"- 2026-12-08 · abcdef1 · exit 0 · `false` · acceptance-sha256:"+h+"\n", 1)
 	if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -617,5 +621,58 @@ func TestHeldTaskInWithdrawnRecordIsNotOffered(t *testing.T) {
 	must(t, adr("", "status", "set", "ADR-1", "withdrawn"), 0, "withdraw")
 	if r := adrR("state", "next", "--agent", "a"); r.code == 0 || claimedRe.MatchString(r.out) {
 		t.Fatalf("offered withdrawn work: %+v", r)
+	}
+}
+
+func TestNextSeesTaskAddedBeforeReadinessReturns(t *testing.T) {
+	repo(t)
+	accepted(t, 1)
+	must(t, adr("", "state", "claim", "ADR-1/T1", "--agent", "b"), 0, "claim first")
+	env := &capEnv{}
+	read := nextReady(env)
+	ready := func(in readyIn) (readyOut, error) {
+		must(t, adr("", "task", "add", "ADR-1", "Second"), 0, "add during readiness")
+		return read(in)
+	}
+	code := run(runIn{Env: env, Args: []string{"state", "next", "--agent", "a"}, Ready: ready})
+	if code != 0 || !strings.Contains(env.out.String(), "claimed ADR-001/T2 for a") {
+		t.Fatalf("exit %d, stdout %q, stderr %q", code, env.out.String(), env.err.String())
+	}
+}
+
+func TestNextRecognisesCompletedForeignDependency(t *testing.T) {
+	dir := repo(t)
+	accepted(t, 1)
+	must(t, adr("", "new", "Second"), 0, "new")
+	must(t, adr("", "status", "set", "ADR-2", "Accepted"), 0, "accept")
+	must(t, adr("", "task", "add", "ADR-2", "Consumer"), 0, "add consumer")
+	must(t, adr("", "link", "ADR-2/T1", "depends_on", "ADR-1/T1"), 0, "link")
+	evidence(t, glob1(t, filepath.Join(dir, "docs/adr/ADR-001-*/tasks/T1-*.md")))
+	r := adrR("state", "next", "--agent", "a")
+	must(t, r, 0, "completed dependency")
+	if !strings.Contains(r.out, "claimed ADR-002/T1 for a") {
+		t.Fatal(r.out)
+	}
+}
+
+func TestHandbackRefusesAnUnprovenTestLock(t *testing.T) {
+	dir := repo(t)
+	accepted(t, 1)
+	must(t, adrR("state", "next", "--agent", "a"), 0, "claim")
+	p := glob1(t, filepath.Join(dir, "docs/adr/ADR-001-*/tasks/T1-*.md"))
+	evidence(t, p)
+	data := strings.Split(readFile(t, p), "\n")
+	for i, line := range data {
+		if strings.Contains(line, "test-lock-sha256:") {
+			data[i] = ""
+		}
+	}
+	if err := os.WriteFile(p, []byte(strings.Join(data, "\n")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := adrR("state", "next", "--agent", "a", "--done", "ADR-1/T1")
+	must(t, r, 1, "unverified handback")
+	if !strings.Contains(r.err, "lock") || len(claimLines(t, dir)) != 3 {
+		t.Fatalf("expected a lock finding and the original claim; got %q", r.err)
 	}
 }

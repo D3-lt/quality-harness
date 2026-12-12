@@ -57,6 +57,19 @@ func (t checkTurn) release() {
 	}
 }
 
+// A blocked stderr may be why Wait is pending. Never write diagnostics
+// to it, even if removing or marking the lease fails.
+func (t checkTurn) finishPending(ran ProcessResult) {
+	if t.held == nil {
+		return
+	}
+	if ran.Ended {
+		releaseLease(t.held)
+		return
+	}
+	_ = t.updateLease("cleanup-unconfirmed", ran.PID)
+}
+
 func checkReadObject(file string) (*Obj, error) {
 	data, err := os.ReadFile(file)
 	if err != nil {

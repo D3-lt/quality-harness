@@ -39,3 +39,7 @@ test('a run() tree is ended at the deadline and when the command returns', { ski
   goTests(['TestWinTreeWatchEndsAtTheDeadline', 'TestWinTreeWatchEndsWhatTheCommandLeft', 'TestWinTreeWatchKillsWhatItCannotResume',
     'TestWinTreeWatchCleanupKeepsTheDeadlineFallback'])
 })
+
+test('a blocked check output stream cannot hold a finished Windows job lease or reuse a pass', { skip }, () => {
+  goTests(['TestRunBoundedStalledOutput', 'TestCheckCLIStalledStderr', 'TestCheckCLIWaitPendingLease', 'TestCheckCLIReadOnlyRerun'])
+})

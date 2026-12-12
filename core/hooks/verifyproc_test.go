@@ -138,6 +138,9 @@ func (w stalledCheckWriter) Write(p []byte) (int, error) {
 }
 
 func TestRunBoundedStalledOutput(t *testing.T) {
+	if fenceJobEmpty(nil) || fenceJobEmpty(&winTree{}) {
+		t.Fatal("missing job counted as a confirmed empty job")
+	}
 	sink := stalledCheckWriter{make(chan struct{}, 1), make(chan struct{})}
 	done := make(chan ProcessResult, 1)
 	probe := Process{Name: BashExecutable(), Args: []string{"-c", "printf diagnostic >&2; printf ready"}, Stdout: sink, Timeout: 1500 * time.Millisecond}
@@ -159,8 +162,8 @@ func TestRunBoundedStalledOutput(t *testing.T) {
 	}
 	select {
 	case got := <-done:
-		if got.PID <= 0 || got.Code != -1 || got.Ended || !got.WaitPending || !got.TimedOut || !errors.Is(got.Err, context.DeadlineExceeded) || got.Stderr != "" {
-			t.Fatalf("claimed completion or read a buffer before Wait returned: %+v", got)
+		if got.PID <= 0 || got.Code != -1 || got.Ended != (runtime.GOOS == "windows") || !got.WaitPending || !got.TimedOut || !errors.Is(got.Err, context.DeadlineExceeded) || got.Stderr != "" {
+			t.Fatalf("wrong cleanup or output while Wait is pending: %+v", got)
 		}
 	case <-time.After(4 * time.Second):
 		t.Fatal("command timeout waited indefinitely for the output sink")

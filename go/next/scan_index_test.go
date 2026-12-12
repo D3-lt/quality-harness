@@ -72,3 +72,64 @@ func TestScanIndexChangeDropsLockWorld(t *testing.T) {
 		t.Fatal("unstaged lock still proven by the previous index")
 	}
 }
+
+type replaceScanIndex struct {
+	corpus.Real
+	swap func()
+}
+
+func (e *replaceScanIndex) Git(in corpus.GitIn) (corpus.GitOut, error) {
+	out, err := e.Real.Git(in)
+	if err == nil && out.Code == 0 && in.Args[0] == "ls-files" && e.swap != nil {
+		e.swap()
+		e.swap = nil
+	}
+	return out, err
+}
+
+// A drive can report the same size, mode and timestamp for two different
+// indexes. The first file ID must be captured before the Git query starts.
+func TestScanIndexChangeDuringFirstListing(t *testing.T) {
+	for _, part := range []string{"index", "gitfile"} {
+		t.Run(part, func(t *testing.T) {
+			base := scanRoot(t)
+			repo := func(name, task string) (string, string) {
+				root := filepath.Join(base, name)
+				if err := os.Mkdir(root, 0755); err != nil {
+					t.Fatal(err)
+				}
+				file := filepath.Join(root, ".git")
+				if part == "gitfile" {
+					scanGit(t, root, "init", "-q", "--separate-git-dir", filepath.Join(base, "metadata-"+name))
+				} else {
+					scanGit(t, root, "init", "-q")
+					file = filepath.Join(file, "index")
+				}
+				scanTask(t, root, "ADR-001")
+				scanGit(t, root, "add", "ADR-001/tasks/"+task)
+				return root, file
+			}
+			root, old := repo("old", "T1-active.md")
+			_, replacement := repo("new", "T2-absent.md")
+			before, err := os.Stat(old)
+			if err != nil {
+				t.Fatal(err)
+			}
+			env := &replaceScanIndex{swap: func() {
+				if err := os.Rename(replacement, old); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Chtimes(old, before.ModTime(), before.ModTime()); err != nil {
+					t.Fatal(err)
+				}
+				after, err := os.Stat(old)
+				if err != nil || after.Size() != before.Size() || after.Mode() != before.Mode() || !after.ModTime().Equal(before.ModTime()) {
+					t.Fatal("replacement must have equal metadata")
+				}
+			}}
+			if got := newRun(env, "").indexDirs(root); got != nil || env.swap != nil {
+				t.Fatal("the initial listing must be discarded when its index is replaced")
+			}
+		})
+	}
+}

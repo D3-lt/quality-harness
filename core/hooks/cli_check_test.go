@@ -116,10 +116,15 @@ func TestCheckCLIReusesOnlyWholeEvidence(t *testing.T) {
 	checkRun(t, 0, "--again")
 	checkRun(t, 0, "--fast")
 	checkRun(t, 0, "--fast")
-	if checkGet(t, "attempts") != "xx" || len(checkRows(t, root, "fast-checks")) != 2 {
+	fast := checkRows(t, root, "fast-checks")
+	if checkGet(t, "attempts") != "xx" || len(fast) != 3 || !strict(fast[1].Get("retracts"), fast[0].Get("id")) || checkEventName(fast[2]) != "check.passed" {
 		t.Fatal("fast or forced check missing")
 	}
-	write := O("event", "file.written", "observable", false, "checksSeen", 3, "at", "2000-01-01T00:00:00.000Z")
+	rows = checkRows(t, root, "checks")
+	if len(rows) != 4 || !strict(rows[2].Get("retracts"), rows[1].Get("id")) || checkEventName(rows[2]) != "check.unproven" || checkEventName(rows[3]) != "check.passed" {
+		t.Fatal("the forced run did not supersede the prose reuse")
+	}
+	write := O("event", "file.written", "observable", false, "checksSeen", len(rows), "at", "2000-01-01T00:00:00.000Z")
 	if err := appendCommandRow(filepath.Join(stateDir(root), "sessions", "test.jsonl"), write); err != nil {
 		t.Fatal(err)
 	}
@@ -393,20 +398,53 @@ func TestCheckCLIStalledStderr(t *testing.T) {
 		t.Fatalf("stalled CLI: %+v", result)
 	}
 	rows := checkRows(t, root, "checks")
-	if len(rows) != 2 {
-		t.Fatalf("want two runs, saw %d", len(rows))
+	if len(rows) != 3 || !strict(rows[1].Get("retracts"), first.Get("id")) || checkEventName(rows[1]) != "check.unproven" {
+		t.Fatalf("want two runs and a prior retraction, saw %d rows", len(rows))
 	}
-	row := rows[1]
-	if !strict(row.Get("verdict"), "interrupted") || !isFalse(row.Get("cleanupConfirmed")) ||
-		!isUndefined(row.Get("output")) || passedAlready(root, command, nil) != nil {
+	row := rows[2]
+	if !strict(row.Get("verdict"), "interrupted") || !isUndefined(row.Get("output")) || passedAlready(root, command, nil) != nil {
 		t.Fatal(stringify(row))
 	}
+	// Losing the last append must still leave the first pass superseded.
+	ledger := filepath.Join(stateDir(root), "checks.jsonl")
+	prefix := strings.TrimSuffix(checkGet(t, ledger), "\n")
+	checkPut(t, ledger, prefix[:strings.LastIndexByte(prefix, '\n')+1])
+	if passedAlready(root, command, nil) != nil {
+		t.Fatal("losing the final interrupted row resurrected the previous pass")
+	}
 	leases, err := os.ReadDir(leaseDir())
-	if err != nil || len(leases) != 1 {
-		t.Fatalf("want one retained lease: %v, %v", leases, err)
+	if runtime.GOOS == "windows" {
+		if err != nil || len(leases) != 0 || isFalse(row.Get("cleanupConfirmed")) {
+			t.Fatalf("an empty Windows job kept its lease: %v, %v, %s", leases, err, stringify(row))
+		}
+		return
+	}
+	if err != nil || len(leases) != 1 || !isFalse(row.Get("cleanupConfirmed")) {
+		t.Fatalf("want one retained lease: %v, %v, %s", leases, err, stringify(row))
 	}
 	lease, err := checkReadObject(filepath.Join(leaseDir(), leases[0].Name()))
 	if err != nil || !strict(lease.Get("state"), "cleanup-unconfirmed") || !truthy(lease.Get("child")) {
 		t.Fatalf("missing cleanup evidence: %v, %v", lease, err)
 	}
+}
+
+func TestCheckCLIWaitPendingLease(t *testing.T) {
+	held, problem := takeLease(t.TempDir(), "check", t.TempDir(), "running")
+	if problem != "" {
+		t.Fatal(problem)
+	}
+	turn := checkTurn{held: held}
+	result := ProcessResult{PID: 123, Code: -1, WaitPending: true, TimedOut: true}
+	turn.finishPending(result)
+	lease, err := checkReadObject(held.file)
+	if err != nil || !strict(lease.Get("state"), "cleanup-unconfirmed") || !strict(lease.Get("child"), float64(result.PID)) {
+		t.Fatalf("unconfirmed cleanup discarded the child lease: %v, %v", lease, err)
+	}
+	result.Ended = true
+	turn.finishPending(result)
+	if _, err := os.Stat(held.file); !os.IsNotExist(err) {
+		t.Fatalf("drained job still holds a lease, stat error %v", err)
+	}
+	// A check may have started without a lease.
+	checkTurn{}.finishPending(result)
 }

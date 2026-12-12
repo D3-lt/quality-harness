@@ -40,7 +40,8 @@ type ProcessResult struct {
 	Stdout, Stderr        string
 	TimedOut, Left, Ended bool
 	// WaitPending leaves ownership of the streams with Wait. The caller
-	// must not inspect or reuse its buffers when a copier may still run.
+	// must not inspect or reuse its buffers when a copier may still run,
+	// even if the Windows job independently proves that all processes ended.
 	WaitPending bool
 	Interrupt   os.Signal
 	Err         error
@@ -150,8 +151,8 @@ func RunBounded(in Process) ProcessResult {
 		reaped := winReap(cmd, winReapGrace)
 		result.TimedOut = errors.Is(err, context.DeadlineExceeded)
 		trace.ended(reaped, err, result.TimedOut)
-		result.Ended = reaped.ProcessState != nil
-		result.WaitPending = !result.Ended
+		result.WaitPending = reaped.ProcessState == nil
+		result.Ended = !result.WaitPending || fenceJobEmpty(tree)
 		result.Err = fmt.Errorf("could not start owned command: %w", err)
 		return result
 	}
@@ -169,8 +170,8 @@ func RunBounded(in Process) ProcessResult {
 		err, result.WaitPending = stopFence(cmd, tree, result.Interrupt, in.Grace, done)
 		if result.WaitPending {
 			// Wait may still set ProcessState or be copying either stream.
-			// As in winReap, never inspect the live command or its buffers.
-			result.Ended = false
+			// A Windows job can prove cleanup without reading either.
+			result.Ended = fenceJobEmpty(tree)
 			result.TimedOut = errors.Is(result.Err, context.DeadlineExceeded)
 			if result.TimedOut {
 				trace.ended(&exec.Cmd{}, result.Err, true)

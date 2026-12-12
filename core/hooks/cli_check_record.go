@@ -202,6 +202,23 @@ func (c checkRunner) recordPath() string {
 	return filepath.Join(stateDir(c.root), file)
 }
 
+// A forced run can outlive its wrapper or lose its final append. Revoke a
+// matching pass first, using the same ledger and tree key that reuse reads.
+// This row describes the retraction itself, with no claimed command exit.
+func (c checkRunner) retractBeforeRun(before *Obj) error {
+	path := c.recordPath()
+	pass := latestRecordedPass(path, matchesCheck(c.command, c.prose, before))
+	if pass == nil {
+		return nil
+	}
+	row := O("id", randomUUID(), "at", isoNow(), "git", true, "command", c.command, "origin", c.origin,
+		"before", before, "after", before, "verdict", "unproven", "exit", nil, "signal", nil, "retracts", pass.latest.Get("id"))
+	if len(c.prose) > 0 {
+		row.Set("prose", c.prose)
+	}
+	return appendCommandRow(path, row)
+}
+
 func (c checkRunner) recordRun(row *Obj, tail *checkTail) {
 	path := c.recordPath()
 	dir := filepath.Dir(path)

@@ -40,7 +40,17 @@ type ledgerPassResult struct {
 // ledgerPass reads one check ledger strictly (ADR-101 T2): the latest row `match` accepts must grade check.passed, and no
 // write git cannot see may be logged after it.
 func ledgerPass(stateRoot, file, seen string, match func(*Obj) bool, vetoRoot string) *ledgerPassResult {
-	text, err := os.ReadFile(filepath.Join(stateDir(stateRoot), file))
+	pass := latestRecordedPass(filepath.Join(stateDir(stateRoot), file), match)
+	if pass == nil || unseenWriteSince(vetoRoot, seen, pass.seq, dateParse(dig(pass.latest, "before", "at"))) {
+		return nil
+	}
+	return pass
+}
+
+// Invalidation only needs the ledger. Reuse additionally requires the
+// session veto above, including any writes that Git cannot observe.
+func latestRecordedPass(file string, match func(*Obj) bool) *ledgerPassResult {
+	text, err := os.ReadFile(file)
 	if err != nil {
 		return nil
 	}
@@ -72,9 +82,6 @@ func ledgerPass(stateRoot, file, seen string, match func(*Obj) bool, vetoRoot st
 		}
 	}
 	if latest == nil || checkEventName(latest) != "check.passed" {
-		return nil
-	}
-	if unseenWriteSince(vetoRoot, seen, latestSeq, dateParse(dig(latest, "before", "at"))) {
 		return nil
 	}
 	return &ledgerPassResult{latest: latest, seq: latestSeq, count: count, byID: byID}
@@ -173,8 +180,16 @@ func passedAlready(root string, command string, prose []string) *passedAlreadyRe
 	if !isTrue(now.Get("ok")) {
 		return nil
 	}
+	pass := ledgerPass(root, "checks.jsonl", "checksSeen", matchesCheck(command, prose, now), root)
+	if pass == nil {
+		return nil
+	}
+	return &passedAlreadyResult{id: pass.latest.Get("id"), now: now, ledgerPassResult: pass}
+}
+
+func matchesCheck(command string, prose []string, now *Obj) func(*Obj) bool {
 	code, hasCode := now.Get("codeTree").(string)
-	pass := ledgerPass(root, "checks.jsonl", "checksSeen", func(r *Obj) bool {
+	return func(r *Obj) bool {
 		if !strict(get(r, "command"), command) {
 			return false
 		}
@@ -182,11 +197,7 @@ func passedAlready(root string, command string, prose []string) *passedAlreadyRe
 			return true
 		}
 		return len(prose) > 0 && hasCode && strict(dig(r, "after", "codeTree"), code) && sameProse(get(r, "prose"), prose)
-	}, root)
-	if pass == nil {
-		return nil
 	}
-	return &passedAlreadyResult{id: pass.latest.Get("id"), now: now, ledgerPassResult: pass}
 }
 
 // checkEventName is the one event a qh-check record becomes (ADR-060).

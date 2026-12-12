@@ -3,6 +3,7 @@ package next
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"adrlint/corpus"
@@ -16,6 +17,22 @@ type scanIndex struct {
 	gitfile os.FileInfo
 }
 
+// Windows os.Stat defers fetching the file ID until SameFile, which could
+// open a replacement after Git has run. Capture the original ID by handle
+// and close it before starting Git. Never open a non-regular file.
+func initialIndexStat(path string) (os.FileInfo, error) {
+	info, err := os.Stat(path)
+	if runtime.GOOS != "windows" || err != nil || !info.Mode().IsRegular() {
+		return info, err
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return f.Stat()
+}
+
 func (r *run) scanIndex(root string) (scanIndex, bool) {
 	dot := filepath.Join(root, ".git")
 	marker, ok := r.stat(dot)
@@ -26,7 +43,7 @@ func (r *run) scanIndex(root string) (scanIndex, bool) {
 	if !marker.IsDir {
 		// Linked worktrees and submodules have their own index. Ask Git
 		// once, then also check the pointer before reusing its answer.
-		file, err := os.Stat(dot)
+		file, err := initialIndexStat(dot)
 		if err != nil || !file.Mode().IsRegular() {
 			return scanIndex{}, false
 		}
@@ -41,7 +58,7 @@ func (r *run) scanIndex(root string) (scanIndex, bool) {
 			index.path = filepath.Join(root, index.path)
 		}
 	}
-	file, err := os.Stat(index.path)
+	file, err := initialIndexStat(index.path)
 	if err != nil || !file.Mode().IsRegular() {
 		return scanIndex{}, false
 	}

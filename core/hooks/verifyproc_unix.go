@@ -43,6 +43,9 @@ func forwardFenceSignal(cmd *exec.Cmd, signal os.Signal) bool {
 	return syscall.Kill(-cmd.Process.Pid, sig) == nil
 }
 
+// A POSIX fence has no independent job handle to query while Wait runs.
+func fenceJobEmpty(*winTree) bool { return false }
+
 func fenceSettle(cmd *exec.Cmd, tree *winTree) (left, ended bool) {
 	gone := func() bool { return errors.Is(syscall.Kill(-cmd.Process.Pid, 0), syscall.ESRCH) }
 	if gone() {

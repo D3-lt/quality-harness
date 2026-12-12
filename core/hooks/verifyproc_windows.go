@@ -32,25 +32,30 @@ func fenceAdopt(cmd *exec.Cmd) (*winTree, error) {
 	return winAdopt(ops, cmd.Process.Pid)
 }
 
-func fenceSettle(cmd *exec.Cmd, tree *winTree) (left, ended bool) {
+// A blocked output sink can keep Wait pending long after the job empties.
+func fenceJobEmpty(tree *winTree) bool {
 	if tree == nil || !tree.held {
-		return false, false
+		return false
 	}
 	// JOBOBJECT_BASIC_ACCOUNTING_INFORMATION.
 	var info struct {
 		UserTime, KernelTime, PeriodUserTime, PeriodKernelTime int64
 		PageFaults, Total, Active, Terminated                  uint32
 	}
-	gone := func() bool {
-		err := windows.QueryInformationJobObject(windows.Handle(tree.job), windows.JobObjectBasicAccountingInformation, uintptr(unsafe.Pointer(&info)), uint32(unsafe.Sizeof(info)), nil)
-		return err == nil && info.Active == 0
+	err := windows.QueryInformationJobObject(windows.Handle(tree.job), windows.JobObjectBasicAccountingInformation, uintptr(unsafe.Pointer(&info)), uint32(unsafe.Sizeof(info)), nil)
+	return err == nil && info.Active == 0
+}
+
+func fenceSettle(cmd *exec.Cmd, tree *winTree) (left, ended bool) {
+	if tree == nil || !tree.held {
+		return false, false
 	}
-	if gone() {
+	if fenceJobEmpty(tree) {
 		return false, true
 	}
 	shkEndTree(cmd, tree)
 	deadline := time.Now().Add(time.Second)
-	for !gone() {
+	for !fenceJobEmpty(tree) {
 		if time.Now().After(deadline) {
 			return true, false
 		}

@@ -240,7 +240,8 @@ func (c *checkRunner) run() int {
 		c.interrupted = true
 		return 1
 	}
-	reuse := c.baseline == "" && c.found.root != "" && !c.fast && !c.again && os.Getenv("QUALITY_HARNESS_CHECK_AGAIN") != "1"
+	c.again = c.again || os.Getenv("QUALITY_HARNESS_CHECK_AGAIN") == "1"
+	reuse := c.baseline == "" && c.found.root != "" && !c.fast && !c.again
 	if reuse && c.reuse() {
 		c.reused = true
 		return 0
@@ -279,6 +280,15 @@ func (c *checkRunner) execute(turn checkTurn) int {
 		checkNote("the working tree, index or HEAD did not match the pinned tip. The check did not run.")
 		return 2
 	}
+	// Ordinary misses have already ruled out reuse. Fast and forced runs
+	// bypass that lookup, and a landing or prose carry may reject a known pass.
+	if !baseline && c.found.root != "" && isTrue(before.Get("ok")) && (c.fast || c.again || c.landing != nil || len(c.prose) > 0) {
+		if err := c.retractBeforeRun(before); err != nil {
+			turn.release()
+			checkNote("could not supersede the previous pass (%s). The check did not run.", errCode(err, err.Error()))
+			return 2
+		}
+	}
 	tail := new(checkTail)
 	ran := c.runProjectCheck(tail, turn)
 	if !baseline && !ran.WaitPending {
@@ -288,7 +298,7 @@ func (c *checkRunner) execute(turn checkTurn) int {
 	if ran.WaitPending {
 		// A pipe consumer may have stopped reading stderr. Do not send
 		// diagnostics to that same stream or touch the copier's tail.
-		_ = turn.updateLease("cleanup-unconfirmed", ran.PID)
+		turn.finishPending(ran)
 	} else if uncertain {
 		checkNote("process cleanup could not be confirmed. The check or its descendants may still be running.")
 		turn.mark("cleanup-unconfirmed", ran.PID)
@@ -309,7 +319,7 @@ func (c *checkRunner) execute(turn checkTurn) int {
 	}
 	exit, sig, verdict := classifyCheck(ran, text, c.command)
 	var drift []string
-	incomplete := sig != nil || uncertain || ran.Left
+	incomplete := ran.WaitPending || sig != nil || uncertain || ran.Left
 	if !incomplete && (verdict != "unstarted" || ran.Code >= 0) {
 		drift = c.drift()
 	}

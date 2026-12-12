@@ -29,6 +29,7 @@ type run struct {
 	formats  map[string]string
 	locks    lockIndex // the lock reader's answers kept in adr.index (lockindex.go)
 	adopt    Adopter   // takes a kept lock answer's inputs (MainIn.Adopter); nil for none
+	scan     *queryScan
 }
 
 // exitCode is sys.exit(code) inside a query: recovered where the query ends.
@@ -53,7 +54,11 @@ func (r *run) world(root string) checksio.World {
 	if w, ok := r.worlds[root]; ok {
 		return w
 	}
-	w := checksio.World{Env: r.env, Corpus: corpus.New(corpus.NewIn{Env: r.env, Root: root}), Root: filepath.ToSlash(root), Run: checksio.NewRun()}
+	env := r.env
+	if r.scan != nil {
+		env = r.scan.lockEnv
+	}
+	w := checksio.World{Env: env, Corpus: corpus.New(corpus.NewIn{Env: env, Root: root}), Root: filepath.ToSlash(root), Run: checksio.NewRun()}
 	r.worlds[root] = w
 	return w
 }
@@ -72,7 +77,14 @@ func (r *run) objectFormat(root string) string {
 
 func (r *run) shaFits(row, root string) bool {
 	sha := rows.RowSha(rows.RowShaIn{Row: row})
-	return rows.ShaFits(rows.ShaFitsIn{Sha: sha.Sha, HasSha: sha.Found, Format: r.objectFormat(root)}).Fits
+	// SHA-1 is the narrowest accepted format. Only an overlong field
+	// needs the repository's format, never an empty verification log.
+	in := rows.ShaFitsIn{Sha: sha.Sha, HasSha: sha.Found, Format: "sha1"}
+	if rows.ShaFits(in).Fits {
+		return true
+	}
+	in.Format = r.objectFormat(root)
+	return rows.ShaFits(in).Fits
 }
 
 // section is sections_of(text).get(name): its lines, and whether it is there.

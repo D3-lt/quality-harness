@@ -17,12 +17,17 @@ plugin/bin/* text eol=lf
 # The Go core: gofmt writes LF, and a catalogue mutant in tests/mutations/core/ matches
 # across a line boundary (core/hooks/treefacts.go), which a CRLF checkout would make STALE.
 *.go text eol=lf
+core/go.mod text eol=lf
+core/go.sum text eol=lf
 # A committed attestation is verified byte for byte against the file attest-import writes (BACKLOG §408).
 docs/corpus-reports/*.json text eol=lf
 # Native provenance includes this build-version input byte for byte (ADR-131).
 plugin/.claude-plugin/plugin.json text eol=lf
 # Embedded verbatim in the ADR readiness reader on every release target.
 go/next/doc.txt text eol=lf
+go/cli/lint/usage.txt text eol=lf
+core/internal/mcp/tools.json text eol=lf
+core/cmd/qh-stage/THIRD_PARTY_NOTICES.txt text eol=lf
 # The recorded first-red digest names these exact file bytes.
 go/next/testdata/locked-T1.lock text eol=lf
 # A fixture whose point is its bytes: a task saved as UTF-16LE. `*.md` above would

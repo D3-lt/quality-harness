@@ -11,6 +11,9 @@ import (
 type Run struct {
 	lookup *testlookup.Memo
 
+	sourceMu sync.Mutex
+	sources  map[string]string
+
 	labelsOnce sync.Once
 	labels     map[string]bool
 	labelsWhy  string

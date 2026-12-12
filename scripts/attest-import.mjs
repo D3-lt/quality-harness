@@ -15,13 +15,14 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { CORE_TARGETS, coreAsset } from '../plugin/scripts/core-assets.mjs'
 import { READER_DIRECTORIES } from '../plugin/scripts/reader-paths.mjs'
 import { isMainModule } from '../plugin/scripts/main-module.mjs'
 import { nativeContractAt, nativeSourcesAt } from './native-source.mjs'
 import { loadNativeManifest } from './native-manifest.mjs'
 
 /** The attestation schema of docs/corpus-reports/README.md, in the order a file is written. */
-export const KEYS = ['date', 'at', 'atReason', 'plugin', 'kind', 'probeSha256', 'readers', 'native', 'platform', 'node', 'python',
+export const KEYS = ['date', 'at', 'atReason', 'plugin', 'kind', 'probeSha256', 'readers', 'native', 'platform', 'node', 'python', 'go',
   'corpus', 'couldNotRun', 'disagreements', 'readinessUnproven', 'look', 'notCompared', 'verdictChanges', 'runner', 'found']
 const CORPUS_KEYS = ['records', 'undecided', 'tasks', 'taskDirectories', 'countsFrom']
 // The looks a probe report carries (ADR-089), and null for a report that carried none.
@@ -162,11 +163,28 @@ export function check(text, root, { filed = null, hand = false, nativeManifest =
   const commit = git('cat-file', '-e', `${attestation.at}^{commit}`)
   if (commit.error) return { couldNotLook: `git could not run in ${root}: ${commit.error.message}` }
   if (commit.status !== 0) return { couldNotLook: `at ${attestation.at} is not a commit in this clone: fetch it, then import again` }
-  const probe = git('show', `${attestation.at}:plugin/scripts/corpus-probe.mjs`)
   const version = git('show', `${attestation.at}:plugin/.claude-plugin/plugin.json`)
-  const readers = readersAt(git, attestation.at)
-  if (probe.status !== 0 || version.status !== 0 || readers === null) return { couldNotLook: `git could not read the readers at ${attestation.at}` }
-  const probeSha256 = createHash('sha256').update(probe.stdout).digest('hex')
+  if (version.error || version.status !== 0) return { couldNotLook: `git could not read the readers at ${attestation.at}` }
+  let probeSha256, readers
+  // The Go probe and every reader it invokes are the very same executable.
+  // Its digest must also pass the independent source and CI checks below.
+  const goProbe = Object.hasOwn(attestation, 'go')
+  if (goProbe) {
+    const implemented = git('ls-tree', '--name-only', attestation.at, '--', 'core/hooks/cli_probe.go')
+    if (implemented.error || implemented.status !== 0) return { couldNotLook: 'git could not read the Go probe contract' }
+    if (!String(implemented.stdout).trim() || handRun || typeof attestation.go !== 'string'
+      || !/^go\d+\.\d+(?:\.\d+|(?:rc|beta)\d+)?$/.test(attestation.go) || attestation.python !== null || attestation.node !== null) {
+      refused.push('2: the Go probe requires a matching revision and runtime identity')
+    }
+    const target = CORE_TARGETS.find(pair => pair.join(' ') === attestation.platform)
+    if (!target || coreAsset(...target) !== attestation.native?.asset) refused.push('5: the Go probe target does not match the platform')
+    probeSha256 = readers = attestation.native?.sha256
+  } else {
+    const probe = git('show', `${attestation.at}:plugin/scripts/corpus-probe.mjs`)
+    readers = readersAt(git, attestation.at)
+    if (probe.error || probe.status !== 0 || readers === null) return { couldNotLook: `git could not read the readers at ${attestation.at}` }
+    probeSha256 = createHash('sha256').update(probe.stdout).digest('hex')
+  }
   if (!handRun && attestation.probeSha256 !== probeSha256) refused.push(`5: probeSha256 ${attestation.probeSha256} is not ${probeSha256}, the probe at ${attestation.at.slice(0, 7)}`)
   if (!handRun && attestation.readers !== readers) refused.push(`5: readers ${attestation.readers} is not ${readers}, the readers at ${attestation.at.slice(0, 7)}`)
   let pluginVersion = null
@@ -182,7 +200,7 @@ export function check(text, root, { filed = null, hand = false, nativeManifest =
     && native.look === 'ok' && native.at === attestation.at
     && ['asset', 'at', 'run', 'sha256', 'sources'].every(key => typeof native[key] === 'string')
     && /^[1-9][0-9]*$/.test(native.run) && /^[a-f0-9]{64}$/.test(native.sources) && /^[a-f0-9]{64}$/.test(native.sha256)
-  if (nativeRequired && !hasNative) refused.push('5: native readers require the executed binary and CI source identity')
+  if ((nativeRequired || goProbe) && !hasNative) refused.push('5: native readers require the executed binary and CI source identity')
   if (hasNative && !validNative) refused.push('2: native identity does not match its exact schema or source commit')
   if (validNative && refused.length === 0) {
     const sources = nativeSourcesAt(git, attestation.at)

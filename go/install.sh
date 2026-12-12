@@ -1,28 +1,31 @@
 #!/usr/bin/env bash
-# go/install.sh - build the Go gates into plugin/bin/go/, where the Python entries find them (docs/port/decisions.md).
-# adr-lint and adr-next answer only beside the exact Python they were proven against: the build writes <gate>.pysha =
-# sha256 of plugin/bin/<gate>, and the Python entry keeps itself when that differs. qh-impact is found there by qh-check --fast, qh-drift by a full qh-check.
+# Build a complete local plugin from the checkout. The historical, separate
+# gate binaries are retained for the maintainer comparison suite.
 set -euo pipefail
 usage() {
   cat <<'EOF'
-go/install.sh - build adr-lint, adr-next, qh-impact, qh-drift and adr into plugin/bin/go/
-
-usage: go/install.sh            build them (go on PATH), write plugin/bin/go/adr-lint.pysha and adr-next.pysha
-       go/install.sh --remove   delete plugin/bin/go/ (the Python adr-lint and adr-next answer again)
-       go/install.sh --help     this text
-
-After it: plugin/bin/adr-lint and plugin/bin/adr-next run the Go binaries; QH_ADR_LINT=py / QH_ADR_NEXT=py keep Python,
-=go refuses without a fresh build. Rerun it after every change to plugin/bin/adr-lint, plugin/bin/adr-next or go/ (a stale
-build is not used: pysha differs).
+usage: go/install.sh --plugin NEW_DIRECTORY   build a native plugin for this machine
+       go/install.sh                         install in core/bin/plugin
+       go/install.sh --maintainer            build standalone comparison binaries
+       go/install.sh --remove                remove the comparison binaries
+       go/install.sh --help                  this text
 EOF
 }
+root=$(cd "$(dirname "$0")/.." && pwd)
 case "${1:-}" in
   --help|-h|help) usage; exit 0 ;;
   --remove) rm -rf "$(cd "$(dirname "$0")/.." && pwd)/plugin/bin/go"; echo "removed plugin/bin/go"; exit 0 ;;
-  "") ;;
+  ""|--plugin)
+    dest="$root/core/bin/plugin"
+    if [ "$#" -gt 0 ]; then
+      [ "$#" = 2 ] && [ -n "$2" ] || { usage >&2; exit 2; }
+      case "$2" in /*|?:[\\/]*) dest=$2 ;; *) dest=$PWD/$2 ;; esac
+    fi
+    GOWORK=off exec go run -C "$root/core" -mod=readonly ./cmd/qh-stage install "$dest"
+    ;;
+  --maintainer) ;;
   *) usage >&2; exit 2 ;;
 esac
-root=$(cd "$(dirname "$0")/.." && pwd)
 out="$root/plugin/bin/go"
 ext=""; case "$(go env GOOS)" in windows) ext=".exe" ;; esac
 mkdir -p "$out"

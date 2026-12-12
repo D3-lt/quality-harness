@@ -34,12 +34,12 @@ already accepted.
 - **Recall through the team-memory MCP the host provides, if any** (say so when there is none): the
   subsystem and the decision. That store is where this pipeline's lessons accumulate; a rule filed
   by another session applies here without anyone editing this skill.
-- **`node ${CLAUDE_PLUGIN_ROOT}/scripts/adr-state.mjs`** prints what governs what as it stands now,
+- **`"${CLAUDE_PLUGIN_ROOT}/bin/qh" adr-state`** prints what governs what as it stands now,
   supersessions already applied, plus the areas two accepted decisions both claim, the decisions
   nothing points at the code, and the supersessions whose replacement is missing. It is derived from
   the corpus rather than maintained beside it, so it cannot drift; it reads, judges nothing, and
   exits 0 whatever it finds.
-- **`node ${CLAUDE_PLUGIN_ROOT}/scripts/adr-context.mjs <path>...`** over the paths this decision
+- **`"${CLAUDE_PLUGIN_ROOT}/bin/qh" adr-context <path>...`** over the paths this decision
   would touch returns the governing records **and the graveyard** — the superseded and withdrawn
   decisions about the same code. Re-proposing an approach the team already killed is invisible from
   the diff, and this is the only place it is written down.
@@ -90,8 +90,8 @@ turn:
 
 ```bash
 A=docs/adr   # your corpus root; every command below reads and none of them writes
-node "$CLAUDE_PLUGIN_ROOT/scripts/adr-state.mjs"; \
-node "$CLAUDE_PLUGIN_ROOT/scripts/adr-context.mjs" <paths this decision touches>; \
+"$CLAUDE_PLUGIN_ROOT/bin/qh" adr-state; \
+"$CLAUDE_PLUGIN_ROOT/bin/qh" adr-context <paths this decision touches>; \
 adr-debt "$A"; \
 cat "$CLAUDE_PLUGIN_ROOT/templates/adr-template.md" \
     "$CLAUDE_PLUGIN_ROOT/templates/task-template.md" \

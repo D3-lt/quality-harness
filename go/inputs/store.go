@@ -1,8 +1,11 @@
 package inputs
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -148,11 +151,18 @@ func FileSum(p string) string {
 	if p == "" {
 		return "e:none"
 	}
-	b, err := os.ReadFile(p)
+	f, err := os.Open(p)
 	if err != nil {
 		return ErrVal(err)
 	}
-	return Sum256(string(b))
+	defer f.Close()
+	// The native executable is a large input. Hash it without holding
+	// multiple copies of the entire binary on every index lookup.
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return ErrVal(err)
+	}
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 // Encode is the file's text, sealed.

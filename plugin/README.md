@@ -9,15 +9,17 @@ that can mean losing the reply, retrying, and checking how many orders the custo
 
 ## What is installed
 
-    node "$(qh-root)/scripts/qh-doctor.mjs"
+    qh qh-doctor
 
-`qh-root` is on `PATH` inside a Claude Code session. From another terminal, name the installed
-copy: `node ~/.claude/plugins/cache/quality-harness/quality-harness/<version>/scripts/qh-doctor.mjs`.
-It reports the root, the version, what ships, whether each home gate is a forwarder or a stale
-copy, and how many lint findings fail versus only advise, all measured when it runs.
+Claude Code puts the plugin's `bin` on `PATH`. In another terminal, run
+`~/.claude/plugins/cache/quality-harness/quality-harness/<version>/bin/qh qh-doctor`
+with the installed version. It reports the active root and version, inventories
+the commands and flags stale copies. Use `qh --help` to list the subcommands.
 
-The installed release includes its precompiled Go core. Hooks verify and run the bundled binary without a startup
-download. A missing or damaged bundled binary requires a plugin reinstall. Node remains for the CLI tools.
+The CLI, hooks, gates and MCP servers share a precompiled Go binary. Launchers
+check its checksum before running it offline. Reinstall the plugin if the binary
+is damaged or missing. No Go, Node.js or Python installation is required.
+Your project's own checks still need the tools they call.
 
 ## The status line
 
@@ -30,7 +32,7 @@ lease for this checkout, and `load 1.52×` when the load average is above the co
 gate's pass is unattributable. The plugin cannot set your `statusLine`. Keep that command
 (and any `refreshInterval`), feed the same `$input` to this script, and append its stdout:
 
-    qh=$(node "$(qh-root)/scripts/statusline.mjs" <<< "$input" 2>/dev/null)
+    qh=$(qh statusline <<< "$input" 2>/dev/null)
     [ -n "$qh" ] && printf '%s\n' "$qh"
 
 It starts at most one cached `git rev-parse`, and never prints an error.
@@ -51,14 +53,14 @@ It starts at most one cached `git rev-parse`, and never prints an error.
 | operate the harness itself | `/quality-harness:operating` |
 | run every reader over a corpus you do not own | `/quality-harness:corpus-chaos` |
 
-`node "${CLAUDE_PLUGIN_ROOT}/scripts/work-next.mjs"` says which stage is waiting, and why.
+`qh work-next` says which stage is waiting and why.
 `ls "${CLAUDE_PLUGIN_ROOT}/skills"` is the full list.
 
 ## The gates
 
 `${CLAUDE_PLUGIN_ROOT}/bin/` holds them. They advise and let the work continue, and they exit
-non-zero on a failing finding so CI can read it. `node "$(qh-root)/scripts/qh-doctor.mjs"` shows
-which findings fail and which only advise.
+non-zero on a failing finding so CI can read it. For example, `adr-lint` reports
+advice alongside errors. Only errors fail the check.
 
 Project checks are optional (ADR-130). The session hooks enforce these guards:
 
@@ -100,7 +102,7 @@ truth for record structure.
 ## Start here
 
 1. `/plugin marketplace add D3-lt/quality-harness`, `/plugin install quality-harness@quality-harness`,
-   restart, and run `node "$(qh-root)/scripts/qh-doctor.mjs"`.
+   restart, and run `qh qh-doctor`.
 2. Load `/quality-harness:operating` once.
 3. Bring a decision to `/quality-harness:adr-write`, or a change to `/quality-harness:work`.
 

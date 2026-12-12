@@ -15,6 +15,10 @@
     {"path": "plugin/scripts/classify-command.mjs", "consumer": "tombstone", "reason": "empty since ADR-060 T7; kept because ADR-060's Governs: names it and a record is never rewritten (its own header)"},
     {"path": "plugin/scripts/publish-hook.mjs", "consumer": "command", "note": "post-commit CLI exported by the native core; no publish refusal (ADR-130)"},
     {"path": "plugin/scripts/reviewer-guard.mjs", "consumer": "command", "note": "legacy CLI spelling delegates to the native reviewer guard"},
+    {"path": "plugin/scripts/corpus-probe.mjs", "consumer": "command", "note": "maintainer comparison CLI for qh corpus-probe"},
+    {"path": "plugin/scripts/ledger-report.mjs", "consumer": "command", "note": "maintainer comparison CLI for qh ledger-report"},
+    {"path": "plugin/scripts/mutate-propose.mjs", "consumer": "command", "note": "maintainer comparison CLI for qh mutate-propose"},
+    {"path": "plugin/scripts/qh-doctor.mjs", "consumer": "command", "note": "maintainer comparison CLI for qh qh-doctor"},
     {"path": "plugin/scripts/*", "consumer": "reached"}
   ],
   "hooks": {

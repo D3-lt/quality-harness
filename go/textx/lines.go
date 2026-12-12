@@ -1,6 +1,9 @@
 package textx
 
-import "unicode/utf8"
+import (
+	"strings"
+	"unicode/utf8"
+)
 
 // SplitlinesIn is the text for Splitlines; KeepEnds keeps each break on its line (keepends=True).
 type SplitlinesIn struct {
@@ -15,6 +18,9 @@ type SplitlinesOut struct{ Lines []string }
 func Splitlines(in SplitlinesIn) SplitlinesOut {
 	var lines []string
 	s := in.Text
+	if len(s) > 0 {
+		lines = make([]string, 0, strings.Count(s, "\n")+1)
+	}
 	start := 0
 	for i := 0; i < len(s); {
 		r, n := utf8.DecodeRuneInString(s[i:])
@@ -58,6 +64,9 @@ type SplitLinesOut struct{ Lines []Line }
 func SplitLines(in SplitLinesIn) SplitLinesOut {
 	var lines []Line
 	s := in.Text
+	if len(s) > 0 {
+		lines = make([]Line, 0, strings.Count(s, "\n")+1)
+	}
 	start, cpStart, cp := 0, 0, 0
 	for i := 0; i < len(s); {
 		_, n := utf8.DecodeRuneInString(s[i:])

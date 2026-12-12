@@ -16,9 +16,9 @@ a digest of the command into a file in your repository.
 
 Then, in your repository, run `/quality-harness:work` and ask for work as usual.
 
-Lifecycle hooks run in Go, from the verified binary included with the plugin. Installation and updates download the
-complete bundle; hooks need no binary download. Node remains for CLI tools; see [installation requirements](docs/INSTALL.md).
-Project checks stay optional.
+This tree builds one Go executable for the hooks, CLI, gates and MCP servers. The
+[plugin bundle](docs/INSTALL.md) includes it and runs offline. To try the changes
+before a marketplace release, [build a local plugin](#developing-the-plugin).
 
 - [docs/TUTORIALS.md](docs/TUTORIALS.md): ten minutes with a throwaway repo, a real test, and a
   test that cannot fail being caught.
@@ -82,7 +82,7 @@ it on a throwaway prototype.
 |---|---|---|
 | **Claude Code** | Skills, hooks, workflows and every gate | Linux, macOS and Windows in CI on every push |
 | **MCP clients** (Claude Desktop, Cursor, Zed, Codex) | The read-only gates, through the bundled `qh-mcp` server | Server tests in CI. On macOS, Cursor CLI discovered the tools and Codex CLI called `qh_adr_next`. [Client setup](docs/mcp.md) |
-| **Any shell or CI, no AI** | Every gate in `bin/`: a plain `python3` or `node` program with a meaningful exit code | This repository gates itself with them |
+| **Any shell or CI, no AI** | Run individual gates in `bin/` or use `qh <gate>`. Each returns an exit code for CI. | This repository gates itself with them |
 
 `qh-mcp` exposes the reading gates. Recording acceptance evidence requires a shell.
 Claude Code can also use the optional Codex CLI for a different-lineage review or second opinion
@@ -112,7 +112,7 @@ make an agent's "done" true more often?".
 Measure your own corpus. The report is read-only and never runs your acceptance commands:
 
 ```bash
-node "$(qh-root)/scripts/corpus-report.mjs" docs/adr
+qh corpus-report docs/adr
 ```
 
 ## What it includes
@@ -152,8 +152,8 @@ Gates, on `PATH` while the plugin is enabled:
 - `qh-mcp`: the reading gates over MCP.
 - `qh-root`: the installed plugin root.
 
-Corpus readers, which report and exit 0: `work-next.mjs`, `adr-state.mjs`, `adr-context.mjs`,
-`corpus-report.mjs`, `corpus-probe.mjs`.
+Use `qh work-next`, `qh adr-state`, `qh adr-context`, `qh corpus-report` and
+`qh corpus-probe` to read the corpus. Run `qh --help` for all commands.
 
 Workflows, for costly cases only: `quality-cycle` (high-risk review), `consensus` (an open design
 decision that is costly to reverse), `review-ring` (one review, at most one fix, then
@@ -161,28 +161,36 @@ revalidation).
 
 Hooks: leaf agents, descriptive evidence, artifact gates, the reviewer guard and the ledger guard
 above. A session-start notice reports standalone copies of the gates that have drifted from the
-plugin; `sync-standalone.mjs --link --apply` replaces them with forwarders.
+plugin. Run `qh sync-standalone --link` to preview repairs and add `--apply` to install forwarders.
 
 ## Requirements
 
 - Claude Code 2.1.224 or newer to install the marketplace archive. On Pro, enable dynamic workflows in `/config`.
-- Python 3.9 or newer; CI tests 3.12.
-- Node.js; CI runs 24.
-- Bash (Git Bash on Windows) and Git.
-- Codex CLI for the optional `codex-review` and `codex-advise` skills or as an MCP client.
+- Git, Bash (Git Bash on Windows) and `sha256sum` or `shasum`. Windows command launchers use PowerShell.
+- The bundled plugin needs no Node.js, Python or Go installation. Project checks and task
+  acceptance commands use your project's own tools.
+- Install the Codex CLI if you use the optional Codex skills. Other review hosts need their own CLI.
 
 ## Developing the plugin
 
-- `plugin/` is the only thing published: `.claude-plugin/marketplace.json` points at it.
-  `tests/`, `docs/` and `scripts/` never ship. A file under `plugin/` that is not part of the plugin
-  fails the suite (ADR-008).
-- Load the working tree with `claude --plugin-dir ./plugin`, and run the gate with
-  `bash scripts/selftest.sh`. The rules for working here are in [CLAUDE.md](CLAUDE.md).
-- A bare gate name on `PATH` runs the installed release. Name the working-tree path to test an edit.
-- A marketplace added from a local path also copies ignored files, so it is larger than a
-  published install.
-- To check a task against the current tree, run `python3 plugin/bin/adr-verify <task.md>`.
-  The verification log records the command, result and commit.
+Build from a Git checkout with Go 1.27 or newer. The installer uses a new directory
+so it cannot overwrite an existing plugin.
+
+```bash
+bash go/install.sh --plugin ./core/bin/plugin
+./core/bin/plugin/bin/qh --help
+./core/bin/plugin/bin/adr-verify --help
+claude --plugin-dir ./core/bin/plugin
+```
+
+`core/cmd/qh-stage` assembles the local plugin and the release payload from the
+same templates. The source tree under `plugin/` also holds historical Python
+and Node programs used by the maintainer tests. Those programs stay out of both
+installations. The workflow files run in Claude Code's workflow host.
+
+Run `bash scripts/selftest.sh` for the maintainer suite, which still uses Node.js
+and Python. Use explicit working-tree paths to avoid testing an older installation.
+See [CLAUDE.md](CLAUDE.md) for the repository rules.
 
 This repository gates itself with the same tools, and [docs/BACKLOG.md](docs/BACKLOG.md)
 records each time its own checks were wrong.

@@ -1,16 +1,18 @@
 // ADR-136 T2 and T3: the core runs a registered shell hook as plugin/scripts/run-shell-hook.mjs's runShellHook does: the same
 // bash, the same arguments, stdin and environment, the same timeout, and what it prints (the PostToolUse additionalContext
 // wrapping, the failure messages) and exits; and the facts gate as its runEditGate does, with the same artifact.gated row.
-// tests/shell-hook-native.test.mjs runs every scenario through both runners. Since ADR-136 T4 the core answers both registered
-// runs; `--batch` and any other name still reach the Node runner.
+// The batch gives each child a share of the remaining budget and a shared
+// stdout/stderr byte cap. An ordinary edit retains the host's deadline.
 package hooks
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -30,13 +32,12 @@ const shkCleanupGrace = time.Second
 // shkFactsGate is the facts gate's registered name; the core runs it as runEditGate does.
 const shkFactsGate = "facts-gate-dispatch.sh"
 
-// shkNative is whether `qh bridge shell-hook <args>` is answered by the core. Any other call (the artifact pass's `--batch`, an
-// unregistered name) still runs the Node runner (ADR-136 Decision 2), which also owns the unknown-script refusal.
+// shkNative admits only registered scripts. Arbitrary names never become paths.
 func shkNative(args []string) bool {
 	if len(args) == 0 {
 		return false
 	}
-	return args[0] == "post-edit-check.sh" || (args[0] == shkFactsGate && !(len(args) > 1 && args[1] == "--batch"))
+	return args[0] == "post-edit-check.sh" || args[0] == shkFactsGate
 }
 
 // shkPlatform is process.platform for the questions the helpers ask.
@@ -54,6 +55,7 @@ type shkResult struct {
 	stdout, stderr     string
 	err                error // the child could not be started
 	timedOut           bool
+	outputExceeded     bool
 	cleanupUnconfirmed bool // the deadline's kill was not followed by the child's close within the grace
 }
 
@@ -70,7 +72,15 @@ var (
 // because Node waits for `close` (exit and every pipe shut) until the deadline, where Cmd.Wait gives a pipe a grandchild keeps
 // open only its WaitDelay counted from the child's exit.
 func shkRun(executable string, args []string, input string, timeout time.Duration, env []string) shkResult {
+	return shkRunLimited(context.Background(), executable, args, input, timeout, env, 0)
+}
+
+func shkRunLimited(ctx context.Context, executable string, args []string, input string, timeout time.Duration, env []string, limit int) shkResult {
 	res := shkResult{status: -1}
+	if err := ctx.Err(); err != nil {
+		res.err = err
+		return res
+	}
 	var files []*os.File
 	pipe := func() (*os.File, *os.File) {
 		r, w, err := os.Pipe()
@@ -131,6 +141,8 @@ func shkRun(executable string, args []string, input string, timeout time.Duratio
 	var mu sync.Mutex
 	var out, errOut bytes.Buffer
 	var readers sync.WaitGroup
+	exceeded := make(chan struct{})
+	overflow := false
 	capture := func(dst *bytes.Buffer, src *os.File) {
 		defer readers.Done()
 		buf := make([]byte, 32*1024)
@@ -138,7 +150,13 @@ func shkRun(executable string, args []string, input string, timeout time.Duratio
 			n, err := src.Read(buf)
 			if n > 0 {
 				mu.Lock()
-				dst.Write(buf[:n])
+				if limit > 0 && !overflow && n > limit-out.Len()-errOut.Len() {
+					dst.Write(buf[:limit-out.Len()-errOut.Len()])
+					overflow = true
+					close(exceeded)
+				} else if !overflow {
+					dst.Write(buf[:n])
+				}
 				mu.Unlock()
 			}
 			if err != nil {
@@ -160,8 +178,14 @@ func shkRun(executable string, args []string, input string, timeout time.Duratio
 	defer deadline.Stop()
 	select {
 	case <-closed:
+	case <-ctx.Done():
+		res.err = ctx.Err()
+	case <-exceeded:
+		res.outputExceeded = true
 	case <-deadline.C:
 		res.timedOut = true
+	}
+	if res.err != nil || res.timedOut || res.outputExceeded {
 		shkEndTreeOf(cmd, tree)
 		grace := time.NewTimer(shkCleanupGrace)
 		defer grace.Stop()
@@ -182,6 +206,7 @@ func shkRun(executable string, args []string, input string, timeout time.Duratio
 	errR.Close()
 	mu.Lock()
 	res.stdout, res.stderr = shkDecodeUTF8(out.Bytes()), shkDecodeUTF8(errOut.Bytes())
+	res.outputExceeded = overflow
 	mu.Unlock()
 	if res.cleanupUnconfirmed {
 		return res
@@ -266,27 +291,37 @@ func shkOnPathUnrunnable(name string) bool {
 
 var shkUnproven = regexp.MustCompile(`\b(?:UNPROVEN|UNRUN)\b`)
 
-// shkRunShellHook is runShellHook for a direct hook (no batch window, no output limit). readRaw reads the payload, and is called
-// only once bash was found, as Node reads stdin only then. verdict, when not nil, is set to whether the gate reached a verdict
-// about this content (ADR-060 T6): false on every arm that is the harness failing to run.
-func shkRunShellHook(scriptName string, readRaw func() string, stdout, stderr io.Writer, verdict *bool) int {
+// The packaged gates run as subcommands of this verified executable. A
+// standalone scripts directory can also supply the two bounded Bash gates.
+// The verdict stays false whenever the checker could not give an answer.
+func shkRunShellHook(scriptName string, readRaw func() string, stdout, stderr io.Writer, verdict *bool, batch *shellBatch) int {
 	if verdict != nil {
 		*verdict = false
 	}
 	platform := shkPlatform()
-	scriptPath := filepath.Join(pluginRoot(), "scripts", scriptName)
-	if platform == "win32" {
-		scriptPath = shkWindowsPathForBash(scriptPath)
-	}
-	executable, found := shkResolveBash(platform, os.LookupEnv, func(candidate string) bool {
-		_, err := os.Stat(candidate)
-		return err == nil
-	})
-	if !found {
-		io.WriteString(stderr, "quality-harness: Git Bash was not found, so the artifact gates did not "+
-			"run. Set CLAUDE_CODE_GIT_BASH_PATH to Git for Windows bin/bash.exe. Your edit is "+
-			"untouched — this is the harness reporting its own absence.\n")
+	root := pluginRoot()
+	executable, err := os.Executable()
+	if err != nil {
+		fmt.Fprintln(stderr, "quality-harness: could not locate the running gate:", err)
 		return 0
+	}
+	scriptPath := strings.TrimSuffix(scriptName, ".sh")
+	if !exists(filepath.Join(root, "scripts", "qh-hook.sh")) && exists(filepath.Join(root, "scripts", scriptName)) {
+		scriptPath = filepath.Join(root, "scripts", scriptName)
+		if platform == "win32" {
+			scriptPath = shkWindowsPathForBash(scriptPath)
+		}
+		var found bool
+		executable, found = shkResolveBash(platform, os.LookupEnv, func(candidate string) bool {
+			_, err := os.Stat(candidate)
+			return err == nil
+		})
+		if !found {
+			io.WriteString(stderr, "quality-harness: Git Bash was not found, so the artifact gates did not "+
+				"run. Set CLAUDE_CODE_GIT_BASH_PATH to Git for Windows bin/bash.exe. Your edit is "+
+				"untouched — this is the harness reporting its own absence.\n")
+			return 0
+		}
 	}
 	raw := readRaw()
 	args, err := shkHookArguments(scriptName, raw, platform)
@@ -322,8 +357,29 @@ func shkRunShellHook(scriptName string, readRaw func() string, stdout, stderr io
 		extra["QH_REPORT_LOCK_DEFERRAL"] = "1"
 	}
 	timeoutMs := shkShellHookTimeoutMs(os.LookupEnv)
-	run := shkRun(executable, append([]string{scriptPath}, args...), shkNormalizeHookPayload(raw, platform),
-		time.Duration(timeoutMs)*time.Millisecond, environ(extra))
+	var run shkResult
+	if batch == nil {
+		run = shkRun(executable, append([]string{scriptPath}, args...), shkNormalizeHookPayload(raw, platform),
+			time.Duration(timeoutMs)*time.Millisecond, environ(extra))
+	} else {
+		timeoutMs = batch.timeout
+		if h := batch.history; h != nil {
+			catalog := h.catalog
+			if platform == "win32" {
+				catalog = shkWindowsPathForBash(catalog)
+			}
+			args = append(args, catalog)
+			if h.wasFile != nil {
+				kind := ""
+				if *h.wasFile {
+					kind = "file"
+				}
+				args = append(args, kind)
+			}
+		}
+		run = shkRunLimited(batch.ctx, executable, append([]string{scriptPath}, args...), shkNormalizeHookPayload(raw, platform),
+			time.Duration(timeoutMs)*time.Millisecond, environ(extra), artifactOutputLimit)
+	}
 	if reportDeferral && run.status == 75 && run.err == nil && !run.timedOut && !run.cleanupUnconfirmed && run.stdout == "" && run.stderr == "" {
 		return 0 // The boundary still owes this file its lock check.
 	}
@@ -332,6 +388,8 @@ func shkRunShellHook(scriptName string, readRaw func() string, stdout, stderr io
 	report := jsTrim(run.stdout)
 	if strOr(get(payload, "hook_event_name")) == "PostToolUse" && run.status == 0 && !run.timedOut && run.err == nil && report != "" {
 		io.WriteString(stdout, stringify(O("hookSpecificOutput", O("hookEventName", "PostToolUse", "additionalContext", report))))
+	} else if scriptName == "post-edit-check.sh" && strOr(get(payload, "tool_name")) == "Landing" {
+		io.WriteString(stderr, run.stdout)
 	} else if run.stdout != "" {
 		io.WriteString(stdout, run.stdout)
 	}
@@ -348,9 +406,16 @@ func shkRunShellHook(scriptName string, readRaw func() string, stdout, stderr io
 	}
 	// Everything below is the harness failing to run, not a finding about the edit, and none of it blocks the edit.
 	switch {
+	case errors.Is(run.err, context.Canceled):
+		fmt.Fprintf(stderr, "quality-harness: interrupted during %s. UNRUN: %s\n", scriptName, thisEdit)
+	case run.outputExceeded:
+		fmt.Fprintf(stderr, "\nquality-harness: %s exceeded its %d-byte output limit for %s. Its output is incomplete; this artifact is unchecked. Nothing is blocked.\n", scriptName, artifactOutputLimit, thisEdit)
 	case run.timedOut:
 		io.WriteString(stderr, "quality-harness: "+scriptName+" timed out after "+strconv.FormatFloat(timeoutMs, 'f', -1, 64)+"ms, so the "+
 			"gates have no verdict on "+thisEdit+". Nothing is blocked.\n")
+		if batch != nil {
+			fmt.Fprintf(stderr, "This timeout is a budget, not a finding about %s: raise QUALITY_HARNESS_SHELL_TIMEOUT_MS (currently %sms, max 110000) if needed. The boundary still caps the whole pass at %.0fs.\n", thisEdit, jsNumber(timeoutMs), math.Round(batch.window/1000))
+		}
 	case run.err != nil:
 		io.WriteString(stderr, "quality-harness: could not run "+scriptName+": "+shkSpawnMessage(executable, run.err)+". "+
 			"The gates did not report; nothing is blocked.\n")
@@ -370,6 +435,9 @@ func shkRunShellHook(scriptName string, readRaw func() string, stdout, stderr io
 			*verdict = run.status == 0 && !shkUnproven.MatchString(run.stderr+run.stdout)
 		}
 	}
+	if batch != nil && run.cleanupUnconfirmed {
+		return 1
+	}
 	return 0
 }
 
@@ -383,7 +451,7 @@ func RunShellHookNative(scriptName string, stdin io.Reader, stdout, stderr io.Wr
 		raw, _ := io.ReadAll(stdin)
 		return string(raw)
 	}
-	return shkRunShellHook(scriptName, readRaw, stdout, stderr, nil)
+	return shkRunShellHook(scriptName, readRaw, stdout, stderr, nil, nil)
 }
 
 // shkRunEditGate is runEditGate: the facts gate, and the artifact.gated row that lets the turn's end skip content this gate
@@ -405,7 +473,7 @@ func shkRunEditGate(raw string, stdout, stderr io.Writer) int {
 		before = contentId(key)
 	}
 	var verdict bool
-	status := shkRunShellHook(shkFactsGate, func() string { return raw }, stdout, stderr, &verdict)
+	status := shkRunShellHook(shkFactsGate, func() string { return raw }, stdout, stderr, &verdict, nil)
 	if session, ok := get(parsed, "session_id").(string); key != "" && ok && hasCwd {
 		after := contentId(key)
 		steady := before != nil && before == after

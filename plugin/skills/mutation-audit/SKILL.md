@@ -48,9 +48,9 @@ green while saying so confidently.
 Start here:
 
 ```
-node ${CLAUDE_PLUGIN_ROOT}/scripts/mutate-propose.mjs [repo-root]
-node ${CLAUDE_PLUGIN_ROOT}/scripts/mutate-propose.mjs --json    # candidate catalogue entries
-node ${CLAUDE_PLUGIN_ROOT}/scripts/mutate-propose.mjs --all     # including covered strings
+"${CLAUDE_PLUGIN_ROOT}/bin/qh" mutate-propose [repo-root]
+"${CLAUDE_PLUGIN_ROOT}/bin/qh" mutate-propose --json    # candidate catalogue entries
+"${CLAUDE_PLUGIN_ROOT}/bin/qh" mutate-propose --all     # including covered strings
 ```
 
 It reads, writes nothing, takes no lock, and always exits 0. Three states, and the
@@ -127,10 +127,29 @@ peeking at an iterator, compare the items left to drain with cache capacities ze
 After looking up a missing bucket, compare the visible keys as well as the contents of
 existing buckets. Pick the expected relation from the public contract before inspecting a fix.
 
-The optional Python [observer probe](observer_check.py) runs these three paths with
-`compare_observer(fresh, observe, snapshot)`. Give each path independent state and return a
-detached, finite snapshot, such as a tuple. `changed` reports the concrete difference,
-`unstable` means the controls disagreed, and an exception leaves the comparison unverified.
+In Go, the following probe uses three independent subjects and a detached, comparable
+snapshot. Keep the observations with the verdict. If setup, observation or readout
+fails, propagate that failure and leave the comparison unverified.
+
+```go
+func compareObserver[T any, S comparable](fresh func() T, observe func(T), snapshot func(T) S) (verdict string, before, observed, repeated S) {
+    before = snapshot(fresh())
+    subject := fresh()
+    observe(subject)
+    observed = snapshot(subject)
+    repeated = snapshot(fresh())
+    switch {
+    case before != repeated:
+        verdict = "unstable"
+    case before != observed:
+        verdict = "changed"
+    default:
+        verdict = "preserved"
+    }
+    return
+}
+```
+
 Replay once per revision, and only when a finding needs attribution to a change. A failure on both is
 a separate finding. Keep the named assertion, observations and revision pair with the result.
 
@@ -207,7 +226,7 @@ otherwise is decoration. The pattern that works: put the platform's vocabulary i
 **classifier** with its own table of strings and exit codes, test the classifier
 directly on that vocabulary, and mutate the table.
 
-This plugin's `validationVerdict` (`scripts/lifecycle.mjs`) is the worked example — `cmd.exe`, PowerShell,
+The plugin's validation classifier in `core/hooks` is a worked example. `cmd.exe`, PowerShell,
 Win32 and Docker Desktop failure text and exits 126/127/9009 map to a verdict, and
 deleting an entry from the table fails a test on any host. The audit is of the
 mapping, which is where the bug was: before the taxonomy, 8 of 9 Windows shapes were
@@ -295,11 +314,11 @@ The catalogue is JSON. Each entry names the file, the exact string to replace, i
 replacement, and the tests that should notice:
 
 ```json
-{ "label": "router: a done claim with no exit-0 entry routes to adr-verify",
-  "file": "plugin/scripts/work-next.mjs",
-  "tests": ["tests/lifecycle.test.mjs"],
-  "from": "    return !/^- \\d{4}-\\d{2}-\\d{2} · .*· exit 0\\b/m.test(text)\n  })",
-  "to":   "    return false\n  })" }
+{ "label": "Recognize ignored directories with uppercase letters",
+  "file": "core/hooks/orientation.go",
+  "tests": ["tests/shell-hook-parity.test.mjs"],
+  "from": "\t\tif uninterestingDir.MatchString(asciiLower(part)) {",
+  "to":   "\t\tif uninterestingDir.MatchString(part) {" }
 ```
 
 `from` must match **exactly once** in the file, or the entry no longer describes the

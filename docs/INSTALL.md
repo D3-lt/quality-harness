@@ -5,35 +5,30 @@ two lines do not say: what you need, how to check it worked, what it adds to a s
 routes for machines that are not a Claude Code terminal. Updating is a separate page —
 [UPDATE.md](UPDATE.md) — because the things that go wrong on update are different things.
 
-Every command below was run on 2026-09-04 against plugin 2.64.0 and Claude Code 2.1.260 unless a
-line says otherwise; the section on reporting what the readers say describes 2.110 and later.
-Where a statement comes from Claude Code's documentation rather than from a
-run here, it says so.
+This guide covers the Go bundle built by this checkout. If your marketplace
+version predates the native CLI, [build a local plugin](#developing-the-plugin-itself)
+to try these commands.
 
 ## What you need
 
-| | Required | What is actually tested |
-|---|---|---|
-| Claude Code | 2.1.224 or newer for the marketplace archive used by QH v3.8.82. [Archive source requirements](https://code.claude.com/docs/en/plugins/marketplace-reference#archive-plugin-source) | CI tests the packaged files and launchers. Check the installation on your host with the commands below. |
-| Python | 3.9 or newer, by syntax: the gates use `list[str]`-style annotations under `from __future__ import annotations` and no `match` statement. | **3.12** — the only version CI runs, on all three operating systems. |
-| Node.js | Any current release. | **24**, in CI. |
-| Bash | Any. On Windows: Git for Windows (Git Bash). The hook runner finds it from `CLAUDE_CODE_GIT_BASH_PATH`, then `PATH` (skipping the System32 WSL stub), then the per-user and system Git for Windows installs. | Windows CI runs the whole suite through it. |
-| Git | Any. | — |
-| Codex CLI | Optional for `/quality-harness:codex-review` and `:codex-advise`, or as an MCP client. | MCP tool call checked on macOS. |
-| `jq` | Optional, Windows only — advisory JSON checks. Hook dispatch does not use it. `winget install jqlang.jq` | — |
+- Claude Code 2.1.224 or newer for a [marketplace archive](https://code.claude.com/docs/en/plugins/marketplace-reference#archive-plugin-source).
+- Git and Bash. On Windows, use Git for Windows and Git Bash. The hook runner checks
+  `CLAUDE_CODE_GIT_BASH_PATH`, then `PATH` and the usual Git for Windows directories.
+- `sha256sum` or `shasum` for shell launchers. Windows `.cmd` launchers use PowerShell.
+- The CLI for any external reviewer you choose. For example, the Codex review and
+  advice skills need Codex CLI. A project's own checks need the tools they invoke.
 
-The marketplace installs a checksum-pinned ZIP containing the plugin and precompiled Go binaries for macOS and Linux
-on Intel and ARM, and Windows on Intel. Hooks select and verify the bundled executable. They do not download a core at
-SessionStart, and work offline after installation. Adopters do not need a Go toolchain. Node remains required for the
-retained CLI tools. A missing or damaged bundled core reports could-not-run and asks for a plugin reinstall; it never
-silently switches to another cache or a JavaScript hook engine.
+The marketplace archive contains precompiled Go binaries for macOS and Linux
+on x86-64 and ARM64, and for Windows on x86-64. The hooks, CLI, gates and MCP
+servers run without installing Node.js, Python or Go. The launchers check the
+binary before running it. After installation they work offline. If the binary
+is missing or its checksum differs, reinstall the bundle.
 
-A source checkout is a development path, not the installed bundle. It retains the matching-version cache under
-`CLAUDE_PLUGIN_DATA/qh/<version>/` and SessionStart provisioning through `qh-fetch.mjs`.
-`QUALITY_HARNESS_QH_FETCH=off` disables that source-checkout fetch; `node <plugin>/scripts/qh-fetch.mjs` installs explicitly.
-An unpublished source version has no public binary to fetch. Contributors need the Go version in `core/go.mod`;
-the selftest builds a source binary for CLI compatibility checks. To test the release layout locally, use the CI bundle.
-
+A source checkout can provision a matching **released** core in
+`CLAUDE_PLUGIN_DATA/qh/<version>/` at SessionStart or with
+`sh plugin/scripts/qh-hook.sh fetch`. This path needs `curl` and a checksum tool.
+`QUALITY_HARNESS_QH_FETCH=off` disables the download. To try local changes,
+build the plugin from source instead. The download only contains published code.
 
 The plugin ships no project-specific paths, test commands or policy. It reads the repository it
 is run in.
@@ -69,8 +64,8 @@ Four commands, each answering a different question. Run them rather than trustin
 ```bash
 claude plugin list                             # installed, version, scope, enabled
 adr-lint --version                             # which copy a bare gate name reaches — path included
-qh-root                                        # the newest install on this machine
-node "$(qh-root)/scripts/qh-doctor.mjs"        # what ships, drift, and how many findings fail vs advise
+qh-root                                        # active installation
+qh qh-doctor                                   # installed commands, version and drift
 ```
 
 `adr-lint --version` answers with the version **and the directory it was loaded from**. That is
@@ -104,7 +99,7 @@ carried went stale (the hook-event count was three short within a month).
 
   Nothing else blocks.
 - **Status line (user-wired).** The plugin cannot set Claude's `statusLine`. Keep that command (and any `refreshInterval`). Feed the same `$input` to the script and append its stdout — one line, or empty:
-    qh=$(node "$(qh-root)/scripts/statusline.mjs" <<< "$input" 2>/dev/null)
+    qh=$(qh statusline <<< "$input" 2>/dev/null)
     [ -n "$qh" ] && printf '%s\n' "$qh"
 
 - **`bin/` on the Bash tool's `PATH`** while the plugin is enabled — Claude Code does this for any
@@ -114,10 +109,9 @@ carried went stale (the hook-event count was three short within a month).
 - **No MCP server, LSP server or settings** are declared by the manifest. `qh-mcp` exists for
   clients you register it with yourself; see "Claude Desktop" below.
 
-⚠ **Organisation-distributed installs lose `bin/`.** Claude Code's plugin documentation states that
-a plugin distributed through claude.ai organisation settings cannot include a top-level `bin/`
-directory. Not measured here — nobody has installed this plugin that way — but if you do, expect
-to call the gates by path: `python3 "$(qh-root)/bin/adr-lint"`, and `qh-root` itself by its path.
+If a distribution channel strips `bin/`, the command launchers will be missing.
+Use the full archive or a local build. With the rest of the bundle intact you can
+also run `sh "$CLAUDE_PLUGIN_ROOT/scripts/qh-hook.sh" adr-lint --version`.
 
 ## A guided first run
 
@@ -131,8 +125,7 @@ Install the Quality Harness plugin and show me what it added.
 2. Run: /plugin install quality-harness@quality-harness
 3. Restart when prompted, then run `qh-root` and list the gates in its bin/ directory.
 4. Tell me which lifecycle stage my repository is at by running
-   `node "$(qh-root)/scripts/work-next.mjs"` — it reads, judges nothing, and exits 0
-   whatever it finds.
+   `qh work-next`. It reads the corpus and reports the next stage.
 5. Summarise in three lines: what got installed, what it will do the next time I
    ask for substantive work, and what it will NOT do without me asking.
 ```
@@ -148,13 +141,13 @@ One command runs every reader this plugin ships over your repository — `work-n
 — and prints what each said, side by side, with the disagreements between them computed:
 
 ```bash
-node "$(qh-root)/scripts/corpus-probe.mjs" --json            # --sweep EXECUTES every task's Acceptance fence as written: read them first (its own --sweep-budget, default 30 min)
+qh corpus-probe --json
 ```
 
-Every path in the output is relative to your repository or a placeholder, so the JSON can be pasted
-into an issue as it is; `probe.sha256` says which probe produced it. This is the same command the
-repository's own CI runs over consumer-shaped corpora (`tests/corpus-matrix.test.mjs`), so a
-report from your corpus is directly comparable with what the suite already covers.
+Review the report before sharing. Reader paths use repository-relative names or
+placeholders. The hashes identify what ran. The optional `--sweep` mode **executes
+task Acceptance commands**. Inspect the commands and obtain the corpus owner's
+permission before using it. Set `--sweep-budget` to limit the time it can take.
 
 Two more modes read saved reports and run nothing: `--diff <before.json> <after.json>` prints what
 changed between two reports of one corpus, and `--attest <label> <report.json>` prints the
@@ -175,33 +168,31 @@ clone rather than in a reader.
 
 ## Bare gate names outside a session
 
-Inside a Claude Code session, `bin/` is on `PATH`. In your own terminal it is not. Two routes:
+Inside a Claude Code session, `bin/` is on `PATH`. Outside the session you can
+invoke a command by its full path or put `~/.claude/bin` on your shell's `PATH`
+and install forwarders. In a session with the native plugin enabled, run
 
-- **Forwarders** — `node "$(qh-root)/scripts/sync-standalone.mjs" --link --apply` writes one small
-  script per gate under `~/.claude/bin/`, each resolving the newest installed plugin **at call
-  time**, so no release can leave them behind; `--link` alone reports what it would write and
-  writes nothing. Put `~/.claude/bin` on your shell `PATH`.
-- **Never `--apply` without `--link`.** That writes a *copy*, and a copy is stale by the next
-  release. The session-start notice will then report it as drifted, every session, until you
-  replace it.
+```bash
+qh sync-standalone --link           # preview changes
+qh sync-standalone --link --apply   # create or update forwarders
+```
+
+Forwarders resolve the installed bundle each time you use them. With `--apply`
+alone the installer pins new commands to the current bundle. Keep that version
+on disk if you use pinned commands.
 
 ## Claude Desktop, and any other MCP client
 
-Desktop has no shell, no hooks and no plugin loader; it has MCP. The plugin ships `qh-mcp`, a stdio
-server exposing the **reading** gates — `adr-lint`, `adr-next`, `adr-debt`, `adr-judge`,
-`arch-lint`, `adr-retire-check`, `postmortem-verify`, `adr-context` and the session orientation —
-and deliberately not the two that execute text from your corpus. `tools/list` is the authority on
-the count; this page stopped carrying one after it was two short. [mcp.md](mcp.md) has the
-registration, the three things that cost people an afternoon, and the one-line probe to run before
-touching Desktop.
+The installed `bin/qh-mcp` serves read-only tools over stdio. It can lint a record,
+show readiness, query the decision graph and describe the session context. It
+does not run Acceptance commands or write verification evidence. Use `tools/list`
+to discover the tools. [mcp.md](mcp.md) covers registration and a local probe.
 
 Two facts that belong here rather than there:
 
-- **The registration names an absolute path, and that path decides what version Desktop runs.**
-  A path under the plugin cache (`.../quality-harness/quality-harness/2.64.0/bin/qh-mcp`) is pinned
-  to that version and stays there through every update. A path into a git checkout runs whatever
-  is on disk at call time. Neither is wrong; both need to be a decision. [UPDATE.md](UPDATE.md)
-  says what to do at each update.
+- **Use an absolute path to the installed launcher.** A cache path pins a version.
+  If you build from a checkout, use the generated `bin/qh-mcp` in the output
+  directory. [UPDATE.md](UPDATE.md) covers switching versions.
 - **From Desktop you can be told what is wrong; you cannot record that you fixed it.** The evidence
   half of the lifecycle — `adr-verify` — needs a shell (ADR-012 rules it out over MCP; whether a
   digest-confirmed run may lift that is an open owner decision, 2026-09-23). The same limit applies
@@ -217,8 +208,8 @@ The `/quality-harness:codex-review` and `:codex-advise` skills invoke it directl
 
 ## No AI at all: CI and Makefiles
 
-Every gate in `bin/` is a plain `python3` or `node` program with a meaningful exit code. Clone the
-repository, or point at the installed copy, and run them directly:
+Run the launchers under the installed `bin/` directly. To build the same layout
+from a Git checkout, use the [local installer](#developing-the-plugin-itself).
 
 ⚠ **On Windows, clone with `core.longpaths`:**
 
@@ -237,23 +228,28 @@ path, an OneDrive-redirected Documents folder or any nested workspace can. The f
 needs no global configuration.
 
 ```bash
-python3 plugin/bin/adr-lint docs/adr/ADR-001-skills-are-never-linked.md          # from a clone
-python3 "$(qh-root)/bin/adr-lint" docs/adr/ADR-001-skills-are-never-linked.md    # from an install, in a shell that has qh-root
+./core/bin/plugin/bin/adr-lint docs/adr/ADR-001-skills-are-never-linked.md   # local build
+adr-lint docs/adr/ADR-001-skills-are-never-linked.md                         # installed on PATH
 ```
 
-They exit non-zero on a failing finding and print advisories that do not fail; `qh-doctor`
-prints the current split. This repository gates itself this way on every push.
+An error returns a non-zero exit code. Advice alone leaves the check passing.
 
 ## Developing the plugin itself
 
+Use a Git checkout, the Go toolchain specified in `core/go.mod` and a new output
+directory. The default destination is `core/bin/plugin`.
+
 ```bash
-claude --plugin-dir ./quality-harness/plugin
+bash go/install.sh --plugin ./core/bin/plugin
+./core/bin/plugin/bin/adr-lint --version
+claude --plugin-dir ./core/bin/plugin
 ```
 
-A `--plugin-dir` plugin with the same name as an installed one takes precedence for that session,
-so you can test a checkout without uninstalling the release. **Call gates by working-tree path**
-(`python3 plugin/bin/adr-lint`) while you do — a bare name reaches the installed copy, not your
-edit. `bash scripts/selftest.sh` is the repository's own gate; exit 0 or it did not pass.
+The installer builds for this computer. Use a fresh directory for each build.
+A plugin loaded with `--plugin-dir` takes precedence for that session. Outside the
+session, use the generated paths above to check your build. The source `plugin/`
+directory also contains historical commands for `bash scripts/selftest.sh`.
+That maintainer suite still needs Node.js and Python.
 
 ## Uninstall
 

@@ -41,13 +41,14 @@ func Main(in MainIn) MainOut {
 		}
 		return batch(in)
 	}
-	return query(in, in.Args)
+	return query(in, in.Args, nil)
 }
 
 // query is one main() in a process of its own: sys.exit inside it ends it with that code.
-func query(in MainIn, args []string) (out MainOut) {
+func query(in MainIn, args []string, scan *queryScan) (out MainOut) {
 	r := newRun(in.Env, in.Exe)
 	r.adopt = in.Adopter
+	r.scan = scan
 	defer func() {
 		if p := recover(); p != nil {
 			e, ok := p.(exitCode)
@@ -348,9 +349,13 @@ func batch(in MainIn) MainOut {
 		}
 		dirs[i] = s
 	}
+	var scan *queryScan
+	if len(dirs) > 1 {
+		scan = newQueryScan(in.Env)
+	}
 	var out strings.Builder
 	for i, dir := range dirs {
-		said, ok := batchQuery(in, dir)
+		said, ok := batchQuery(in, dir, scan)
 		if !ok {
 			return MainOut{Stdout: out.String(), Code: 1}
 		}
@@ -361,11 +366,11 @@ func batch(in MainIn) MainOut {
 }
 
 // batchQuery is one frame's query; a query that ends any other way than with an exit code ends the batch.
-func batchQuery(in MainIn, dir string) (said MainOut, ok bool) {
+func batchQuery(in MainIn, dir string, scan *queryScan) (said MainOut, ok bool) {
 	defer func() {
 		if recover() != nil {
 			ok = false
 		}
 	}()
-	return query(in, []string{dir, "--json"}), true
+	return query(in, []string{dir, "--json"}, scan), true
 }

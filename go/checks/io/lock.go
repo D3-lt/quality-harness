@@ -208,6 +208,11 @@ func (w World) lockFromRow(line, digest string) (*lockMap, string, bool) {
 		if w.Root == "" {
 			return false, false
 		}
+		// An exact index entry answers both --cached and --cached --others.
+		// The file's identity and bytes are still checked below.
+		if w.Corpus.IndexedPath(corpus.IndexedPathIn{Root: w.Root, Path: rel}).Proven {
+			return true, true
+		}
 		args := append([]string{"ls-files", "-z"}, flags...)
 		args = append(args, "--", rel)
 		out, err := w.Env.Git(corpus.GitIn{Dir: w.Root, Args: args, Timeout: 30e9})
@@ -445,7 +450,15 @@ func LockFindings(in LockFindingsIn) LockFindingsOut {
 	if in.Label != "" {
 		prefix = in.Label + ": "
 	}
-	format := w.objectFormat()
+	// The format affects only overlong object IDs. For all other logs it
+	// adds a Git process per task without changing the selected rows.
+	format := ""
+	for _, line := range in.VLog {
+		if !shaFits(line, "sha1") {
+			format = w.objectFormat()
+			break
+		}
+	}
 	date, recorded := w.recordedLockOf(in.VLog, format)
 	if recorded == nil {
 		missing := prefix + "marked done but has no first-red test-lock-sha256 — UNPROVEN, not a skip of the lock; frozen at the first red — run adr-verify again so a later row can carry a recovery lock (weaker than first-red)"

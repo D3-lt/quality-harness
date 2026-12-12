@@ -76,11 +76,8 @@ func (w World) readForLock(rel string) testlookup.FileRead {
 	if !st.IsRegular {
 		return testlookup.FileRead{}
 	}
-	data, err := w.Env.ReadFile(corpus.ReadFileIn{Path: p})
-	if err != nil || !utf8.Valid(data.Data) {
-		return testlookup.FileRead{Present: true}
-	}
-	return testlookup.FileRead{Text: universalNewlines(string(data.Data)), OK: true, Present: true}
+	text, ok := w.readTestSource(testFile{Abs: p})
+	return testlookup.FileRead{Text: text, OK: ok, Present: true}
 }
 
 func isNotDir(err error) bool { return errors.Is(err, syscall.ENOTDIR) }

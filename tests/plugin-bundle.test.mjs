@@ -249,3 +249,45 @@ test('archive packages retain eval-ignore and LF checkout anchors', t => {
   assert.match(f.git('check-attr', 'eol', '--', 'plugin/bin/adr-lint'), /eol: lf$/)
   assert.match(f.git('check-attr', 'eol', '--', 'LICENSE'), /eol: unspecified$/)
 })
+
+test('a native release binds launcher generation to its revision and excludes maintainer implementations', t => {
+  const f = fixture(t)
+  const pin = () => {
+    f.git('commit', '-qm', 'freeze packaging sources')
+    const sums = path.join(f.assets, 'SHA256SUMS.txt')
+    const next = f.git('rev-parse', 'HEAD')
+    writeFileSync(sums, readFileSync(sums, 'utf8').replace(f.at, next))
+    f.at = next
+  }
+  for (const relative of ['core/cmd/qh-stage/main.go', 'core/cmd/qh-stage/install.go',
+    'core/cmd/qh-stage/THIRD_PARTY_NOTICES.txt', 'core/internal/plugin/gates.go', 'core/go.mod', 'core/go.sum',
+    'scripts/plugin-bundle.py', 'plugin/scripts/qh-hook.sh', 'plugin/hooks/hooks.json',
+    'plugin/scripts/host-review.mjs', 'plugin/bin/qh-mcp', 'plugin/skills/codex-advise/SKILL.md',
+    'plugin/workflows/quality-cycle.js']) {
+    const file = path.join(f.root, relative)
+    mkdirSync(path.dirname(file), { recursive: true })
+    copyFileSync(fileURLToPath(new URL('../' + relative, import.meta.url)), file)
+    f.git('add', '--', relative)
+  }
+  pin()
+  writeFileSync(path.join(f.root, 'plugin/scripts/qh-hook.sh'), 'uncommitted edit')
+  const built = pluginBundle(f.assets, f.output, f)
+  assert.deepEqual(pluginBundle(f.assets, f.output, { ...f, verify: true }), built)
+  const checked = runPython(['-c', [
+    'import sys,zipfile',
+    'with zipfile.ZipFile(sys.argv[1]) as z:',
+    ' assert "scripts/host-review.mjs" not in z.namelist()',
+    ' assert z.read("bin/qh-mcp").startswith(b"#!/bin/sh")',
+    ' assert b"Get-FileHash" in z.read("bin/qh-mcp.cmd")',
+    ' assert z.getinfo("bin/qh").external_attr >> 16 & 0o111 == 0o111',
+    ' assert z.read("scripts/qh-hook.sh").startswith(b"#!/bin/sh")',
+    ' assert b"host-review.mjs" not in z.read("workflows/quality-cycle.js")',
+    ' assert b"host-review --host codex" in z.read("skills/codex-advise/SKILL.md")',
+  ].join('\n'), f.output], { encoding: 'utf8', timeout: 10_000, windowsHide: true })
+  assert.equal(checked.status, 0, checked.stderr)
+  const stager = 'core/cmd/qh-stage/main.go'
+  writeFileSync(path.join(f.root, stager), 'unrelated code')
+  f.git('add', stager)
+  pin()
+  assert.throws(() => pluginBundle(f.assets, f.output, { ...f, verify: true }), /packaging sources differ/)
+})

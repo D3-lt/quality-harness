@@ -31,7 +31,7 @@ delegate the review, or restart a lifecycle. Without the marker, follow the disp
 
 ## Non-negotiable contract
 
-- Launch every run through the plugin's one Codex launcher, `host-review.mjs --prompt-file` (below). It pins model
+- Launch every run through the plugin's one Codex launcher, `qh host-review --prompt-file` (below). It pins model
   `gpt-6.2-sol`, unless `QUALITY_HARNESS_CODEX_MODEL` names another for that run, and passes the selected effort
   explicitly, so neither is inherited from ambient config or silently downgraded.
 - Enforce a read-only sandbox. Codex may inspect and run safe checks but must not edit, stage, commit,
@@ -151,7 +151,7 @@ names; omit it only for uncommitted work, which no range holds). The launcher re
 clone's state directory, shared by every worktree, where this repository's release gate reads whether every shipped commit since the last tag was
 reviewed (ADR-100). A row records the host, the model (the one the launcher passed), `bound` (`pinned`, or `unproven` when
 the run returned nothing), the effort, the status of the last `VERDICT:` line, and the range resolved to full shas. A
-`host-review.mjs` run without `--prompt-file`, which reads the reviewer's own model line, records `bound: disagrees` and
+`qh host-review` run without `--prompt-file`, which reads the reviewer's own model line, records `bound: disagrees` and
 the `reportedModel` it printed when that is not the model the launcher passed. When the reviewer answered that it was
 unavailable the row is `bound: unproven`, whatever name it printed. A malformed or unresolvable range runs nothing and
 exits 2.
@@ -159,8 +159,8 @@ exits 2.
 HOTFIX exemption: a change made in the HOTFIX lane does not wait for this launch. Run the review the same
 day, with `--range`, and the gate reads that row; the gate reads the stacked tip once, not each commit.
 
-What the launcher runs, built in one place (`codexInvocation` in `host-review.mjs`), shown so a reader can check a
-run against it; do not type it yourself:
+What the launcher runs is shown here so you can check a recorded run.
+Always invoke the launcher itself.
 
 ```text
 <codex> exec <optional-ignore-user-config> \

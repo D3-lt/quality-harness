@@ -30,7 +30,8 @@ process.env.TMPDIR = process.env.TMP = process.env.TEMP = sandbox
 // review of 26440a7d); nothing in selftest sets one.
 delete process.env.QUALITY_HARNESS_STATE_DIR
 process.on('exit', () => remove(sandbox))
-const QH_STATUSLINE_ONE_LINER = 'node "$(qh-root)/scripts/statusline.mjs" <<< "$input"'
+const legacyStatusline = 'node "$(qh-root)/scripts/statusline.mjs" <<< "$input"'
+const nativeStatusline = 'qh statusline <<< "$input"'
 
 function stripFenceTicks(line) {
   return line.replace(/^`+/, '').replace(/`+$/, '').trim()
@@ -44,17 +45,17 @@ function shippedStatuslineSurfaces() {
   ]
 }
 
-function assertComposeNotReplacement(text) {
+function assertComposeNotReplacement(text, command) {
   assert.match(text, /keep (the host|your existing|that) command/i)
   assert.match(text, /\$input/)
-  assert.match(text, /qh=\$\(node "\$\(qh-root\)\/scripts\/statusline\.mjs" <<< "\$input"/)
+  assert.ok(text.includes('qh=$(' + command), 'compose the status line with ' + command)
   assert.match(text, /printf '%s\\n' "\$qh"/)
   assert.match(text, /refreshInterval/)
   assert.doesNotMatch(text, /delete.{0,40}refreshInterval|remove.{0,40}refreshInterval/i)
   assert.match(text, /cannot set.{0,80}statusLine/i)
   for (const line of text.split('\n')) {
     const stripped = stripFenceTicks(line.replace(/^\/\/\s*/, '').trim())
-    assert.notEqual(stripped, QH_STATUSLINE_ONE_LINER)
+    assert.notEqual(stripped, command)
   }
 }
 
@@ -271,7 +272,7 @@ test('the wired statusline segment does not grow a layer token', () => {
 test('statusline segment: copy-paste is compose not a replacement command', () => {
   for (const path of shippedStatuslineSurfaces()) {
     const text = readFileSync(path, 'utf8')
-    assertComposeNotReplacement(text)
+    assertComposeNotReplacement(text, path === script ? legacyStatusline : nativeStatusline)
   }
 })
 

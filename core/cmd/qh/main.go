@@ -1,12 +1,10 @@
-// qh is the static core of quality-harness (ADR-110): `qh hook <event>` answers a hook event exactly as
-// plugin/scripts/lifecycle.mjs does, `qh check-command <dir>` names the check a directory infers, and `qh --version` names the build.
+// qh runs the plugin's hooks, gates, command-line tools and MCP servers.
 package main
 
 import (
 	"fmt"
 	"os"
 
-	"adrlint/cli/adr"
 	"github.com/D3-lt/quality-harness/core/hooks"
 )
 
@@ -16,8 +14,6 @@ var version = "dev"
 func main() {
 	args := os.Args[1:]
 	switch {
-	case len(args) > 0 && args[0] == "adr":
-		os.Exit(adr.Main(args[1:]))
 	case len(args) == 1 && (args[0] == "--version" || args[0] == "-v"):
 		fmt.Printf("qh version %s\n", version)
 	case len(args) == 3 && args[0] == "hook" && args[1] == "--artifact-pass":
@@ -41,7 +37,10 @@ func main() {
 		cwd, _ := os.Getwd()
 		os.Exit(hooks.ServeMCP(os.Stdin, os.Stdout, cwd))
 	default:
-		fmt.Fprintln(os.Stderr, "usage: qh adr <command> | qh hook <event> | qh bridge <branch-state|shell-hook> [args] | qh reviewer-guard | qh first-mention <session> <key> | qh check-command <dir> | qh mcp | qh --version")
+		if len(args) > 0 {
+			os.Exit(command(args[0], args[1:]))
+		}
+		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)
 	}
 }

@@ -257,10 +257,12 @@ func recognisedAsRecord(env corpus.Env, path, text, root string) Recognition {
 		r.Arm = "readme"
 		return r
 	}
+	// A missing Status is one reason to reject the file. The diagnostic
+	// must still distinguish a real heading from one in a fenced example.
+	r.Bold, r.Head = discriminators(text)
 	if !st.Found {
 		return r
 	}
-	r.Bold, r.Head = discriminators(text)
 	r.StatusKnown = rows.StatusKind(rows.WordIn{Value: st.Value}).Found
 	r.OK = r.Head && (r.Kept || (r.Bold && r.StatusKnown))
 	if r.OK {

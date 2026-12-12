@@ -17,7 +17,7 @@ must not invoke `/quality-harness:work` or restart the lifecycle.
 
 ## Where this repository is
 
-Run `node ${CLAUDE_PLUGIN_ROOT}/scripts/work-next.mjs` first, every time. It reads the corpus and
+Run `"${CLAUDE_PLUGIN_ROOT}/bin/qh" work-next` first, every time. It reads the corpus and
 says which lifecycle stage is waiting and why, with the files that put it there — a task claiming
 done with no exit-0 entry, an Accepted ADR whose tasks are not executed, a superseded record still
 sitting in the active corpus.

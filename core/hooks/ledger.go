@@ -2,6 +2,8 @@
 package hooks
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"math"
@@ -93,11 +95,16 @@ func unseenWriteSince(root, seen string, seq int, started float64) bool {
 		if err != nil {
 			return true
 		}
-		for _, line := range strings.Split(string(text), "\n") {
-			if strings.TrimSpace(line) == "" {
+		for line := range bytes.SplitSeq(text, []byte{'\n'}) {
+			if len(bytes.TrimSpace(line)) == 0 {
 				continue
 			}
-			entry, err := parseJSON(line)
+			// A veto requires the literal JSON boolean false. Validate every
+			// other row too, without allocating a tree for an observable write.
+			if !bytes.Contains(line, []byte("false")) && json.Valid(line) {
+				continue
+			}
+			entry, err := parseJSON(string(line))
 			if err != nil {
 				return true
 			}
@@ -148,7 +155,11 @@ func outsideRoot(root, file string) bool {
 	return true
 }
 
-type passedAlreadyResult struct{ id any }
+type passedAlreadyResult struct {
+	id  any
+	now *Obj
+	*ledgerPassResult
+}
 
 // passedAlready answers whether the ledger already proves this tree (ADR-081). With `prose` (the project's declared paths) a pass
 // whose code tree is this tree's, under the same list, proves it too (ADR-094 T3).
@@ -175,7 +186,7 @@ func passedAlready(root string, command string, prose []string) *passedAlreadyRe
 	if pass == nil {
 		return nil
 	}
-	return &passedAlreadyResult{id: pass.latest.Get("id")}
+	return &passedAlreadyResult{id: pass.latest.Get("id"), now: now, ledgerPassResult: pass}
 }
 
 // checkEventName is the one event a qh-check record becomes (ADR-060).
@@ -193,7 +204,9 @@ func checkEventName(record any) string {
 	if strict(get(record, "verdict"), "timeout") || truthy(signal) {
 		return "check.timeout"
 	}
-	if strict(get(record, "verdict"), "unproven") {
+	// A launcher may exit zero while reporting that its check is still
+	// running. Do not turn that explicit status into a reusable pass.
+	if strict(get(record, "verdict"), "unproven") || strict(get(record, "verdict"), "running") {
 		return "check.unproven"
 	}
 	exit, ok := get(record, "exit").(float64)

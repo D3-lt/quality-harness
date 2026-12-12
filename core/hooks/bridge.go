@@ -5,35 +5,29 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
-	"time"
 )
 
 func RunBridge(tool string, args []string) int {
-	script := ""
 	switch tool {
 	case "branch-state":
-		// ADR-135: branch state is answered by the core; plugin/scripts/branch-state.mjs remains the hand-run CLI.
 		return RunBranchState(args, os.Stdin, os.Stdout)
 	case "shell-hook":
-		// ADR-136: the two registered edit gates are answered by the core; `--batch` and any other name stay Node.
+		if len(args) > 1 && args[0] == shkFactsGate && args[1] == "--batch" {
+			return runArtifactBatch(os.Stdin, os.Stdout, os.Stderr, len(args) > 2 && args[2] == "--landing")
+		}
 		if shkNative(args) {
 			return RunShellHookNative(args[0], os.Stdin, os.Stdout, os.Stderr)
 		}
-		script = "run-shell-hook.mjs"
+		name := "<missing>"
+		if len(args) > 0 && args[0] != "" {
+			name = args[0]
+		}
+		fmt.Fprintln(os.Stderr, "quality-harness: unsupported shell hook:", name)
+		return 2
 	default:
 		fmt.Fprintln(os.Stderr, "qh: unknown hook CLI")
 		return 2
 	}
-	budget := 10 * time.Second
-	if tool == "shell-hook" {
-		budget = 114 * time.Second
-	}
-	status, err := executeNodeCLI(filepath.Join(pluginRoot(), "scripts", script), args, budget)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "qh: could not run the hook CLI:", err)
-	}
-	return status
 }
 
 func RunReviewerGuard(stdin io.Reader, stderr io.Writer) int {

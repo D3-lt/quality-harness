@@ -2,6 +2,7 @@ package next
 
 import (
 	"fmt"
+	"iter"
 	"path/filepath"
 	"strings"
 
@@ -66,6 +67,30 @@ type owner struct {
 	why       string
 }
 
+// Both conventional locations normally answer before the fallback scan.
+// Listing every sibling for each canonical owner makes a corpus quadratic.
+func (r *run) ownerCandidates(recordDir string) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		if !yield(withSuffix(recordDir, ".md")) || !yield(pyJoin(recordDir, filepath.Base(recordDir)+".md")) {
+			return
+		}
+		up := filepath.Dir(recordDir)
+		list, err := r.env.ListDir(corpus.ListDirIn{Path: up})
+		if err != nil {
+			return
+		}
+		n := 0
+		for _, e := range list.Entries {
+			if strings.HasSuffix(pyLower(e.Name), ".md") {
+				n++
+				if !yield(pyJoin(up, e.Name)) || n == 200 {
+					return
+				}
+			}
+		}
+	}
+}
+
 // owningRecord is owning_record(tasks_dir, record_dir); recordDir "" is None.
 func (r *run) owningRecord(tasksDir, recordDir string) owner {
 	var err error
@@ -79,24 +104,14 @@ func (r *run) owningRecord(tasksDir, recordDir string) owner {
 	if err != nil || recordDir == filepath.Dir(recordDir) {
 		return owner{}
 	}
-	name, up := filepath.Base(recordDir), filepath.Dir(recordDir)
-	candidates := []string{withSuffix(recordDir, ".md"), pyJoin(recordDir, name+".md")}
-	if list, err := r.env.ListDir(corpus.ListDirIn{Path: up}); err == nil {
-		n := 0
-		for _, e := range list.Entries {
-			if n < 200 && strings.HasSuffix(pyLower(e.Name), ".md") {
-				candidates = append(candidates, pyJoin(up, e.Name))
-				n++
-			}
-		}
-	}
+	name := filepath.Base(recordDir)
 	seen, why := false, ""
 	because := func(s string) {
 		if why == "" {
 			why = s
 		}
 	}
-	for _, c := range candidates {
+	for c := range r.ownerCandidates(recordDir) {
 		st, ok := r.stat(c)
 		if !ok {
 			continue
@@ -124,7 +139,7 @@ func (r *run) owningRecord(tasksDir, recordDir string) owner {
 			because("it holds a NUL byte, so it is not text")
 			continue
 		}
-		if !recordfs.RecognisedAsRecord(recordfs.RecognisedIn{Env: r.env, Path: c, Text: text, Root: r.gitRoot(pyParent(c))}).OK {
+		if !recordfs.RecognisedAsRecord(recordfs.RecognisedIn{Env: r.env, Path: c, Text: text, Root: r.ownerRoot(pyParent(c))}).OK {
 			because("it is not recognised as a record")
 			continue
 		}
@@ -154,7 +169,11 @@ func (r *run) corpusRecords(target string) ([]corpusRecord, []unreadableRecord) 
 	if err != nil {
 		return nil, []unreadableRecord{{pyName(target), osReason(err)}}
 	}
-	var read []corpusRecord
+	if r.scan == nil {
+		r.scan = newQueryScan(r.env)
+	}
+	var found []corpusRecord
+	var sets []*taskSet
 	var unreadable []unreadableRecord
 	for _, e := range list.Entries {
 		if strings.HasPrefix(e.Name, ".") {
@@ -178,14 +197,9 @@ func (r *run) corpusRecords(target string) ([]corpusRecord, []unreadableRecord) 
 				continue
 			}
 		}
-		read = append(read, corpusRecord{child, tasksDir, r.loadDeferred(tasksDir)})
-	}
-	var found []corpusRecord
-	var sets []*taskSet
-	for _, c := range read {
-		if r.finishAbsent(c.set); c.set.len() > 0 {
-			found = append(found, c)
-			sets = append(sets, c.set)
+		if set := r.loadDeferred(tasksDir); set.len() > 0 {
+			found = append(found, corpusRecord{child, tasksDir, set})
+			sets = append(sets, set)
 		}
 	}
 	r.settle(sets, true)

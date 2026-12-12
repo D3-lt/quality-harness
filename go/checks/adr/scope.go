@@ -25,8 +25,8 @@ func runeLen(s string) int { return textx.Len(s) }
 
 func lstrip(s string) string { return strings.TrimLeftFunc(s, textx.IsSpace) }
 
-// scopeBullets is scope_bullets (adr-lint 740): each Out of Scope bullet with the indented lines that continue it.
-func scopeBullets(lines []string) []string {
+// ScopeBullets returns each Out of Scope bullet with the indented lines that continue it.
+func ScopeBullets(lines []string) []string {
 	var found []string
 	var current *string
 	indent := 0
@@ -67,10 +67,10 @@ func scopeBullets(lines []string) []string {
 	return found
 }
 
-// span is disposition_span's answer: the group's inner text and its [start, end) in code points.
-type span struct {
-	inner      string
-	start, end int
+// Disposition holds a scope tag's inner text and its [Start, End) in code points.
+type Disposition struct {
+	Inner      string
+	Start, End int
 }
 
 // startsWord is `re.match(word + r"\b", rs[at:])` for a word that ends in a word character.
@@ -87,9 +87,9 @@ func startsWord(rs []rune, at int, word string) bool {
 	return at+len(w) == len(rs) || !textx.IsWord(rs[at+len(w)])
 }
 
-// dispositionSpan is disposition_span (adr-lint 435): the balanced `(permanent…)`, `(deferred…)` or `(external…)`
-// group, scanned by paren depth; an opening inside a code span is a mention and is skipped.
-func dispositionSpan(text string) (span, bool) {
+// DispositionSpan finds the first balanced `(permanent…)`, `(deferred…)` or `(external…)`
+// group. An opening inside a code span is a mention and is skipped.
+func DispositionSpan(text string) (Disposition, bool) {
 	rs := []rune(text)
 	var spans [][2]int
 	for _, loc := range backtickSpan.FindAllStringIndex(text, -1) {
@@ -116,23 +116,23 @@ func dispositionSpan(text string) (span, bool) {
 			} else if rs[i] == ')' {
 				depth--
 				if depth == 0 {
-					return span{string(rs[at+1 : i]), at, i + 1}, true
+					return Disposition{string(rs[at+1 : i]), at, i + 1}, true
 				}
 			}
 		}
 	}
-	return span{}, false
+	return Disposition{}, false
 }
 
-// closesTheLine is closes_the_line (adr-lint 806): only ` \t.,;:` may follow the group.
-func closesTheLine(text string, end int) bool {
+// ClosesTheLine reports whether only ` \t.,;:` follow the group.
+func ClosesTheLine(text string, end int) bool {
 	return strings.Trim(string([]rune(text)[end:]), " \t.,;:") == ""
 }
 
 // carriesADisposition is _carries_a_disposition (adr-lint 832).
 func carriesADisposition(bullet string) bool {
-	s, ok := dispositionSpan(bullet)
-	return ok && closesTheLine(bullet, s.end) && dispositionText.MatchString(s.inner)
+	s, ok := DispositionSpan(bullet)
+	return ok && ClosesTheLine(bullet, s.End) && dispositionText.MatchString(s.Inner)
 }
 
 // startsPermanent is `re.match(r"^permanent\b", inner)`.

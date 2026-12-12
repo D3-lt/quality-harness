@@ -57,13 +57,13 @@ const reviewerTasks = [
   () => agent(`${LEAF}\n${TARGET}\nReview scope and design economy. Distinguish duplicated knowledge from similar syntax. Treat SOLID as a diagnostic for real ownership or substitution seams, not a demand for more layers. Block complexity only when it creates a concrete correctness or maintenance defect in the current requirements; otherwise mark it advisory.`, { label: 'scope-simplicity', phase: 'Review', schema: REVIEW, model: 'haiku', agentType: 'quality-harness:qh-scope-reviewer' }),
 ]
 
-// `pi` is no longer advertised, since host-review.mjs answers it unavailable (not measured), but a
+// `pi` is no longer advertised, since qh host-review answers it unavailable (not measured), but a
 // request for it still fails closed rather than being dropped.
 const requested = [...(codex === true ? ['codex'] : []), ...(A.pi === true ? ['pi'] : []), ...(A.cursor === true ? ['cursor'] : []), ...(A.claude === true ? ['claude'] : [])]
 const externalReviews = Array.isArray(A.externalReviews) ? A.externalReviews : []
 // A host result must BE a review: the REVIEW schema, with a host. `{host}` alone
 // satisfied "a result was passed" and the cycle went on to certify clean (Codex
-// review, 2026-09-22). host-review.mjs applies the same rule before it returns.
+// review, 2026-09-22). qh host-review applies the same rule before it returns.
 const FINDING = REVIEW.properties.findings.items
 const wellFormed = review => review && typeof review === 'object' && typeof review.host === 'string'
   && REVIEW.properties.status.enum.includes(review.status) && Array.isArray(review.findings)
@@ -71,7 +71,7 @@ const wellFormed = review => review && typeof review === 'object' && typeof revi
     && FINDING.required.every(key => key === 'severity'
       ? FINDING.properties.severity.enum.includes(finding.severity)
       : typeof finding[key] === 'string'))
-  // The status must agree with the findings, as host-review.mjs `validReview`
+  // The status must agree with the findings, as qh host-review `validReview`
   // requires: blocking with no blocking finding, or clean with one, is not a
   // review (Codex review round 2). The workflow cannot import that module.
   && (review.status === 'blocking' ? review.findings.some(finding => finding.severity === 'blocking')

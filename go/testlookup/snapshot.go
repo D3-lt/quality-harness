@@ -82,6 +82,9 @@ func (m *Memo) fileLockDigests(source, suffix string, hasher int) []digestEntry 
 }
 
 func (m *Memo) computeFileLockDigests(source, suffix string, hasher int) []digestEntry {
+	if m == nil {
+		m = NewMemo()
+	}
 	python, goL, php := suffix == ".py", suffix == ".go", suffix == ".php"
 	rust, shell, swift := suffix == ".rs", suffix == ".sh" || suffix == ".bash", suffix == ".swift"
 	jsLike := jsFamily[suffix]
@@ -91,16 +94,25 @@ func (m *Memo) computeFileLockDigests(source, suffix string, hasher int) []diges
 	}
 	ts := jsTSSuf[suffix]
 	jsx := hasher >= 3 && jsxSuf[suffix]
-	if h >= 2 && !(python || goL || php || rust || shell || swift) {
-		l := m.LexJS(source, ts, jsx)
+	if !(python || goL || php || rust || shell || swift) {
+		// Read all callbacks in one pass, also for legacy hashes. Version one
+		// finds names in the original text but uses its own mask for bodies.
+		var inCode func(int) bool
+		var masked string
+		if h >= 2 {
+			l := m.LexJS(source, ts, jsx)
+			inCode, masked = l.InCode, l.Masked
+		} else {
+			masked = m.MaskLockNoncode(source, MaskOpts{JS: true})
+		}
 		var out []digestEntry
 		seen := map[string]bool{}
-		for _, c := range iterBddCalls(source, false, l.InCode) {
+		for _, c := range iterBddCalls(source, false, inCode) {
 			if seen[c.name] {
 				continue
 			}
 			seen[c.name] = true
-			body := m.BddCallbackBody(BddIn{Text: source, After: c.after, Masked: l.Masked, HasMasked: true, Options: true, JS: true})
+			body := m.BddCallbackBody(BddIn{Text: source, After: c.after, Masked: masked, HasMasked: true, Options: true, JS: true})
 			e := digestEntry{name: c.name}
 			if body.OK {
 				e.ok, e.digest = true, m.BodyDigest(DigestIn{Body: body.Body, Hasher: h, TS: ts, JSX: jsx})

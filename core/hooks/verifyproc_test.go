@@ -1,0 +1,122 @@
+package hooks
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestRunBounded(t *testing.T) {
+	bash := BashExecutable()
+	if bash == "" {
+		t.Fatal("Bash unavailable")
+	}
+	work := t.TempDir()
+	probe := Process{Name: bash, Dir: work, Timeout: 15 * time.Second, Args: []string{"-c", "read answer; printf '%s' \"$answer\"; printf 'note' >&2; exit 9"}, Stdin: strings.NewReader("a b\n")}
+	result := RunBounded(probe)
+	if result.Err != nil || result.Code != 9 || result.Stdout != "a b" || result.Stderr != "note" || result.TimedOut {
+		t.Fatalf("unobserved exit: %+v", result)
+	}
+	var stream bytes.Buffer
+	probe.Stdout, probe.Combined, probe.Stdin = &stream, true, strings.NewReader("answer\n")
+	result = RunBounded(probe)
+	if result.Err != nil || result.Code != 9 || stream.String() != "answernote" || result.Stdout != "" || result.Stderr != "" {
+		t.Fatalf("forwarded %q, result %+v", stream.String(), result)
+	}
+	refused := errors.New("owner write failed")
+	probe = Process{Name: bash, Args: []string{"-c", "touch ran"}, Dir: work, Timeout: 15 * time.Second, OnStart: func(pid int) error { return refused }}
+	result = RunBounded(probe)
+	if _, err := os.Stat(filepath.Join(work, "ran")); !os.IsNotExist(err) || !errors.Is(result.Err, refused) || result.Code == 0 {
+		t.Fatalf("unowned fence ran: stat=%v, result=%+v", err, result)
+	}
+	probe.OnStart = func(pid int) error { return os.WriteFile(filepath.Join(work, "ready"), []byte("ok"), 0600) }
+	probe.Args = []string{"-c", "cat ready"}
+	result = RunBounded(probe)
+	if result.Err != nil || result.Stdout != "ok" || result.Code != 0 || result.Left {
+		t.Fatalf("fence not released: %+v", result)
+	}
+	probe = Process{Name: filepath.Join(work, "missing"), Timeout: time.Second}
+	if result = RunBounded(probe); result.Err == nil || result.Code != -1 {
+		t.Fatalf("spawn failure: %+v", result)
+	}
+	probe.Name = bash
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	probe.Context = ctx
+	if result = RunBounded(probe); !errors.Is(result.Err, context.Canceled) || result.TimedOut {
+		t.Fatalf("pre-cancelled invocation: %+v", result)
+	}
+	probe = Process{Name: bash, Args: []string{"-c", "sleep 30 & wait"}, Timeout: 400 * time.Millisecond}
+	if result = RunBounded(probe); !result.TimedOut || !errors.Is(result.Err, context.DeadlineExceeded) {
+		t.Fatalf("missed timeout: %+v", result)
+	}
+	if runtime.GOOS != "windows" {
+		probe.Args = []string{"-c", "sleep 30 >/dev/null 2>&1 & echo done"}
+		probe.Timeout = 15 * time.Second
+		if result = RunBounded(probe); result.Code != 0 || !result.Left || !result.Ended {
+			t.Fatalf("leftover background work: %+v", result)
+		}
+		interrupt := make(interruptWhenReady, 1)
+		probe.Grace, probe.Interrupt, probe.Stdout = 2*time.Second, interrupt, interrupt
+		probe.Args = []string{"-c", "trap 'echo interrupted >&2; exit 130' INT; sleep 20 & echo ready; wait"}
+		result = RunBounded(probe)
+		if result.PID == 0 || !errors.Is(result.Err, context.Canceled) || result.Interrupt != os.Interrupt || !strings.Contains(result.Stderr, "interrupted") {
+			t.Fatalf("signal not forwarded: %+v", result)
+		}
+	}
+}
+
+type interruptWhenReady chan os.Signal
+
+func (ch interruptWhenReady) Write(p []byte) (int, error) {
+	if bytes.Contains(p, []byte("ready")) {
+		ch <- os.Interrupt
+	}
+	return len(p), nil
+}
+
+func TestRunBoundedPendingInterrupt(t *testing.T) {
+	work := t.TempDir()
+	interrupt := make(chan os.Signal, 1)
+	probe := Process{Name: BashExecutable(), Args: []string{"-c", "echo ran > ran"}, Dir: work, Timeout: 15 * time.Second, Interrupt: interrupt}
+	assertCancelled := func(r ProcessResult) {
+		t.Helper()
+		if r.Code == 0 || !errors.Is(r.Err, context.Canceled) || r.Interrupt != os.Interrupt || !r.Ended {
+			t.Fatalf("cancelled command: %+v", r)
+		}
+		if _, err := os.Stat(filepath.Join(work, "ran")); !os.IsNotExist(err) {
+			t.Fatalf("cancelled command ran or marker unreadable: %v", err)
+		}
+	}
+	interrupt <- os.Interrupt
+	r := RunBounded(probe)
+	assertCancelled(r)
+	if r.PID != 0 {
+		t.Fatal("started despite a pending interrupt")
+	}
+	probe.OnStart = func(pid int) error { interrupt <- os.Interrupt; return nil }
+	r = RunBounded(probe)
+	assertCancelled(r)
+	if r.PID == 0 {
+		t.Fatal("did not reach ownership barrier")
+	}
+}
+
+func TestRunBoundedInterruptedZero(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX signal trap")
+	}
+	for _, action := range []string{"exit 0", "sleep 30 & exit 0"} {
+		interrupt := make(interruptWhenReady, 1)
+		result := RunBounded(Process{Name: BashExecutable(), Args: []string{"-c", "trap 'echo trapped >&2; " + action + "' INT; sleep 20 >/dev/null 2>&1 & echo ready; wait"}, Timeout: 15 * time.Second, Grace: 3 * time.Second, Interrupt: interrupt, Stdout: interrupt})
+		if result.Code == 0 || !errors.Is(result.Err, context.Canceled) || result.Interrupt != os.Interrupt || !strings.Contains(result.Stderr, "trapped") || !result.Ended {
+			t.Fatalf("exit zero on interrupt %q: %+v", action, result)
+		}
+	}
+}

@@ -68,15 +68,6 @@ type taskSet struct {
 	order   []string
 	m       map[string]Info
 	pending []pendingTask // the task files whose dict settle builds
-	absent  *absentAsk    // the git listing loadAbsent reads, asked while the next directories are read
-}
-
-// absentAsk is one `git ls-files` loadDeferred started and finishAbsent reads.
-type absentAsk struct {
-	dir  string
-	done chan struct{}
-	out  corpus.GitOut
-	err  error
 }
 
 // pendingTask is one read task file whose dict (r.task) is not built yet: everything r.task reads.
@@ -201,7 +192,6 @@ func tidOf(name string) string {
 // load is load(tasksDir): the directory read and every task's dict built.
 func (r *run) load(tasksDir string) *taskSet {
 	set := r.loadDeferred(tasksDir)
-	r.finishAbsent(set)
 	r.settle([]*taskSet{set}, false)
 	return set
 }
@@ -263,8 +253,8 @@ func (r *run) loadDeferred(tasksDir string) *taskSet {
 		set.set(tid, Info{shape: shapeLoad, ID: tid, Path: path, pending: true})
 		set.pending = append(set.pending, pendingTask{tid, path, text, root, owner, hasOwner})
 	}
-	r.loadOddNames(tasksDir, set)
-	set.absent = r.startAbsent(tasksDir)
+	r.loadOddNames(tasksDir, set, list.Entries)
+	r.loadAbsent(tasksDir, root, set)
 	return set
 }
 
@@ -382,12 +372,8 @@ func (r *run) task(tid, path, text, root string, owner int, hasOwner bool) Info 
 }
 
 // loadOddNames stops a file named like a task with whitespace or a dot after `.md`.
-func (r *run) loadOddNames(tasksDir string, set *taskSet) {
-	list, err := r.env.ListDir(corpus.ListDirIn{Path: tasksDir})
-	if err != nil {
-		return
-	}
-	for _, e := range list.Entries {
+func (r *run) loadOddNames(tasksDir string, set *taskSet, entries []corpus.Entry) {
+	for _, e := range entries {
 		bare := pastMD(e.Name)
 		if bare == e.Name || !strings.HasSuffix(pyLower(bare), ".md") {
 			continue
@@ -408,36 +394,18 @@ func (r *run) loadOddNames(tasksDir string, set *taskSet) {
 	}
 }
 
-// startAbsent asks git, on a goroutine of its own, what loadAbsent reads: the files git lists in tasksDir. Git's
-// answer does not depend on when it is asked within one query, and loadAbsent prints nothing, so a corpus query
-// reads the next records' directories while git answers.
-func (r *run) startAbsent(tasksDir string) *absentAsk {
-	a := &absentAsk{dir: tasksDir, done: make(chan struct{})}
-	go func() {
-		defer close(a.done)
-		a.out, a.err = r.env.Git(corpus.GitIn{Dir: tasksDir, Args: []string{"ls-files", "-z", "--", "."}})
-	}()
-	return a
-}
-
-// finishAbsent is load's last step, loadAbsent, once its git answer is in.
-func (r *run) finishAbsent(set *taskSet) {
-	a := set.absent
-	if a == nil {
-		return
-	}
-	set.absent = nil
-	<-a.done
-	r.loadAbsent(a.dir, set, a.out, a.err)
-}
-
 // loadAbsent stops a task git lists here and the disk does not hold (listed_absent).
-func (r *run) loadAbsent(tasksDir string, set *taskSet, out corpus.GitOut, err error) {
-	if err != nil || out.Code != 0 {
-		return
+func (r *run) loadAbsent(tasksDir, root string, set *taskSet) {
+	list, reused := r.scannedNames(root, tasksDir)
+	if !reused {
+		raw, ok := r.listed(tasksDir)
+		if !ok {
+			return
+		}
+		list = strings.Split(raw, "\x00")
 	}
 	var names []string
-	for _, name := range strings.Split(out.Stdout, "\x00") {
+	for _, name := range list {
 		if name == "" || strings.Contains(name, "/") || !strings.HasSuffix(pyLower(pastMD(name)), ".md") ||
 			pyLower(name) == "readme.md" || r.exists(pyJoin(tasksDir, name)) {
 			continue

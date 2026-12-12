@@ -1,6 +1,16 @@
 {
   "mutations": [
     {
+      "label": "skills: the Go observer distinguishes a changed subject from stable controls",
+      "file": "plugin/skills/mutation-audit/SKILL.md",
+      "tests": [
+        "tests/skill-contract.test.mjs"
+      ],
+      "from": "case before != observed:",
+      "to": "case before == observed:",
+      "only": "^the installed Go observer probe preserves the control order and detects a changed subject$"
+    },
+    {
       "label": "skills: mutation-audit names the control that refuses nobody",
       "file": "plugin/skills/mutation-audit/SKILL.md",
       "tests": [

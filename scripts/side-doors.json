@@ -11,14 +11,24 @@
   ],
   "sites": {
     "writer": {
-      "plugin/scripts/check-record.mjs": "the one writer of checks.jsonl, fast-checks.jsonl and baseline.jsonl, called by qh-check alone (ADR-101, ADR-081, ADR-111)",
-      "plugin/bin/adr-verify": "the one writer of a task's Verification Log and Mutation Log (CLAUDE.md \u00a74)",
-      "plugin/bin/adr-lint": "names the Mutation Log in its advice; what it writes is its own cache, by write_text and replace (ADR-113)",
-      "plugin/lib/record.py": "write_receipts, the one writer of receipts.jsonl, called by adr-verify's append_entry alone (ADR-117 T2)",
+      "plugin/scripts/check-record.mjs": "maintainer reference writer for check records (ADR-101, ADR-081, ADR-111)",
+      "plugin/bin/adr-verify": "maintainer reference for verification and mutation evidence (CLAUDE.md §4)",
+      "plugin/bin/adr-lint": "names the Mutation Log in its advice and writes its own cache (ADR-113)",
+      "plugin/lib/record.py": "reference implementation of verification receipts (ADR-117 T2)",
+      "core/hooks/cli_check_record.go": "qh-check writes full, fast and baseline check records (ADR-101, ADR-081, ADR-111)",
+      "core/hooks/cli_check_test.go": "checks against temporary fixture ledgers (ADR-101)",
+      "core/hooks/cli_facts_test.go": "temporary task log and gate pass fixture (ADR-113)",
+      "core/hooks/cli_work_test.go": "temporary task log for work-next readiness (ADR-113)",
+      "core/hooks/ledger_scale_test.go": "synthetic check records and session events under temporary test and benchmark directories (ADR-081)",
+      "core/internal/verify/background.go": "owns the detached runner's lease and output log, leaving evidence to adr-verify (CLAUDE.md §4)",
+      "core/internal/verify/evidence.go": "adr-verify appends tool-written evidence and its matching receipt (ADR-117 T2)",
+      "core/internal/verify/lock.go": "adr-verify writes the lock snapshot alongside its verification evidence (CLAUDE.md §4)",
+      "core/internal/verify/verify_test.go": "verification evidence fixtures under temporary roots (ADR-117 T2)",
       "core/hooks/prose_test.go": "a Go test that writes a fixture checks.jsonl into its own temporary repository's state directory (ADR-120 T9); it is never built into qh and never reaches a user's ledger"
     },
     "spawn": {
-      "plugin/scripts/qh-check.mjs commit": "qh-check --commit commits only on its own check's pass, and refuses a tree unlike the index (ADR-100)"
+      "plugin/scripts/qh-check.mjs commit": "maintainer reference for checked commits (ADR-100)",
+      "core/hooks/cli_check_commit.go commit": "qh-check --commit verifies the index and enforces the declared fast check before invoking git (ADR-100)"
     },
     "tool": {
       "PostToolUse facts-gate-dispatch.sh mcp__mrw__mrw_write": "an mrw plan has no single file_path; pre-merge-gate.sh checks the committed paths (ADR-080)",

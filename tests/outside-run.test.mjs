@@ -8,7 +8,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { fixtureIds, notOkLooks, outsideRun, stageFixture } from '../scripts/outside-run.mjs'
+import { fixtureIds, notOkLooks, outsideRun, probeCommand, stageFixture } from '../scripts/outside-run.mjs'
 import { diffReports } from '../plugin/scripts/corpus-probe.mjs'
 import { sameOutput } from '../scripts/same-output.mjs'
 import { remove } from './helpers/remove.mjs'
@@ -100,4 +100,12 @@ test('every look a report holds outside its run identity is recorded when it is 
   assert.deepEqual(notOkLooks(report), ['workNext.look=PARTIAL', 'workNext.nested[1].look=COULD NOT LOOK'])
   assert.deepEqual(notOkLooks({ look: 'ok', workNext: { look: 'ok' } }), [])
   assert.deepEqual(notOkLooks({ look: 'PARTIAL' }), ['look=PARTIAL'])
+})
+
+test('the outside run exercises the actual candidate and each baseline generation', () => {
+  const plugin = path.join('previous release', 'plugin')
+  const core = path.join('core assets', 'qh-windows-amd64.exe')
+  assert.deepEqual(probeCommand(plugin, core), [core, 'corpus-probe'])
+  assert.deepEqual(probeCommand(plugin, core, 'v4.0.0'), [core, 'corpus-probe'])
+  assert.deepEqual(probeCommand(plugin, core, 'v3.10.0'), [process.execPath, path.join(plugin, 'scripts', 'corpus-probe.mjs')])
 })

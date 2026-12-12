@@ -73,15 +73,15 @@ type gateResults struct {
 	stopped string
 }
 
-// runArtifactGates hands paths to the facts-first dispatcher through run-shell-hook.mjs, and says what failed.
+// runArtifactGates re-enters this binary under a separate whole-pass deadline.
 func runArtifactGates(paths []string, cwd string, windowMs float64, bases []string, results *gateResults, ledgerDirectory string) string {
 	root := pluginRoot()
 	if !exists(filepath.Join(root, "scripts", "facts-gate-dispatch.sh")) {
-		return ""
+		return "Artifact validation failed:\nUNRUN: the facts-first dispatcher is missing."
 	}
-	runner := filepath.Join(root, "scripts", "run-shell-hook.mjs")
-	if !exists(runner) {
-		return "Artifact validation failed:\nThe cross-platform shell-hook runner is missing."
+	runner, err := os.Executable()
+	if err != nil {
+		return "Artifact validation failed:\nUNRUN: " + err.Error()
 	}
 	deadline := nowMs() + windowMs
 	failures := []string{}
@@ -144,15 +144,11 @@ func runArtifactGates(paths []string, cwd string, windowMs float64, bases []stri
 			if results.said != nil {
 				request.Set("said", true)
 			}
-			env := map[string]string{"QUALITY_HARNESS_ADR_LEDGER": ledger}
+			env := map[string]string{"QUALITY_HARNESS_ADR_LEDGER": ledger, "CLAUDE_PLUGIN_ROOT": root}
 			if len(bases) > 0 {
 				env["QUALITY_HARNESS_HISTORY_BASES"] = strings.Join(bases, " ")
 			}
-			node, err := exec.LookPath("node")
-			if err != nil {
-				node = "node"
-			}
-			r := run(time.Duration(remaining+artifactGateKillMarginMs)*time.Millisecond, "", env, stringify(request), node, runner, "facts-gate-dispatch.sh", "--batch")
+			r := run(time.Duration(remaining+artifactGateKillMarginMs)*time.Millisecond, "", env, stringify(request), runner, "bridge", "shell-hook", shkFactsGate, "--batch")
 			for _, line := range strings.Split(r.stdout, "\n") {
 				if strings.TrimSpace(line) == "" {
 					continue
@@ -179,7 +175,7 @@ func runArtifactGates(paths []string, cwd string, windowMs float64, bases []stri
 				detail := said
 				if detail == "" {
 					if r.err != nil {
-						detail = r.errorMessage(node)
+						detail = r.errorMessage(runner)
 					} else {
 						detail = fmt.Sprintf("artifact gate exited %s", statusText(r))
 					}
@@ -660,8 +656,7 @@ func (h *hookRun) startArtifactPass(targets []string, identities map[string]any,
 		h.importPassVerdicts("", "")
 		return
 	}
-	// ADR-080 under ADR-110's amended Decision 4: the pass runs behind the boundary, detached, under its lock's deadline. A
-	// runner named by the setting is a Node script, as it is for the Node path; otherwise this binary runs the pass.
+	// The detached pass runs under the lock's deadline. A custom runner is an executable.
 	var cmd *exec.Cmd
 	if setting != "" {
 		if !exists(setting) {
@@ -669,11 +664,7 @@ func (h *hookRun) startArtifactPass(targets []string, identities map[string]any,
 			unrun("its runner " + filepath.Base(setting) + " does not exist")
 			return
 		}
-		node, err := exec.LookPath("node")
-		if err != nil {
-			node = "node"
-		}
-		cmd = exec.Command(node, setting, "--artifact-pass", request)
+		cmd = exec.Command(setting, "--artifact-pass", request)
 	} else {
 		self, err := os.Executable()
 		if err != nil {

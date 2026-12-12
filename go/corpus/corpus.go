@@ -1,9 +1,13 @@
 package corpus
 
 import (
+	"io/fs"
+	"path"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 )
@@ -15,6 +19,7 @@ type Corpus struct {
 
 	trackedOnce sync.Once
 	tracked     TrackedOut
+	index       atomic.Pointer[listedPaths]
 
 	mu    sync.Mutex
 	shows map[string]*showEntry
@@ -52,6 +57,62 @@ func (c *Corpus) Tracked() TrackedOut {
 	return c.tracked
 }
 
+// The full listing includes untracked files. Keep only the exceptions beside
+// the shared set, including names with more than one index stage.
+type listedPaths struct {
+	all, uncertain map[string]struct{}
+}
+
+type IndexedPathIn struct {
+	Root string // slash form of the repository root
+	Path string // repository-relative Git spelling
+}
+
+type IndexedPathOut struct {
+	Proven bool // false means the caller must still ask Git
+}
+
+// IndexedPath checks an existing observation. A single-task reader that never
+// needed Tracked must not pay for a repository-wide scan to check one file.
+func (c *Corpus) IndexedPath(in IndexedPathIn) IndexedPathOut {
+	if c == nil || in.Root == "" || filepath.ToSlash(c.root) != in.Root {
+		return IndexedPathOut{}
+	}
+	list := c.index.Load()
+	if list == nil {
+		return IndexedPathOut{}
+	}
+	_, listed := list.all[in.Path]
+	_, uncertain := list.uncertain[in.Path]
+	if !listed || uncertain || !fs.ValidPath(in.Path) || in.Path == "." ||
+		strings.ContainsAny(in.Path, "\\:*?[\x00\r\n\t\ufffd") {
+		return IndexedPathOut{}
+	}
+	// Git can refuse a path beyond a symlink, even when the index names it.
+	if dir := path.Dir(in.Path); dir != "." {
+		parent := filepath.ToSlash(filepath.Join(c.root, filepath.FromSlash(dir)))
+		resolved, err := c.env.Resolve(ResolveIn{Path: parent})
+		if err != nil || filepath.ToSlash(resolved.Path) != parent {
+			return IndexedPathOut{}
+		}
+	}
+	return IndexedPathOut{Proven: true}
+}
+
+// Repository and pathspec overrides can change the interpretation of a
+// path-limited Git command. Leave those questions to the command itself.
+func (c *Corpus) standardGitPaths() bool {
+	for _, name := range []string{
+		"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_CEILING_DIRECTORIES",
+		"GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS",
+	} {
+		if c.env.Getenv(GetenvIn{Name: name}).Set {
+			return false
+		}
+	}
+	return true
+}
+
 func (c *Corpus) listTracked() TrackedOut {
 	lists := [2][]string{
 		{"-c", "core.quotePath=false", "ls-files", "-z"},
@@ -69,14 +130,25 @@ func (c *Corpus) listTracked() TrackedOut {
 	}
 	wg.Wait()
 	set := map[string]struct{}{}
-	for i := range outs {
-		if errs[i] != nil || outs[i].Code != 0 {
+	uncertain := map[string]struct{}{}
+	complete := true
+	for i, out := range outs {
+		if errs[i] != nil || out.Code != 0 {
 			return TrackedOut{}
 		}
-		for _, p := range strings.Split(outs[i].Stdout, "\x00") {
-			if p != "" {
-				set[p] = struct{}{}
+		for raw := out.Stdout; raw != ""; {
+			p, next, terminated := strings.Cut(raw, "\x00")
+			raw = next
+			if !terminated || p == "" {
+				complete = false
 			}
+			if p == "" {
+				continue
+			}
+			if _, duplicate := set[p]; i != 0 || duplicate {
+				uncertain[p] = struct{}{}
+			}
+			set[p] = struct{}{}
 		}
 	}
 	paths := make([]string, 0, len(set))
@@ -84,6 +156,9 @@ func (c *Corpus) listTracked() TrackedOut {
 		paths = append(paths, p)
 	}
 	sort.Strings(paths)
+	if complete && len(set) != 0 && c.standardGitPaths() {
+		c.index.Store(&listedPaths{all: set, uncertain: uncertain})
+	}
 	return TrackedOut{Paths: paths, Set: set, OK: true}
 }
 

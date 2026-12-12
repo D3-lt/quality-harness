@@ -22,6 +22,7 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf16"
+	"unicode/utf8"
 )
 
 // --- JavaScript characters ---------------------------------------------------
@@ -142,6 +143,9 @@ func dcNormaliseCR(text string) string {
 // dcDecodeUTF8 is Buffer.toString('utf8'): each maximal subpart of an ill-formed sequence becomes one U+FFFD (WHATWG), where
 // Go's own decoding gives one per byte.
 func dcDecodeUTF8(b []byte) string {
+	if utf8.Valid(b) {
+		return string(b)
+	}
 	var out strings.Builder
 	for i := 0; i < len(b); {
 		c := b[i]
@@ -373,6 +377,21 @@ func dcExec(re dcRx, groups int, s []uint16, from int) (dcMatch, bool) {
 	return dcMatch{}, false
 }
 
+// Only ^-anchored multiline headings use this scan. Try the same expression
+// against the full input, including at a CRLF's two ECMAScript line boundaries,
+// without allocating a matcher at every intervening UTF-16 code unit.
+func dcExecHeading(re dcRx, text string) (dcMatch, bool) {
+	s := dcUTF16(text)
+	for i := 0; i <= len(s); i++ {
+		if i == 0 || dcLineTerminator(rune(s[i-1])) {
+			if found, ok := dcRxTry(re, 1, s, i); ok {
+				return found, true
+			}
+		}
+	}
+	return dcMatch{}, false
+}
+
 // --- Globs (pathMatchesDeclaration, globToRegExp) ------------------------------
 
 // dcUpperExpands: the characters whose full uppercase is two or more characters while Go's simple mapping gives one. The
@@ -439,6 +458,13 @@ func dcGlobTokens(pattern string) []dcGlobToken {
 // far. Node's backtracking regex retried every split of every `*`, and a short glob took C(60,10) tries (the Codex review of
 // 8d872045..b27d665a); the answer is the same, the work is pattern length times path length.
 func dcGlobMatch(tokens []dcGlobToken, s []uint16) bool {
+	// A mismatched fixed prefix is final. No wildcard state is reachable.
+	for len(tokens) != 0 && tokens[0].kind == 'L' {
+		if len(s) == 0 || dcCanonical(s[0]) != tokens[0].want {
+			return false
+		}
+		tokens, s = tokens[1:], s[1:]
+	}
 	n := len(tokens)
 	cur, next := make([]bool, n+1), make([]bool, n+1)
 	// A run matches nothing too, so a position before one reaches the position after it.
@@ -484,10 +510,14 @@ func dcGlobMatch(tokens []dcGlobToken, s []uint16) bool {
 	return cur[n]
 }
 
+func dcMatchPath(file string) string {
+	return strings.TrimPrefix(strings.ReplaceAll(file, `\`, "/"), "./")
+}
+
 // dcPathMatchesDeclaration is pathMatchesDeclaration: the file itself, anything under a declared directory, or a glob's match.
 func dcPathMatchesDeclaration(candidate, declaration string) bool {
-	file := strings.TrimPrefix(strings.ReplaceAll(candidate, `\`, "/"), "./")
-	declared := strings.TrimSuffix(strings.TrimPrefix(strings.ReplaceAll(declaration, `\`, "/"), "./"), "/")
+	file := dcMatchPath(candidate)
+	declared := strings.TrimSuffix(dcMatchPath(declaration), "/")
 	if declared == "" {
 		return false
 	}
@@ -785,7 +815,7 @@ func dcLeadingSpaces(rs []rune) int {
 // others kept as `type:pattern`.
 func dcDeclaredGoverns(text string) (paths, unresolved []string) {
 	paths, unresolved = []string{}, []string{}
-	header, ok := dcExec(dcGovernsHeader, 1, dcUTF16(text), 0)
+	header, ok := dcExecHeading(dcGovernsHeader, text)
 	if !ok {
 		return
 	}
@@ -838,7 +868,7 @@ func dcDeclaredGoverns(text string) (paths, unresolved []string) {
 // dcDeclaredEnforcement is declaredEnforcement: each backticked span whole, then the rest read as a list by dcListedOutside.
 func dcDeclaredEnforcement(text string) []string {
 	out := []string{}
-	header, ok := dcExec(dcEnforcedHeader, 1, dcUTF16(text), 0)
+	header, ok := dcExecHeading(dcEnforcedHeader, text)
 	if !ok {
 		return out
 	}
@@ -1032,7 +1062,10 @@ func dcAffectedSection(text string) string {
 	lines := dcFencedLines(text)
 	start := -1
 	for index, line := range lines {
-		if _, ok := dcRxTry(dcAffectedHeading, 0, dcUTF16(line.text), 0); !line.fenced && ok {
+		if line.fenced || !strings.HasPrefix(line.text, "#") {
+			continue
+		}
+		if _, ok := dcRxTry(dcAffectedHeading, 0, dcUTF16(line.text), 0); ok {
 			start = index
 			break
 		}
@@ -1689,7 +1722,10 @@ type dcRead struct {
 
 // dcReader is corpusReader's text: one observation per file per scan, read only from a regular file, decoded as Node decodes
 // it, a lone CR made a line feed.
-type dcReader struct{ texts map[string]dcRead }
+type dcReader struct {
+	texts map[string]dcRead
+	raw   *dcRawTexts
+}
 
 func newDcReader() *dcReader { return &dcReader{texts: map[string]dcRead{}} }
 
@@ -1709,7 +1745,11 @@ func (r *dcReader) text(file string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		return dcNormaliseCR(dcDecodeUTF8(b)), nil
+		plain := dcDecodeUTF8(b)
+		if len(b) <= dcRecordLimit {
+			r.raw.keep(file, plain)
+		}
+		return dcNormaliseCR(plain), nil
 	}()
 	r.texts[file] = dcRead{text, err}
 	return text, err
@@ -2003,7 +2043,7 @@ var dcTitleHeading = dcSeq(dcLineStart(true), dcLiteral("#", false), dcRun(dcSpa
 
 // dcRecordTitle is a record's title in adrCorpus: its first `# ` heading, else its basename less `.md`.
 func dcRecordTitle(file, text string) string {
-	if found, ok := dcExec(dcTitleHeading, 1, dcUTF16(text), 0); ok {
+	if found, ok := dcExecHeading(dcTitleHeading, text); ok {
 		title, _ := found.group(1)
 		return dcJSTrim(title)
 	}

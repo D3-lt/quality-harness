@@ -187,6 +187,18 @@ func ignoredPaths(w checksio.World, cands []string) (map[string]string, bool) {
 	if w.Root == "" {
 		return nil, false
 	}
+	// check-ignore omits indexed paths. For a mixed request keep the original
+	// call intact, including its diagnostics and any negated patterns.
+	allTracked := true
+	for _, rel := range cands {
+		if !w.Corpus.IndexedPath(corpus.IndexedPathIn{Root: w.Root, Path: rel}).Proven {
+			allTracked = false
+			break
+		}
+	}
+	if allTracked {
+		return map[string]string{}, true
+	}
 	sorted := append([]string(nil), cands...)
 	sort.Strings(sorted)
 	out, err := w.Env.Git(corpus.GitIn{Dir: w.Root, Args: []string{"-c", "core.quotePath=false", "check-ignore", "-v", "-z", "--stdin"},

@@ -14,6 +14,8 @@ type Memo struct {
 	mask    onceMap[maskKey, string]
 	digests onceMap[digestKey, []digestEntry]
 	heads   onceMap[string, [][]int]
+	goFiles onceMap[string, goFile]
+	pyFiles onceMap[string, PyOut]
 }
 
 // NewMemo is an empty run-scoped Memo.

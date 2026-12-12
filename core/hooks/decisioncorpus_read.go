@@ -22,7 +22,8 @@ import (
 )
 
 const (
-	dcRecordBudget = 200              // RECORD_BUDGET: records read in one look.
+	dcRecordBudget = 200              // Hook budget (ADR-137).
+	dcQueryBudget  = 2000             // Explicit queries can cover a larger corpus.
 	dcScreenBudget = 64 * 1024 * 1024 // SCREEN_BUDGET: bytes the content screen streams in one look.
 	dcRecordLimit  = 512 * 1024       // a record past this many bytes is not read.
 	dcLinkLimit    = 32               // linksIn's limit.
@@ -71,6 +72,11 @@ func dcErrorCode(err error) string {
 // dcReadBounded is readRegularText(file, limit) with a lone CR made a line feed: a regular file's text, refused past limit bytes
 // by the bytes read, never by a size asked first.
 func dcReadBounded(file string, limit int64) (string, error) {
+	text, err := dcReadRawBounded(file, limit)
+	return dcNormaliseCR(text), err
+}
+
+func dcReadRawBounded(file string, limit int64) (string, error) {
 	st, err := os.Stat(file)
 	if err != nil {
 		return "", err
@@ -90,34 +96,70 @@ func dcReadBounded(file string, limit int64) (string, error) {
 	if int64(len(b)) > limit {
 		return "", errDcTooBig
 	}
-	return dcNormaliseCR(dcDecodeUTF8(b)), nil
+	return dcDecodeUTF8(b), nil
+}
+
+// work-next consults the same records, tasks and specs after discovery. Reuse
+// only complete regular-file reads within dcRecordLimit, before normalizing
+// line endings. Other readers leave this nil and retain no extra text.
+type dcRawTexts struct {
+	files map[string]string
+	used  int
+}
+
+func (s *dcRawTexts) keep(file, text string) {
+	if s == nil {
+		return
+	}
+	// Bound retention separately from the screen budget. A miss just reads
+	// the file again, with the usual per-file limit.
+	size := len(file) + len(text)
+	if size > dcScreenBudget-s.used {
+		return
+	}
+	if s.files == nil {
+		s.files = map[string]string{}
+	}
+	if _, seen := s.files[file]; !seen {
+		s.files[file] = text
+		s.used += size
+	}
+}
+
+func (s *dcRawTexts) lookup(file string) (string, bool) {
+	if s == nil {
+		return "", false
+	}
+	text, ok := s.files[file]
+	return text, ok
+}
+
+func (s *dcRawTexts) read(file string) (string, error) {
+	if text, ok := s.lookup(file); ok {
+		return text, nil
+	}
+	text, err := dcReadRawBounded(file, dcRecordLimit)
+	if err == nil {
+		s.keep(file, text)
+	}
+	return text, err
 }
 
 // dcCorpusReader is corpusReader: one observation per file and per directory listing in one look.
 type dcCorpusReader struct {
 	*dcReader
-	listings map[string][]os.DirEntry
-	failures map[string]error
+	siblings map[string]dcSiblingTasks
+	tasks    map[string][]string
+	shared   map[string]*dcSharedTasks
 }
 
 func newDcCorpusReader() *dcCorpusReader {
-	return &dcCorpusReader{dcReader: newDcReader(), listings: map[string][]os.DirEntry{}, failures: map[string]error{}}
-}
-
-func (r *dcCorpusReader) entries(directory string) ([]os.DirEntry, error) {
-	if err, failed := r.failures[directory]; failed {
-		return nil, err
+	return &dcCorpusReader{
+		dcReader: newDcReader(),
+		siblings: map[string]dcSiblingTasks{},
+		tasks:    map[string][]string{},
+		shared:   map[string]*dcSharedTasks{},
 	}
-	if entries, ok := r.listings[directory]; ok {
-		return entries, nil
-	}
-	entries, err := os.ReadDir(directory)
-	if err != nil {
-		r.failures[directory] = err
-		return nil, err
-	}
-	r.listings[directory] = entries
-	return entries, nil
 }
 
 // --- The content screen (screenAdmits, lineStream) ----------------------------
@@ -212,7 +254,7 @@ const (
 
 // dcScreenAdmits is screenAdmits: whether the file holds a line-start `**Status:**` and a record heading outside every fence,
 // streamed in 64 KiB reads. budget is spent by the bytes read; answered is false (Node's null) once it runs out.
-func dcScreenAdmits(file string, budget *int) (admitted, answered bool, err error) {
+func dcScreenAdmits(file string, budget *int, raw *dcRawTexts) (admitted, answered bool, err error) {
 	f, err := os.Open(file)
 	if err != nil {
 		return false, false, err
@@ -249,7 +291,7 @@ func dcScreenAdmits(file string, budget *int) (admitted, answered bool, err erro
 	}
 	buf := make([]byte, 64*1024)
 	var carry []byte
-	for {
+	for first := true; ; first = false {
 		n, rerr := io.ReadFull(f, buf)
 		if rerr != nil && rerr != io.EOF && rerr != io.ErrUnexpectedEOF {
 			return false, false, rerr
@@ -264,7 +306,13 @@ func dcScreenAdmits(file string, budget *int) (admitted, answered bool, err erro
 			data := append(carry, buf[:n]...)
 			cut := dcIncompleteTail(data)
 			carry = append([]byte{}, data[cut:]...)
-			lines.write(dcDecodeUTF8(data[:cut]))
+			text := dcDecodeUTF8(data[:cut])
+			// A short first block reached EOF. Never retain a prefix, a
+			// partial UTF-8 sequence or bytes refused by the screen budget.
+			if first && n < len(buf) && cut == n {
+				raw.keep(file, text)
+			}
+			lines.write(text)
 		} else {
 			lines.write(dcDecodeUTF8(carry))
 			lines.end()
@@ -303,7 +351,7 @@ func dcAnyRecordDirectory(parts []string) bool {
 
 // dcRecordFilesFromListing is recordFilesFromListing: every eligible listed path named like a record, under a record directory
 // as listed or where it really is, or admitted by the content screen, in listing order.
-func dcRecordFilesFromListing(root string, tracked []string, screenBudget int, platform string) dcDiscovery {
+func dcRecordFilesFromListing(root string, tracked []string, screenBudget int, platform string, raw *dcRawTexts) dcDiscovery {
 	d := dcDiscovery{byName: map[string]bool{}}
 	realRoot, rootErr := dcRealpath(root)
 	// The running platform, not the parameter: decision-corpus.mjs:1372 splits a placed path with separatorsOf(process.platform)
@@ -378,7 +426,7 @@ func dcRecordFilesFromListing(root string, tracked []string, screenBudget int, p
 			d.failed = append(d.failed, dcUnreadable{file: absolute, reason: "not a regular file, so the content screen could not read it"})
 			continue
 		}
-		admitted, answered, err := dcScreenAdmits(absolute, &budget)
+		admitted, answered, err := dcScreenAdmits(absolute, &budget, raw)
 		switch {
 		case err != nil:
 			if !errors.Is(err, fs.ErrNotExist) {
@@ -507,11 +555,6 @@ func dcAliasReason(root, sameAs string) string {
 
 // --- Task attribution (taskDirectoriesFor, taskFilesFor) ----------------------
 
-type dcTaskDirectory struct {
-	path  string
-	owned bool
-}
-
 // dcMarkdownName is `/\.md$/i`.
 func dcMarkdownName(name string) bool {
 	return len(name) >= 3 && asciiLower(name[len(name)-3:]) == ".md"
@@ -520,19 +563,19 @@ func dcMarkdownName(name string) bool {
 // dcOwnsNumber is `/^(?:adr[-_]?)?0*(\d{1,4})\b/i`, its letters spelled so no fold outside ASCII applies.
 var dcOwnsNumber = regexp.MustCompile(`^(?:[aA][dD][rR][-_]?)?0*([0-9]{1,4})\b`)
 
-// dcTaskDirectoriesFor is taskDirectoriesFor: `tasks/` beside the record, and each sibling directory named for it (by its stem,
-// or by its number where no other record's stem claims the name).
-func dcTaskDirectoriesFor(file string, number int, hasNumber bool, reader *dcCorpusReader) []dcTaskDirectory {
-	directory := filepath.Dir(file)
-	found := []dcTaskDirectory{{filepath.Join(directory, "tasks"), false}}
-	stem := filepath.Base(file)
-	if dcMarkdownName(stem) {
-		stem = stem[:len(stem)-3]
-	}
-	siblings, err := reader.entries(directory)
+// An ADR owns its exact stem and any numbered siblings that have no matching
+// record. Build this once per directory, not once for every record in it.
+type dcSiblingTasks struct {
+	dirs     map[string]bool
+	numbered map[int][]string
+}
+
+func dcIndexSiblings(directory string) dcSiblingTasks {
+	siblings, err := os.ReadDir(directory)
 	if err != nil {
-		return found
+		return dcSiblingTasks{}
 	}
+	index := dcSiblingTasks{dirs: map[string]bool{}, numbered: map[int][]string{}}
 	stems := map[string]bool{}
 	for _, entry := range siblings {
 		if entry.Type().IsRegular() && dcMarkdownName(entry.Name()) {
@@ -540,54 +583,134 @@ func dcTaskDirectoriesFor(file string, number int, hasNumber bool, reader *dcCor
 		}
 	}
 	for _, entry := range siblings {
-		name := entry.Name()
-		if !entry.IsDir() || name != stem && stems[name] {
+		if !entry.IsDir() {
 			continue
 		}
-		owns := false
-		if hasNumber {
+		name := entry.Name()
+		index.dirs[name] = true
+		if !stems[name] {
 			if m := dcOwnsNumber.FindStringSubmatch(name); m != nil {
 				n, _ := strconv.Atoi(m[1])
-				owns = n == number
+				index.numbered[n] = append(index.numbered[n], name)
 			}
 		}
-		if owns || name == stem {
-			found = append(found, dcTaskDirectory{filepath.Join(directory, name, "tasks"), true})
+	}
+	return index
+}
+
+func (r *dcCorpusReader) taskDirectories(file string, number int, hasNumber bool) (shared string, owned []string) {
+	directory := filepath.Dir(file)
+	index, ok := r.siblings[directory]
+	if !ok {
+		index = dcIndexSiblings(directory)
+		r.siblings[directory] = index
+	}
+	stem := filepath.Base(file)
+	if dcMarkdownName(stem) {
+		stem = stem[:len(stem)-3]
+	}
+	var names []string
+	if hasNumber {
+		names = index.numbered[number]
+	}
+	// os.ReadDir orders entries by name. Insert only into a private slice,
+	// keeping that order even when two records declare the same number.
+	if index.dirs[stem] {
+		if at, present := slices.BinarySearch(names, stem); !present {
+			names = slices.Insert(slices.Clip(names), at, stem)
 		}
+	}
+	for _, name := range names {
+		owned = append(owned, filepath.Join(directory, name, "tasks"))
+	}
+	return filepath.Join(directory, "tasks"), owned
+}
+
+// Keep absolute paths in listing order, including shared directories read by
+// proposed and unreadable records. Never include a tasks README.
+func (r *dcCorpusReader) taskPaths(directory string) []string {
+	if paths, ok := r.tasks[directory]; ok {
+		return paths
+	}
+	var paths []string
+	if entries, err := os.ReadDir(directory); err == nil {
+		for _, entry := range entries {
+			lower := dcJSLower(entry.Name())
+			if strings.HasSuffix(lower, ".md") && lower != "readme.md" {
+				paths = append(paths, filepath.Join(directory, entry.Name()))
+			}
+		}
+	}
+	r.tasks[directory] = paths
+	return paths
+}
+
+func dcTaskFilesFor(file, text string, reader *dcCorpusReader) []string {
+	number, hasNumber := dcAdrNumber(file, text)
+	shared, owned := reader.taskDirectories(file, number, hasNumber)
+	found := slices.Clip(reader.taskPaths(shared))
+	for _, directory := range owned {
+		found = append(found, reader.taskPaths(directory)...)
 	}
 	return found
 }
 
-// dcTaskNames is a task directory's Markdown files, never its README, in listing order.
-func dcTaskNames(directory string, reader *dcCorpusReader) ([]string, error) {
-	entries, err := reader.entries(directory)
-	if err != nil {
-		return nil, err
-	}
-	names := []string{}
-	for _, entry := range entries {
-		lower := dcJSLower(entry.Name())
-		if strings.HasSuffix(lower, ".md") && lower != "readme.md" {
-			names = append(names, entry.Name())
-		}
-	}
-	return names, nil
+type dcSharedTasks struct {
+	readable, unread []string
+	byNumber         map[int][]string
+	byID             map[string][]string
 }
 
-// dcTaskFilesFor is taskFilesFor: every task file in the record's task directories.
-func dcTaskFilesFor(file, text string, reader *dcCorpusReader) []string {
-	number, hasNumber := dcAdrNumber(file, text)
-	found := []string{}
-	for _, tasks := range dcTaskDirectoriesFor(file, number, hasNumber, reader) {
-		names, err := dcTaskNames(tasks.path, reader)
+// The shared-directory rule allows ADR7, ADR_007 and ADR 7. Like the original
+// numeric matcher it requires only the trailing word boundary. ADR-000 and
+// dated IDs use the separate, stricter reference grammar below.
+var dcSharedNumber = regexp.MustCompile(`[aA][dD][rR][-_ ]?0*([1-9][0-9]{0,3})\b`)
+
+func (r *dcCorpusReader) sharedTasks(directory string) *dcSharedTasks {
+	if tasks := r.shared[directory]; tasks != nil {
+		return tasks
+	}
+	tasks := &dcSharedTasks{byNumber: map[int][]string{}}
+	r.shared[directory] = tasks
+	for _, file := range r.taskPaths(directory) {
+		body, err := r.text(file)
 		if err != nil {
+			tasks.unread = append(tasks.unread, file)
 			continue
 		}
-		for _, name := range names {
-			found = append(found, filepath.Join(tasks.path, name))
+		tasks.readable = append(tasks.readable, file)
+		for _, m := range dcSharedNumber.FindAllStringSubmatch(body, -1) {
+			n, _ := strconv.Atoi(m[1])
+			claimed := tasks.byNumber[n]
+			if len(claimed) == 0 || claimed[len(claimed)-1] != file {
+				tasks.byNumber[n] = append(claimed, file)
+			}
 		}
 	}
-	return dcOrdered(found)
+	return tasks
+}
+
+func (s *dcSharedTasks) claims(reader *dcCorpusReader, number int, id string, sole bool) []string {
+	var claimed []string
+	switch {
+	case number != 0:
+		claimed = s.byNumber[number]
+	case id != "":
+		if s.byID == nil {
+			s.byID = map[string][]string{}
+			for _, file := range s.readable {
+				body, _ := reader.text(file)
+				for _, ref := range dcReferencesIn(body) {
+					s.byID[ref] = append(s.byID[ref], file)
+				}
+			}
+		}
+		claimed = s.byID[id]
+	}
+	if len(claimed) == 0 && sole {
+		return s.readable
+	}
+	return claimed
 }
 
 // dcOrdered keeps the first of each string, in order, as `[...new Set(list)]`.
@@ -613,24 +736,75 @@ type dcRecord struct {
 	hasNumber, hasID              bool
 	standing                      dcStanding
 	governs, enforcedBy, declares []string
+	taskFiles, unreadTasks        []string
 	declared, declaredUnresolved  []string
 	unresolvedList                []string
 	unresolvedRead                bool
 }
 
-func (r *dcRecord) unresolved(tracked []string) []string {
+// Compare many declarations against the same snapshot. Literal paths are
+// case-sensitive and include directory descendants. Only glob queries need
+// the UTF-16 paths and JS case folding, so construct those on first use.
+type dcPathSet struct {
+	files  []string
+	sorted []string
+	units  [][]uint16
+	globs  map[string]bool
+}
+
+func (set *dcPathSet) matches(declaration string) bool {
+	switch len(set.files) {
+	case 0:
+		return false
+	case 1:
+		return dcPathMatchesDeclaration(set.files[0], declaration)
+	}
+	declared := strings.TrimSuffix(dcMatchPath(declaration), "/")
+	if declared == "" {
+		return false
+	}
+	if !strings.ContainsAny(declared, "*?") {
+		if set.sorted == nil {
+			set.sorted = make([]string, len(set.files))
+			for i, file := range set.files {
+				set.sorted[i] = dcMatchPath(file)
+			}
+			slices.Sort(set.sorted)
+		}
+		if _, exact := slices.BinarySearch(set.sorted, declared); exact {
+			return true
+		}
+		prefix := declared + "/"
+		i, _ := slices.BinarySearch(set.sorted, prefix)
+		return i < len(set.sorted) && strings.HasPrefix(set.sorted[i], prefix)
+	}
+	if found, ok := set.globs[declared]; ok {
+		return found
+	}
+	if set.units == nil {
+		set.globs = map[string]bool{}
+		set.units = make([][]uint16, len(set.files))
+	}
+	tokens := dcGlobTokens(declared)
+	for i, file := range set.files {
+		if set.units[i] == nil {
+			set.units[i] = dcUTF16(dcMatchPath(file))
+		}
+		if dcGlobMatch(tokens, set.units[i]) {
+			set.globs[declared] = true
+			return true
+		}
+	}
+	set.globs[declared] = false
+	return false
+}
+
+func (r *dcRecord) unresolved(tracked *dcPathSet) []string {
 	if !r.unresolvedRead {
 		r.unresolvedList = append([]string{}, r.declaredUnresolved...)
-		if tracked != nil {
+		if tracked != nil && tracked.files != nil {
 			for _, declaration := range r.declared {
-				matched := false
-				for _, file := range tracked {
-					if dcPathMatchesDeclaration(file, declaration) {
-						matched = true
-						break
-					}
-				}
-				if !matched {
+				if !tracked.matches(declaration) {
 					r.unresolvedList = append(r.unresolvedList, "governs:"+declaration)
 				}
 			}
@@ -644,21 +818,44 @@ func (r *dcRecord) unresolved(tracked []string) []string {
 // standing is unproven, with what it would govern.
 type dcUnreadable struct {
 	file, status, id, reason, unproven, title string
-	hasID                                     bool
-	governs                                   []string
+	hasID, alias                              bool
+	governs, taskFiles                        []string
+}
+
+func dcUndecidedReason(entry dcUnreadable) string {
+	switch {
+	case entry.unproven != "":
+		return "its archive catalog does not establish its effect"
+	case entry.status == "":
+		return "no status line this reader can read"
+	case dcRecordStatusKind(entry.status) == "pending":
+		return "a plan, not yet decided"
+	default:
+		return "a status this reader does not recognise"
+	}
 }
 
 type dcCorpus struct {
-	records    []*dcRecord
-	unreadable []dcUnreadable
-	tracked    []string
-	look       string
+	records       []*dcRecord
+	unreadable    []dcUnreadable
+	notRecognised []string
+	tracked       *dcPathSet
+	raw           *dcRawTexts
+	look          string
 }
 
 // dcAdrCorpus is adrCorpus with its seams (the listing, the screen budget, the platform): nil tracked is a look that could not
 // happen and reads nothing.
 func dcAdrCorpus(root string, tracked []string, screenBudget int, platform string) *dcCorpus {
-	c := &dcCorpus{tracked: tracked, look: "ok"}
+	return dcReadCorpus(root, tracked, screenBudget, dcRecordBudget, platform, nil)
+}
+
+func dcQueryCorpus(root string, tracked []string) *dcCorpus {
+	return dcReadCorpus(root, tracked, dcScreenBudget, dcQueryBudget, dcPlatform(), nil)
+}
+
+func dcReadCorpus(root string, tracked []string, screenBudget, recordBudget int, platform string, raw *dcRawTexts) *dcCorpus {
+	c := &dcCorpus{tracked: &dcPathSet{files: tracked}, raw: raw, look: "ok"}
 	if tracked == nil {
 		c.look = "UNPROVEN"
 		return c
@@ -668,6 +865,7 @@ func dcAdrCorpus(root string, tracked []string, screenBudget int, platform strin
 		c.look = "PARTIAL"
 	}
 	reader := newDcCorpusReader()
+	reader.raw = raw
 	// Index only catalog spellings. Every record walks its ancestors, which otherwise rescan the whole listing.
 	readmes := map[string][]string{}
 	for _, rel := range tracked {
@@ -681,7 +879,7 @@ func dcAdrCorpus(root string, tracked []string, screenBudget int, platform strin
 			readmes[dir] = append(readmes[dir], name)
 		}
 	}
-	discovered := dcRecordFilesFromListing(root, tracked, screenBudget, platform)
+	discovered := dcRecordFilesFromListing(root, tracked, screenBudget, platform, raw)
 	for _, entry := range discovered.failed {
 		partial(entry)
 	}
@@ -691,7 +889,7 @@ func dcAdrCorpus(root string, tracked []string, screenBudget int, platform strin
 	}
 	files, aliases := dcOnceByRealPath(discovered.files, dcNameArmSpelling)
 	for _, entry := range aliases {
-		partial(dcUnreadable{file: entry.file, reason: dcAliasReason(root, entry.sameAs)})
+		partial(dcUnreadable{file: entry.file, alias: true, reason: dcAliasReason(root, entry.sameAs)})
 	}
 	recordsPerDirectory := map[string]int{}
 	for _, file := range files {
@@ -700,29 +898,33 @@ func dcAdrCorpus(root string, tracked []string, screenBudget int, platform strin
 	archiveEffects := map[string]*dcCatalog{}
 	charged := 0
 	for _, file := range files {
-		if charged >= dcRecordBudget {
+		if charged >= recordBudget {
 			partial(dcUnreadable{file: file, reason: fmt.Sprintf(
-				"record budget: %d records were read; this file and every later one in the listing were not examined", dcRecordBudget)})
+				"record budget: %d records were read; this file and every later one in the listing were not examined", recordBudget)})
 			break
 		}
-		text, err := dcReadBounded(file, dcRecordLimit)
+		text, err := raw.read(file)
+		text = dcNormaliseCR(text)
 		if err != nil {
 			charged++
 			reason := dcErrorCode(err)
 			if errors.Is(err, errDcTooBig) {
 				reason = "over 512 KiB"
 			}
-			partial(dcUnreadable{file: file, reason: reason})
+			partial(dcUnreadable{file: file, taskFiles: dcTaskFilesFor(file, "", reader), reason: reason})
 			continue
 		}
 		if strings.Contains(text, "\x00") {
 			charged++
-			partial(dcUnreadable{file: file, reason: "it holds a NUL byte, so it is not text this reader can read"})
+			partial(dcUnreadable{file: file, taskFiles: dcTaskFilesFor(file, "", reader), reason: "it holds a NUL byte, so it is not text this reader can read"})
 			continue
 		}
 		// The running platform, not adrCorpus's parameter: decision-corpus.mjs:1577 calls recognisedAsRecord(root, file, text)
 		// and its platform defaults to process.platform; mirrored exactly (ADR-137 T4).
 		if !dcRecognisedAsRecord(root, file, text, dcPlatform()).recognised {
+			if discovered.byName[file] {
+				c.notRecognised = append(c.notRecognised, file)
+			}
 			continue
 		}
 		charged++
@@ -734,12 +936,12 @@ func dcAdrCorpus(root string, tracked []string, screenBudget int, platform strin
 		id, hasID := dcRecordID(filepath.Base(file), title, hasTitle)
 		paths, unresolved := dcDeclaredGoverns(text)
 		if standing.kind == "" {
-			entry := dcUnreadable{file: file, status: standing.status, id: id, hasID: hasID}
+			entry := dcUnreadable{file: file, status: standing.status, id: id, hasID: hasID, taskFiles: dcTaskFilesFor(file, text, reader)}
 			// A frozen record whose effect could not be established still says what it would govern: its Governs header and
 			// every task file in its directories.
 			if standing.unproven != "" {
 				governs := append([]string{}, paths...)
-				for _, task := range dcTaskFilesFor(file, text, reader) {
+				for _, task := range entry.taskFiles {
 					if taskText, err := reader.text(task); err == nil {
 						governs = append(governs, dcAffectedFiles(taskText)...)
 					}
@@ -751,56 +953,28 @@ func dcAdrCorpus(root string, tracked []string, screenBudget int, platform strin
 		}
 		governs := append([]string{}, paths...)
 		number, hasNumber := dcAdrNumber(file, text)
-		type taskText struct{ path, text string }
-		texts := []taskText{}
-		for _, tasks := range dcTaskDirectoriesFor(file, number, hasNumber, reader) {
-			names, err := dcTaskNames(tasks.path, reader)
+		sharedDir, privateDirs := reader.taskDirectories(file, number, hasNumber)
+		shared := reader.sharedTasks(sharedDir)
+		unreadTasks := slices.Clip(shared.unread)
+		var owned []string
+		for _, directory := range privateDirs {
+			owned = append(owned, reader.taskPaths(directory)...)
+		}
+		claimed := shared.claims(reader, number, id, recordsPerDirectory[filepath.Dir(file)] == 1)
+		owned = append(owned, claimed...)
+		for _, task := range owned {
+			body, err := reader.text(task)
 			if err != nil {
+				// Only the directory can establish ownership for an unreadable task.
+				unreadTasks = append(unreadTasks, task)
 				continue
 			}
-			for _, name := range names {
-				taskPath := filepath.Join(tasks.path, name)
-				body, err := reader.text(taskPath)
-				switch {
-				case err != nil:
-				case tasks.owned:
-					governs = append(governs, dcAffectedFiles(body)...)
-				default:
-					texts = append(texts, taskText{taskPath, body})
-				}
-			}
-		}
-		// A shared tasks/ directory's file is this record's when it names the record; when none does, only a sole record beside
-		// the directory takes them. `number ?` in Node: record 0 is claimed by its id.
-		claimed := []taskText{}
-		switch {
-		case hasNumber && number != 0:
-			names := regexp.MustCompile(`[aA][dD][rR][-_ ]?0*` + strconv.Itoa(number) + `\b`)
-			for _, entry := range texts {
-				if names.MatchString(entry.text) {
-					claimed = append(claimed, entry)
-				}
-			}
-		case hasID && id != "":
-			for _, entry := range texts {
-				for _, ref := range dcReferencesIn(entry.text) {
-					if ref == id {
-						claimed = append(claimed, entry)
-						break
-					}
-				}
-			}
-		}
-		if len(claimed) == 0 && recordsPerDirectory[filepath.Dir(file)] == 1 {
-			claimed = texts
-		}
-		for _, entry := range claimed {
-			governs = append(governs, dcAffectedFiles(entry.text)...)
+			governs = append(governs, dcAffectedFiles(body)...)
 		}
 		c.records = append(c.records, &dcRecord{
 			file: file, title: dcRecordTitle(file, text), id: id, hasID: hasID, number: number, hasNumber: hasNumber,
 			standing: standing, governs: dcOrdered(governs), enforcedBy: dcDeclaredEnforcement(text), declares: dcOrdered(paths),
-			declared: paths, declaredUnresolved: unresolved,
+			declared: paths, declaredUnresolved: unresolved, taskFiles: dcOrdered(owned), unreadTasks: unreadTasks,
 		})
 	}
 	return c
@@ -850,21 +1024,24 @@ func dcRelativeWithinRoot(root, candidate string) string {
 // governing is decisionsGoverning for one path: the governing and graveyard records whose paths match it, and the unproven
 // records that declare it.
 func (c *dcCorpus) governing(file, root string) (governing, graveyard []*dcRecord, unproven []dcUnreadable) {
-	candidate := file
-	if filepath.IsAbs(candidate) {
-		candidate = dcRelativeWithinRoot(root, candidate)
-	}
-	candidate = strings.ReplaceAll(candidate, `\`, "/")
-	if candidate == "" || strings.HasPrefix(candidate, "..") || filepath.IsAbs(candidate) || driveRelative.MatchString(candidate) {
-		return nil, nil, nil
-	}
-	hits := func(governs []string) bool {
-		for _, declaration := range governs {
-			if dcPathMatchesDeclaration(candidate, declaration) {
-				return true
-			}
+	return c.governingPaths([]string{file}, root)
+}
+
+// Filter in corpus order so a decision matching multiple targets appears once.
+func (c *dcCorpus) governingPaths(files []string, root string) (governing, graveyard []*dcRecord, unproven []dcUnreadable) {
+	var candidates []string
+	for _, candidate := range files {
+		if filepath.IsAbs(candidate) {
+			candidate = dcRelativeWithinRoot(root, candidate)
 		}
-		return false
+		candidate = posixListed(candidate)
+		if candidate != "" && !strings.HasPrefix(candidate, "..") && !filepath.IsAbs(candidate) && !driveRelative.MatchString(candidate) {
+			candidates = append(candidates, candidate)
+		}
+	}
+	targets := dcPathSet{files: candidates}
+	hits := func(governs []string) bool {
+		return slices.ContainsFunc(governs, targets.matches)
 	}
 	for _, record := range c.records {
 		switch {

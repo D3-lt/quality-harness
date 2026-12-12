@@ -6,14 +6,14 @@ package hooks
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/D3-lt/quality-harness/core/internal/standalone"
 )
 
 // pluginRoot is where the plugin lives, as the host names it.
@@ -210,24 +210,29 @@ func listedReadme(directory string, names []string) string {
 	return ""
 }
 
-func underFrozenArchive(root string, dirParts []string, cache map[string]frozen, listed []string) frozen {
+// Preserve both spellings of a case-colliding catalog. A lookup by directory
+// avoids walking the Git listing once per ADR with a separate tasks directory.
+func archiveReadmes(listed []string) map[string][]string {
+	readmes := map[string][]string{}
+	for _, rel := range listed {
+		at := strings.LastIndexByte(rel, '/')
+		name := rel[at+1:]
+		if strings.ToLower(name) == "readme.md" {
+			dir := rel[:max(0, at)]
+			readmes[dir] = append(readmes[dir], name)
+		}
+	}
+	return readmes
+}
+
+func underFrozenArchive(root string, dirParts []string, cache map[string]frozen, readmes map[string][]string) frozen {
 	unknown := false
 	for depth := 0; depth < len(dirParts); depth++ {
 		key := strings.Join(dirParts[:depth], "/")
-		prefix := ""
-		if depth > 0 {
-			prefix = key + "/"
-		}
 		if _, ok := cache[key]; !ok {
 			state := notFrozen
-			names := []string{}
-			for _, rel := range listed {
-				if strings.HasPrefix(rel, prefix) && !strings.Contains(rel[len(prefix):], "/") {
-					names = append(names, rel[len(prefix):])
-				}
-			}
 			directory := filepath.Join(append([]string{root}, dirParts[:depth]...)...)
-			readme := listedReadme(directory, names)
+			readme := listedReadme(directory, readmes[key])
 			if readme == readmeUnknown {
 				state = frozenUnknown
 			} else if readme != "" {
@@ -260,6 +265,12 @@ func underFrozenArchive(root string, dirParts []string, cache map[string]frozen,
 
 // unmarkedArchives: archive-named directories holding records or tasks with no Lifecycle marker above them, by the name test.
 func unmarkedArchives(root string, listing []string) []string {
+	return unmarkedArchivesFor(root, listing, nil)
+}
+
+// A full corpus query knows exactly which files were recognised. SessionStart
+// reads no record bodies, so it continues to use the filename hints.
+func unmarkedArchivesFor(root string, listing []string, recognised map[string]bool) []string {
 	if listing == nil {
 		return nil
 	}
@@ -273,6 +284,7 @@ func unmarkedArchives(root string, listing []string) []string {
 		}
 	}
 	cache := map[string]frozen{}
+	var readmes map[string][]string
 	found := map[string]bool{}
 	for _, rel := range listed {
 		if !markdownFile.MatchString(rel) || readmeFile.MatchString(rel) {
@@ -297,6 +309,9 @@ func unmarkedArchives(root string, listing []string) []string {
 		task := tasksSegment.MatchString(rel)
 		last := parts[len(parts)-1]
 		record := recordShaped.MatchString(last) || specName(last)
+		if recognised != nil {
+			record = recognised[dcListedAbsolute(root, rel)]
+		}
 		if !record && !task {
 			continue
 		}
@@ -307,7 +322,10 @@ func unmarkedArchives(root string, listing []string) []string {
 			if !archiveDirectoryName.MatchString(asciiLower(parts[depth-1])) {
 				continue
 			}
-			if underFrozenArchive(root, parts[:depth+1], cache, listed) == notFrozen {
+			if readmes == nil {
+				readmes = archiveReadmes(listed)
+			}
+			if underFrozenArchive(root, parts[:depth+1], cache, readmes) == notFrozen {
 				found[strings.Join(parts[:depth], "/")] = true
 			}
 			break
@@ -365,36 +383,10 @@ func staleVersionNotice() string {
 		return ""
 	}
 	running := m[1]
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return ""
-	}
-	cache := filepath.Join(home, ".claude", "plugins", "cache", "quality-harness", "quality-harness")
-	entries, err := os.ReadDir(cache)
-	if err != nil {
-		return ""
-	}
-	order := func(name string) int {
-		p := versionName.FindStringSubmatch(name)
-		if p == nil {
-			return -1
-		}
-		a, _ := strconv.Atoi(p[1])
-		b, _ := strconv.Atoi(p[2])
-		c, _ := strconv.Atoi(p[3])
-		return a*1000000 + b*1000 + c
-	}
-	newest := ""
-	for _, e := range entries {
-		name := e.Name()
-		if !exists(filepath.Join(cache, name, "scripts", "lifecycle.mjs")) {
-			continue
-		}
-		if newest == "" || order(name) > order(newest) {
-			newest = name
-		}
-	}
-	if newest == "" || order(newest) <= order(running) {
+	newest := newestPlugin(pluginCache(), func(p string) bool {
+		return exists(filepath.Join(p, "scripts", "qh-hook.sh")) || exists(filepath.Join(p, "scripts", "lifecycle.mjs"))
+	})
+	if !newerVersion(newest, running) {
 		return ""
 	}
 	return fmt.Sprintf("Heads up: this session is running quality-harness %s, but %s is installed. ", running, newest) +
@@ -474,9 +466,8 @@ func sessionOrientation(cwd string, say func(text, root string) bool, mark bool)
 			"(the `execution` skill's \"Read and edit in batches\").")
 	}
 	if check != "" || corpusLook != "false" {
-		notice := run(10*time.Second, root, nil, "", "node", filepath.Join(pluginRoot(), "scripts", "install-notices.mjs"))
-		if notice.err == nil && notice.status == 0 && notice.stdout != "" {
-			standing(notice.stdout + " Run the sync CLI before relying on a standalone copy.")
+		if notice := standalone.ShadowNotice(pluginRoot(), root); notice != "" {
+			standing(notice + " Run the sync CLI before relying on a standalone copy.")
 		}
 	}
 	return strings.Join(lines, "\n\n")
@@ -502,23 +493,13 @@ func appendEnvFile(file, text string) error {
 
 // publishHookExports are the POSIX shell lines that add git's publish hook for a session (ADR-066 T2).
 func publishHookExports() string {
-	node, err := exec.LookPath("node")
-	if err != nil {
-		node = "node"
-	}
-	script := filepath.Join(pluginRoot(), "scripts", "publish-hook.mjs")
+	script := filepath.ToSlash(filepath.Join(pluginRoot(), "scripts", "qh-hook.sh"))
 	quote := func(v string) string { return "'" + strings.ReplaceAll(v, "'", `'\''`) + "'" }
-	single := func(v string) string {
-		return "'" + strings.ReplaceAll(strings.ReplaceAll(v, `\`, "/"), "'", `'\''`) + "'"
-	}
-	runLine := func(event string) string {
-		return "n=" + single(node) + `; [ -x "$n" ] || n=$(command -v node) || n=; ` +
-			`[ -n "$n" ] && [ -f ` + single(script) + ` ] || { echo "quality-harness: git's publish hook could not start ` +
-			`(node or its script is gone), so this ` + event + ` was not judged" >&2; exit 0; }; exec "$n" ` + single(script) + " " + event
-	}
+	command := "sh " + quote(script) + " publish-hook post-commit" +
+		` || { echo "quality-harness: git's post-commit observer could not start" >&2; exit 0; }`
 	entries := [][2]string{
 		// ADR-128 T2: the sha of each commit git makes for this session, which the branch-state brief reads. It refuses nothing.
-		{"hook.qh-commit-made.command", runLine("post-commit")},
+		{"hook.qh-commit-made.command", command},
 		{"hook.qh-commit-made.event", "post-commit"},
 		{"hook.qh-commit-made.enabled", "true"},
 	}

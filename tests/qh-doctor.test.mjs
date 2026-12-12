@@ -128,7 +128,7 @@ test('the operating skill points at the command and enumerates nothing', () => {
   // first version and it could not be shown able to fail: the name appears twice,
   // so a mutation removing either one left the other and the mutant survived.
   // A reader needs a line they can paste, which is the stronger claim anyway.
-  assert.match(skill, /^\s+node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/qh-doctor\.mjs"$/m,
+  assert.match(skill, /^\s+"\$\{CLAUDE_PLUGIN_ROOT\}\/bin\/qh" qh-doctor$/m,
     'the skill must give a runnable invocation, not just name the command')
   assert.doesNotMatch(skill, NAMES_A_COUNT,
     'a count here is the rot this record exists to prevent — ask qh-doctor instead')
@@ -145,7 +145,7 @@ test('the plugin README points at the command and enumerates nothing', () => {
   // Same correction as the skill's: `/qh-doctor/` matched a second, prose mention,
   // so a mutation on the invocation left the assertion green. The door must give a
   // line a reader can paste.
-  assert.match(readme, /^\s+node "\$\(qh-root\)\/scripts\/qh-doctor\.mjs"$/m,
+  assert.match(readme, /^\s+qh qh-doctor$/m,
     'the door must give a runnable invocation, not just name the command')
   assert.doesNotMatch(readme, NAMES_A_COUNT,
     'a count here rots on the next release — ask qh-doctor instead')

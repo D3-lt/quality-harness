@@ -12,10 +12,10 @@ never substituted there. Run `qh-root` and use what it prints in place of it.
 
 **Ask, do not remember.** Everything countable about an install is a command away:
 
-    node "${CLAUDE_PLUGIN_ROOT}/scripts/qh-doctor.mjs"
+    "${CLAUDE_PLUGIN_ROOT}/bin/qh" qh-doctor
 
 It prints the resolved root and version, what the plugin ships, every home gate
-classified, drift, and the lint's severity split. Exit `0` nothing to act on, `1` a
+classified, drift and the lint's severity policy. Exit `0` nothing to act on, `1` a
 copy is installed, `2` could not look.
 
 This page holds only what that command cannot print. If you find yourself about to
@@ -35,7 +35,7 @@ narrower than it is.
   release ever updates. It is the one state that is a finding, and it is not
   cosmetic: a standalone gate has been measured passing a record the plugin's own
   gate rejected. Repair it with
-  `node "${CLAUDE_PLUGIN_ROOT}/scripts/sync-standalone.mjs" --link --apply`.
+  `"${CLAUDE_PLUGIN_ROOT}/bin/qh" sync-standalone --link --apply`.
 - **Anything else is `unidentifiable`, and that is an answer, not a gap.** The
   plugin refuses to characterise a file it cannot prove it wrote (ADR-019). Another
   tool's binary living in the same directory is not yours to touch.
@@ -65,16 +65,14 @@ Two calls still earn their place when the answer surprises you:
 1. `which <gate>` — a forwarder means current by construction; a real file under a
    version directory is pinned to whatever was installed when the session started,
    and needs `/reload-plugins`.
-2. `node "${CLAUDE_PLUGIN_ROOT}/scripts/qh-doctor.mjs"` — the fuller inventory:
-   what is installed, and how many findings block versus advise.
+2. `"${CLAUDE_PLUGIN_ROOT}/bin/qh" qh-doctor` lists the installed commands,
+   identifies stale copies and reports which installation is active.
 
 ## Severity is a word, and the word is checkable
 
-`errors.append(...)` fails the lint. `errors.advise(...)` does not. "The gate
-complained" and "the gate refused" are different statements, and the split moves
-between releases — `qh-doctor` prints the current one. Never quote it from memory,
-and never harden it in prose: instructing an agent that advice is a blocker trains
-it to stop on findings the gate deliberately softened.
+Read the complete `adr-lint` output and its exit code. An error fails the lint.
+Advice alone leaves it passing. Findings can change severity between releases,
+so use the gate that ran to decide what needs fixing.
 
 The other direction is the same defect: instructing an agent that advice is
 skippable trains it to filter `advice:` out of the output and then claim the gate
@@ -93,7 +91,7 @@ reads never mentioned it.
 
 ## What your own ledgers say, in counts
 
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/ledger-report.mjs [--json]` reads this checkout's ledgers and prints
+`"${CLAUDE_PLUGIN_ROOT}/bin/qh" ledger-report [--json]` reads this checkout's ledgers and prints
 which of this plugin's skills its sessions invoked, how often `qh-check` reused a pass on the same tree
 (with the saving as an estimate), and the checks it ran. Counts only — no content, no paths — so it is
 the thing to paste when the maintainers ask what the harness costs you. A ledger it could not read

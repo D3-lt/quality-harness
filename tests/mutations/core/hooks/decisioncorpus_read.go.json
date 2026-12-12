@@ -46,8 +46,8 @@
       "tests": [
         "tests/decision-context-replay.test.mjs"
       ],
-      "from": "\t\tif charged >= dcRecordBudget {",
-      "to": "\t\tif charged > dcRecordBudget {",
+      "from": "\t\tif charged >= recordBudget {",
+      "to": "\t\tif charged > recordBudget {",
       "only": "^(?:the core gives the decision context Node gives over every replayed corpus)$"
     }
   ]

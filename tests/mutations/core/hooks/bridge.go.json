@@ -1,13 +1,13 @@
 {
   "mutations": [
     {
-      "label": "ADR-135 T4: the branch-state bridge spawns the Node CLI again",
+      "label": "ADR-135 T4: the native branch-state bridge declines its registration",
       "file": "core/hooks/bridge.go",
       "tests": [
         "tests/branch-state-native.test.mjs"
       ],
       "from": "\t\treturn RunBranchState(args, os.Stdin, os.Stdout)",
-      "to": "\t\tscript = \"branch-state.mjs\"",
+      "to": "\t\treturn 2",
       "only": "^(?:the branch-state registration spawns no node)$"
     },
     {
@@ -20,13 +20,13 @@
       "to": "if reason := readOnlyVerdict(input); false {"
     },
     {
-      "label": "Go cutover: a bridge consumes the host cleanup margin",
+      "label": "Go cutover: an unsupported shell script is silently accepted",
       "file": "core/hooks/bridge.go",
       "tests": [
-        "tests/native-hooks.test.mjs"
+        "tests/qh-launcher.test.mjs"
       ],
-      "from": "budget = 114 * time.Second",
-      "to": "budget = 120 * time.Second"
+      "from": "fmt.Fprintln(os.Stderr, \"quality-harness: unsupported shell hook:\", name)\n\t\treturn 2",
+      "to": "fmt.Fprintln(os.Stderr, \"quality-harness: unsupported shell hook:\", name)\n\t\treturn 0"
     }
   ]
 }

@@ -11,7 +11,7 @@ Each upstream regression test independently failed on the buggy revision and pas
 
 ## A follow-up after the fixes were known
 
-Two of the missed bugs involved an observer that promised to leave the subject's public behavior intact. We implemented [compare_observer](../../../plugin/skills/mutation-audit/observer_check.py) and chose these cases **after seeing the fixes**. Each trial reads two independent untouched subjects and a third subject after the observer runs. The readout is finite and detached from the subject. If the controls disagree the result is unstable.
+Two of the missed bugs involved an observer that promised to leave the subject's public behavior intact. We implemented [compare_observer](observer_check.py) and chose these cases **after seeing the fixes**. Each trial reads two independent untouched subjects and a third subject after the observer runs. The readout is finite and detached from the subject. If the controls disagree the result is unstable.
 
 | Operation | Untouched controls on the buggy revision | After the operation on the buggy revision | Fix and both control revisions |
 | --- | --- | --- | --- |

@@ -8,6 +8,9 @@ import tarfile
 import zipfile
 
 LIMIT = 64 * 1024 * 1024
+# Five native targets share one ZIP. Keep the download cap independent from
+# the bound on expansion, and still compare every file to its exact source.
+EXPANDED_LIMIT = 128 * 1024 * 1024
 
 
 SURFACES = {"agents", "bin", "evals", "hooks", "lib", "scripts", "skills", "templates", "workflows"}
@@ -21,7 +24,7 @@ def bundle(mode, source, assets, destination):
             name = member.name
             if (not member.isfile() or name.startswith(("/", "\\"))
                     or "\\" in name or ":" in name or ".." in name.split("/")
-                    or (name not in (".claude-plugin/plugin.json", "README.md")
+                    or (name not in (".claude-plugin/plugin.json", "README.md", "THIRD_PARTY_NOTICES.txt")
                         and name.split("/")[0] not in SURFACES)):
                 raise ValueError("unsupported plugin source entry: " + name)
             expected[name] = (archive.extractfile(member).read(), member.mode & 0o777)
@@ -50,7 +53,7 @@ def bundle(mode, source, assets, destination):
         names = [entry.filename for entry in entries]
         if len(set(names)) != len(names) or set(names) != set(expected):
             raise ValueError("plugin archive contains missing, duplicate or unexpected paths")
-        if sum(entry.file_size for entry in entries) > LIMIT:
+        if sum(entry.file_size for entry in entries) > EXPANDED_LIMIT:
             raise ValueError("expanded plugin archive exceeds its size bound")
         for entry in entries:
             content, permissions = expected[entry.filename]

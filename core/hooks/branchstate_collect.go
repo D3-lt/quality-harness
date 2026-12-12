@@ -140,7 +140,12 @@ func bsRun(timeout time.Duration, dir string, env map[string]string, stdin strin
 		end()
 	}
 	trace.ended(traced, err, done())
-	res := runResult{status: -1, stdout: out.String(), stderr: errOut.String()}
+	res := runResult{status: -1}
+	// If adoption failed and the grace expired, Wait may still be copying
+	// output. Only a completed wait gives us ownership of these buffers.
+	if traced == cmd {
+		res.stdout, res.stderr = out.String(), errOut.String()
+	}
 	if ctx.Err() == context.DeadlineExceeded {
 		res.timedOut = true
 		res.err = ctx.Err()

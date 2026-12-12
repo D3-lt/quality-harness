@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -33,27 +34,56 @@ func (in ExtractIn) hasher() int {
 	return in.Hasher
 }
 
+// Locks ask for every test in a file. Parse declarations once per source,
+// preserving the precedence of functions, methods, then subtests.
+type goDeclaration struct {
+	after   int
+	subtest bool
+}
+type goFile struct {
+	names  []string
+	byName map[string]goDeclaration
+}
+
+func (m *Memo) goFile(text string) goFile {
+	build := func() goFile {
+		in := GoMatchesIn{Text: text}
+		f := goFile{names: []string{}, byName: map[string]goDeclaration{}}
+		add := func(matches GoMatchesOut, subtest bool) {
+			for _, v := range matches.Matches {
+				if _, seen := f.byName[v.Name]; !seen {
+					f.names = append(f.names, v.Name)
+					f.byName[v.Name] = goDeclaration{after: v.AfterByte, subtest: subtest}
+				}
+			}
+		}
+		add(GoFuncTests(in), false)
+		add(GoMethodTests(in), false)
+		add(GoTRuns(in), true)
+		return f
+	}
+	if m == nil {
+		return build()
+	}
+	return m.goFiles.get(text, build)
+}
+
+func (m *Memo) pythonFile(text string) PyOut {
+	parse := func() PyOut { return PythonFunctions(PyIn{Text: text}) }
+	if m == nil {
+		return parse()
+	}
+	return m.pyFiles.get(text, parse)
+}
+
 // ExtractTestNames is extract_test_names.
 func (m *Memo) ExtractTestNames(in ExtractIn) ExtractOut {
 	text := in.Text
 	switch {
 	case in.Python:
-		return ExtractOut{Names: PythonFunctions(PyIn{Text: text}).Names, Handled: true}
+		return ExtractOut{Names: slices.Clone(m.pythonFile(text).Names), Handled: true}
 	case in.Go:
-		names, seen := []string{}, map[string]bool{}
-		for _, list := range [][]GoMatch{
-			GoFuncTests(GoMatchesIn{Text: text}).Matches,
-			GoMethodTests(GoMatchesIn{Text: text}).Matches,
-			GoTRuns(GoMatchesIn{Text: text}).Matches,
-		} {
-			for _, m := range list {
-				if !seen[m.Name] {
-					seen[m.Name] = true
-					names = append(names, m.Name)
-				}
-			}
-		}
-		return ExtractOut{Names: names, Handled: true}
+		return ExtractOut{Names: slices.Clone(m.goFile(text).names), Handled: true}
 	case in.Rust:
 		return ExtractOut{Names: afterNames(m.iterRustTests(text)), Handled: true}
 	case in.Swift:
@@ -115,29 +145,21 @@ func (m *Memo) ExtractTestBody(in BodyIn) BodyOut {
 	res := func(s string, ok bool) BodyOut { return BodyOut{s, ok} }
 	switch {
 	case in.Python:
-		py := PythonFunctions(PyIn{Text: text})
+		py := m.pythonFile(text)
 		if sp, ok := py.Bodies[name]; ok {
 			return res(textx.Slice(text, sp.Start, sp.End), true)
 		}
 		return BodyOut{}
 	case in.Go:
+		decl, ok := m.goFile(text).byName[name]
+		if !ok {
+			return BodyOut{}
+		}
 		masked := m.MaskLockNoncode(text, MaskOpts{Go: true})
-		for _, m := range GoFuncTests(GoMatchesIn{Text: text}).Matches {
-			if m.Name == name {
-				return res(spanFromParen(text, masked, m.AfterByte))
-			}
+		if decl.subtest {
+			return res(spanFromFirstBrace(text, masked, decl.after))
 		}
-		for _, m := range GoMethodTests(GoMatchesIn{Text: text}).Matches {
-			if m.Name == name {
-				return res(spanFromParen(text, masked, m.AfterByte))
-			}
-		}
-		for _, m := range GoTRuns(GoMatchesIn{Text: text}).Matches {
-			if m.Name == name {
-				return res(spanFromFirstBrace(text, masked, m.AfterByte))
-			}
-		}
-		return BodyOut{}
+		return res(spanFromParen(text, masked, decl.after))
 	case in.Rust:
 		masked := m.MaskLockNoncode(text, MaskOpts{RustRaw: true})
 		for _, f := range m.iterRustTests(text) {

@@ -62,36 +62,32 @@ under `~/.claude/plugins/cache/quality-harness/quality-harness/<version>/` and p
 directory except the one `installed_plugins.json` names is safe; the forwarders below resolve the
 newest by reading that file first.
 
-**Forwarders follow; copies do not.** If you created `~/.claude/bin/` entries with
-`sync-standalone.mjs --link --apply`, they resolve the newest install at every call and need nothing
-from you. If something on the machine wrote *copies* there instead, they are now one release behind
-and the session-start notice will say so. Replace them:
+**Move old launchers to the new bundle.** From the updated plugin's session,
+preview the changes and then install forwarders. If a standalone copy shadows
+`qh`, use the new bundle's absolute `bin/qh` path for both calls.
 
 ```bash
-node "$(qh-root)/scripts/sync-standalone.mjs"                  # reports, writes nothing
-node "$(qh-root)/scripts/sync-standalone.mjs" --link           # reports what --link would install, writes nothing
-node "$(qh-root)/scripts/sync-standalone.mjs" --link --apply   # replaces each gate with a forwarder
+qh sync-standalone --link
+qh sync-standalone --link --apply
 ```
 
-Never `--apply` without `--link`; that writes another copy, stale by the next release.
+Forwarders find the active installation on each call. If you use `--apply`
+alone, new launchers pin the current bundle and still need that directory on
+disk. For scripts you maintain, replace calls like `node …/scripts/work-next.mjs`
+with `qh work-next`, and invoke gates such as `adr-lint` directly. Use
+`qh --help` for the list of commands.
 
 ## Claude Desktop after an update
 
-The Desktop registration in `claude_desktop_config.json` names an absolute path to `qh-mcp`, and
-nothing updates that line.
+In `claude_desktop_config.json`, change the server command to the native
+bundle's absolute `bin/qh-mcp` path and remove any Python interpreter and
+script arguments. On Windows, use the Git Bash command in [mcp.md](mcp.md).
+A path inside the plugin cache pins the named version. Update that path
+when you upgrade. If you build locally, point the client at the new output
+directory after each build.
 
-- **Path under the plugin cache** (`.../2.63.0/bin/qh-mcp`): Desktop keeps running 2.63.0,
-  silently, until you edit the version in the path and restart Desktop. Ask a gate through the
-  client — any tool's output carries the version of the tree it loaded — or run the probe in
-  [mcp.md](mcp.md) against the new path first.
-- **Path into a git checkout**: Desktop runs whatever is on disk at call time. `git pull` is the
-  update. The cost is that it also runs a checkout mid-edit, mid-rebase, or with a mutation
-  campaign in flight — a gate with a finding deliberately removed, spawned by a client that cannot
-  see the tree. If you develop the plugin on the same machine you use it from Desktop, point
-  Desktop at the cache and accept the re-point.
-
-Either way: **restart Desktop.** The config is read at startup, and an unrestarted Desktop looks
-exactly like a broken server.
+Run the [stdio probe](mcp.md) against the new path and restart Desktop so
+it reads the changed configuration.
 
 ## Records after an update
 
@@ -99,11 +95,9 @@ An update never invalidates evidence. A Verification Log entry binds a run to th
 — date, sha, exit code, a digest of the command — and no gate version appears in it, so a newer
 `adr-verify` reads every older entry as it was.
 
-What an update *can* do is report findings on a record that was clean before, because a gate
-learned to see something. Read those as the gate improving, not the record regressing. The
-findings that fail and the ones that only advise are printed separately;
-`node "$(qh-root)/scripts/qh-doctor.mjs"` shows the split for the version you now have. **Never
-edit a log to satisfy a new advisory** — re-run on a clean tree, or leave the row and say why.
+An updated gate can flag a problem in a record that passed previously. Read the
+findings and the exit code to distinguish errors from advice. **Never edit a log
+to satisfy a new advisory.** Re-run on a clean tree or explain why you left the row.
 
 ## Rolling back
 
@@ -123,6 +117,6 @@ is no supported pin. Two things that do work:
 
 ## Updating a checkout you develop in
 
-`git pull`, then `bash scripts/selftest.sh` before trusting anything, and call every gate by its
-working-tree path (`python3 plugin/bin/adr-lint`) — a bare name still reaches the *installed*
-release, which after a pull is the older one.
+After updating the checkout, follow the [local build instructions](INSTALL.md#developing-the-plugin-itself)
+with a fresh directory. Use that directory's `bin/` paths for verification.
+The maintainer gate is `bash scripts/selftest.sh`.

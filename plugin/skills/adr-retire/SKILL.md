@@ -32,13 +32,13 @@ decision effect controls whether a choice still governs. Archive is not a synony
   stem or path; archive pointers and unrelated external files are never backlog destinations.
 - A backlog that became an index keeps each closed section's heading, with its text moved verbatim to an archive file and a
   receipt line under the heading: `Archived: [name](path)`, at the start of the line, the path relative to the backlog file.
-  `adr-debt` reads a receipt from the backlog and from every file those lines link to (`plugin/bin/adr-debt:438-457`); a
-  link it cannot read, or one that leaves the git root, adds nothing, so a receipt moved there and linked any other way is
-  read as missing.
+  `adr-debt` checks the backlog and follows its direct `Archived:` links inside the Git root.
+  A receipt in a file it cannot read, a file outside the repository, or a file linked any other way
+  counts as missing.
 
 ## Workflow
 
-0. Run `node ${CLAUDE_PLUGIN_ROOT}/scripts/adr-state.mjs` first. Retirement is a question about the
+0. Run `"${CLAUDE_PLUGIN_ROOT}/bin/qh" adr-state` first. Retirement is a question about the
    corpus as a whole, and this is the view of it: what still governs, what was already replaced, and
    which supersessions point at records that are not there. A candidate that still governs code is a
    different decision from one nothing points at any more.
@@ -93,7 +93,7 @@ the awkward half still active and still governing code.
 Before retiring, enumerate the class with a command rather than from the record
 in front of you:
 
-- `node ${CLAUDE_PLUGIN_ROOT}/scripts/adr-state.mjs` reports supersessions whose
+- `"${CLAUDE_PLUGIN_ROOT}/bin/qh" adr-state` reports supersessions whose
   replacement is missing, and decisions nothing points at the code — both are
   retirement classes, already computed.
 - Grep the corpus for the same `Superseded by` target: one replacement usually

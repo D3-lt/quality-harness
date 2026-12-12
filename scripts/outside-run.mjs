@@ -145,6 +145,14 @@ function option(argv, name) {
   return index >= 0 ? argv[index + 1] : undefined
 }
 
+// The previous major shipped a separate probe. Testing that retained source
+// on a native release would compare the old readers on both sides.
+export function probeCommand(plugin, core, baselineTag) {
+  return /^v[1-3]\./.test(baselineTag ?? '')
+    ? [process.execPath, path.join(plugin, 'scripts', 'corpus-probe.mjs')]
+    : [core, 'corpus-probe']
+}
+
 async function main(argv) {
   const candidateCore = option(argv, '--candidate-core')
   const out = path.resolve(option(argv, '--out') ?? 'outside-run.json')
@@ -186,8 +194,9 @@ async function main(argv) {
     probe: (side, entry) => {
       const plugin = side === 'before' ? path.join(base, 'plugin') : path.join(root, 'plugin')
       const core = side === 'before' ? baseCore : path.resolve(candidateCore)
-      const run = spawnSync(process.execPath, [path.join(plugin, 'scripts', 'corpus-probe.mjs'), '--json'], {
-        cwd: dirOf(entry), env: { ...env, QUALITY_HARNESS_QH_BIN: core }, encoding: 'utf8', timeout: CHILD_TIMEOUT_MS,
+      const [bin, probe] = probeCommand(plugin, core, side === 'before' ? tag : undefined)
+      const run = spawnSync(bin, [probe, '--json'], {
+        cwd: dirOf(entry), env: { ...env, CLAUDE_PLUGIN_ROOT: plugin, QUALITY_HARNESS_QH_BIN: core }, encoding: 'utf8', timeout: CHILD_TIMEOUT_MS,
         maxBuffer: 256 * 1024 * 1024, windowsHide: true,
       })
       if (run.error || run.status !== 0) return { error: `${side} probe ${failed('corpus-probe', run)}` }
@@ -196,7 +205,7 @@ async function main(argv) {
     },
     attest: entry => {
       const { before, after } = files(entry)
-      const run = spawnSync(process.execPath, [path.join(root, 'plugin', 'scripts', 'corpus-probe.mjs'), '--attest', `ci-windows-${entry.shape ?? entry.id}`, after, '--since', before], {
+      const run = spawnSync(path.resolve(candidateCore), ['corpus-probe', '--attest', `ci-windows-${entry.shape ?? entry.id}`, after, '--since', before], {
         encoding: 'utf8', timeout: CHILD_TIMEOUT_MS, windowsHide: true,
       })
       try { return run.status === 0 ? JSON.parse(run.stdout) : { error: failed('corpus-probe --attest', run) } } catch { return { error: 'corpus-probe --attest printed no JSON' } }

@@ -1,0 +1,227 @@
+package hooks
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"time"
+)
+
+// Process describes a bounded gate or tool invocation. Nil output streams
+// are captured, nil Env inherits the parent, and nil Stdin reads EOF.
+type Process struct {
+	Context        context.Context
+	Name           string
+	Args           []string
+	Dir            string
+	Env            []string
+	Stdin          io.Reader
+	Stdout, Stderr io.Writer
+	Combined       bool // send stderr to stdout instead
+	Timeout        time.Duration
+	Grace          time.Duration // optional time to stop cooperatively on POSIX
+	Interrupt      <-chan os.Signal
+	// OnStart, if set, records the fence's ownership of a scratch worktree
+	// before the fence can run (ADR-076). It requires nil Stdin.
+	OnStart func(pid int) error
+}
+
+// ProcessResult separates a completed nonzero exit from inability to run.
+// Left reports descendants observed after the command ended, Ended whether
+// cleanup of its group/job was confirmed before the caller can remove files.
+type ProcessResult struct {
+	PID                   int
+	Code                  int
+	Signal                string
+	Stdout, Stderr        string
+	TimedOut, Left, Ended bool
+	Interrupt             os.Signal
+	Err                   error
+}
+
+// BashExecutable returns Git Bash on Windows, skipping WSL launchers.
+func BashExecutable() string {
+	name, ok := shkResolveBash(shkPlatform(), os.LookupEnv, func(p string) bool { info, err := os.Stat(p); return err == nil && info.Mode().IsRegular() })
+	if !ok {
+		return ""
+	}
+	found, err := exec.LookPath(name)
+	if err != nil {
+		return ""
+	}
+	return found
+}
+
+func pendingSignal(stop <-chan os.Signal) os.Signal {
+	select {
+	case sig := <-stop:
+		return sig
+	default:
+		return nil
+	}
+}
+
+// RunBounded uses the same process groups and Windows jobs as shell hooks.
+// The deadline covers the output pipes even if the group leader exits first.
+func RunBounded(in Process) ProcessResult {
+	result := ProcessResult{Code: -1, Ended: true}
+	if in.Timeout <= 0 || (in.OnStart != nil && in.Stdin != nil) {
+		result.Err = errors.New("a positive deadline and an available ownership channel are required")
+		return result
+	}
+	parent := in.Context
+	if parent == nil {
+		parent = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(parent, in.Timeout)
+	defer cancel()
+	pending := func() error {
+		if result.Interrupt = pendingSignal(in.Interrupt); result.Interrupt != nil {
+			return context.Canceled
+		}
+		return ctx.Err()
+	}
+	if err := pending(); err != nil {
+		result.Err = err
+		result.TimedOut = errors.Is(err, context.DeadlineExceeded)
+		return result
+	}
+	cmd := exec.Command(in.Name, in.Args...)
+	cmd.Env, cmd.Dir, cmd.Stdin = in.Env, in.Dir, in.Stdin
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = in.Stdout, in.Stderr
+	if cmd.Stdout == nil {
+		cmd.Stdout = &stdout
+	}
+	if in.Combined {
+		cmd.Stderr = cmd.Stdout
+	} else if cmd.Stderr == nil {
+		cmd.Stderr = &stderr
+	}
+	if cmd.Stdout != os.Stdout && cmd.Stderr != os.Stderr {
+		hideWindow(cmd)
+	}
+	// A detached descendant may be holding a pipe even after its group ends.
+	cmd.WaitDelay = time.Second
+	shkOwnTree(cmd)
+	release, err := fenceBarrier(cmd, in.OnStart)
+	if err != nil {
+		result.Err = err
+		return result
+	}
+	trace := startProcessTrace(cmd, "", "attempt")
+	if err = pending(); err == nil {
+		err = cmd.Start()
+	}
+	if err != nil {
+		_ = release(false)
+		result.TimedOut = errors.Is(err, context.DeadlineExceeded)
+		trace.ended(cmd, err, result.TimedOut)
+		result.Err = err
+		return result
+	}
+	trace.started(cmd)
+	result.PID = cmd.Process.Pid
+	var tree *winTree
+	if in.OnStart != nil {
+		err = in.OnStart(cmd.Process.Pid)
+		// The owner write may block. Do not release an already-cancelled
+		// command through the barrier, even if its owner was published.
+		if err == nil {
+			err = pending()
+		}
+	}
+	if err == nil {
+		tree, err = fenceAdopt(cmd)
+	}
+	defer shkReleaseTree(tree)
+	if gateErr := release(err == nil); err == nil {
+		err = gateErr
+	}
+	if err != nil {
+		_ = cmd.Process.Kill()
+		reaped := winReap(cmd, winReapGrace)
+		result.TimedOut = errors.Is(err, context.DeadlineExceeded)
+		trace.ended(reaped, err, result.TimedOut)
+		result.Ended = reaped.ProcessState != nil
+		result.Err = fmt.Errorf("could not start owned command: %w", err)
+		return result
+	}
+
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	select {
+	case err = <-done:
+	case result.Interrupt = <-in.Interrupt:
+		result.Err = context.Canceled
+	case <-ctx.Done():
+		result.Err = ctx.Err()
+	}
+	if result.Err != nil {
+		err = stopFence(cmd, tree, result.Interrupt, in.Grace, done)
+	} else {
+		// If both arms were ready, prefer cancellation over an apparent pass.
+		result.Err = pending()
+	}
+	result.Left, result.Ended = fenceSettle(cmd, tree)
+	result.Stdout, result.Stderr = stdout.String(), stderr.String()
+	result.TimedOut = errors.Is(result.Err, context.DeadlineExceeded)
+	trace.ended(cmd, err, result.TimedOut)
+	var exit *exec.ExitError
+	switch {
+	case errors.As(err, &exit):
+		result.Code = exit.ExitCode()
+		result.Signal = shkSignalName(exit.ProcessState)
+	case errors.Is(err, exec.ErrWaitDelay):
+		// A pipe remained open after the leader exited. Its holder may
+		// have left the owned group, in which case cleanup is unproven.
+		if !result.Left {
+			result.Ended = false
+		}
+		result.Left = true
+		if result.Err == nil {
+			result.Code = 0
+		}
+	case err != nil:
+		if result.Err == nil {
+			result.Err = err
+		}
+	case result.Err == nil:
+		result.Code = 0
+	}
+	return result
+}
+
+func stopFence(cmd *exec.Cmd, tree *winTree, signal os.Signal, grace time.Duration, done <-chan error) error {
+	if grace > 0 && forwardFenceSignal(cmd, signal) {
+		select {
+		case err := <-done:
+			return err
+		case <-time.After(grace):
+		}
+	}
+	shkEndTree(cmd, tree)
+	// If terminating the group failed, still stop the immediate child.
+	_ = cmd.Process.Kill()
+	return <-done
+}
+
+// StartDetached starts a separately bounded worker that owns its own log
+// and lease. The launch is traced as released, never as completed.
+func StartDetached(cmd *exec.Cmd) (int, error) {
+	detach(cmd)
+	trace := startProcessTrace(cmd, "", "attempt")
+	if err := cmd.Start(); err != nil {
+		trace.ended(cmd, err, false)
+		return 0, err
+	}
+	trace.started(cmd)
+	pid := cmd.Process.Pid
+	err := cmd.Process.Release()
+	trace.released(err)
+	return pid, err
+}

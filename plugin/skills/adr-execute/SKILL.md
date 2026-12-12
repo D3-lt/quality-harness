@@ -82,8 +82,8 @@ never with cmd.exe. A Windows machine with no bash gets "could not start" and ex
 - In the READY lane, work is represented as a sibling `tasks/` directory with task files and `README.md`, at every size: inline tasks cannot hold tool-written evidence (`adr-write` §Task Layout by Size). A PoC needs one task file at most.
 - Wave table in `tasks/README.md` is required only for >5 tasks; 4–5 tasks use flat sequential order.
 
-**Ask what already governs the code you are about to touch** (a READY-lane read step; a PoC reads the code it touches). Run `node
-${CLAUDE_PLUGIN_ROOT}/scripts/adr-context.mjs <path>...` for the task's Affected Files. It answers
+**Ask what already governs the code you are about to touch** (a READY-lane read step; a PoC reads the code it touches).
+Run `"${CLAUDE_PLUGIN_ROOT}/bin/qh" adr-context <path>...` for the task’s Affected Files. It answers
 from this repository's own corpus — which accepted decisions are authoritative over those paths, and
 which superseded or withdrawn records decided against something there. The second half is the one
 that saves work: re-proposing an approach the team already killed is invisible from the code alone.
@@ -155,7 +155,7 @@ IS checked is the sha's width: in a SHA-1 repository a sha over 40 characters is
    Take the next item from `adr-next <ADR.md>`. It shows the task's goal as «…» and the first line of
    its Acceptance fence for display only (sanitised and shortened: read the fence in the task file),
    plus the exact `adr-verify` invocation that runs the fence as written and records it.
-3. Several agents on one corpus, using `node "${CLAUDE_PLUGIN_ROOT}/scripts/native-cli.mjs" adr` for the commands below: take work with
+3. Several agents on one corpus, using `"${CLAUDE_PLUGIN_ROOT}/bin/qh" adr` for the commands below: take work with
    `adr state next --agent <name>`. It claims one ready task by adr-next's readiness (no two agents get one task) and
    prints its path, Acceptance and what proves it done. Work it through the pipeline below; once `adr-verify` has
    recorded the evidence, `adr state next --agent <name> --done <ADR-N/Tn>` hands it back and takes the next. An
@@ -172,7 +172,7 @@ into the middle of a sequence:
 ```bash
 T=docs/adr/<record>/tasks/<task>.md
 # ...make the edit set for this task in one plan, then:
-python3 "$CLAUDE_PLUGIN_ROOT/bin/adr-verify" "$T"
+"$CLAUDE_PLUGIN_ROOT/bin/adr-verify" "$T"
 ```
 
 When several tasks in a wave are ready to record at once, name them all in one call:

@@ -35,7 +35,7 @@ not started yet, and reading it all first is the most common way people bounce o
 ### 1. Ask where you are
 
 ```bash
-node "$(qh-root)/scripts/work-next.mjs"
+qh work-next
 ```
 
 In a repository with nothing set up:
@@ -103,8 +103,8 @@ will tell you a test proved nothing and not stop the commit.
 otherwise — it said the gate would "exit in a way that lets you carry on", which
 reads as exit 0 and is not what happens. Nothing seizes your session; the exit
 code is still the honest answer, and it is what a CI step or a stage precondition
-reads. `errors.append` findings fail, `errors.advise` findings do not, and
-`node "$(qh-root)/scripts/qh-doctor.mjs"` prints the current split.
+reads. Errors fail, advice alone passes. Run `qh qh-doctor` to identify
+the installation that supplied the check.
 
 This is a design rule, not an oversight. A tool that stops you without explaining
 leaves you worse off than no tool. If something here ever blocks you without
@@ -227,12 +227,13 @@ measured a different command. Re-run on a clean tree; never hand-edit a log.
 
 The [README](../README.md) carries the measured comparison, including the two
 cases where the plugin bought **nothing** — the model did the right thing without
-it and the only difference was more turns. Re-derive any of it yourself:
+it and the only difference was more turns. The first two reports below are
+maintainer commands in the source checkout. The last runs in the installed plugin.
 
 ```bash
 node scripts/eval-compare.mjs    # with/without, the only measurement with a baseline
 node scripts/corpus-metrics.mjs  # what this corpus records, descriptive, no control
-node "$(qh-root)/scripts/claims-rate.mjs"  # how often a completion claim outran its evidence, on THIS machine
+qh claims-rate                   # how often a completion claim outran its evidence on this machine
 ```
 
 The third is the harness measuring itself: every time a session ends, it records

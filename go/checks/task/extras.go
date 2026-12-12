@@ -1,6 +1,7 @@
 package task
 
 import (
+	"bytes"
 	"fmt"
 	"regexp"
 	"sort"
@@ -212,13 +213,12 @@ func CheckStatusAllowsExecution(in StatusIn) {
 	}
 }
 
-// ProducedIn: the tasks, the README, and every tracked text file concatenated (HasTracked false: could not read).
+// ProducedIn supplies the tracked files only if a completed task names a symbol.
 type ProducedIn struct {
-	Tasks      []checksio.Task
-	Readme     string
-	Tracked    string
-	HasTracked bool
-	Errors     *report.Findings
+	Tasks  []checksio.Task
+	Readme string
+	World  checksio.World
+	Errors *report.Findings
 }
 
 var identRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*(?:\(\))?$`)
@@ -227,7 +227,7 @@ var tickRe = regexp.MustCompile("`([^`]+)`")
 // CheckProducedSymbols is check_produced_symbols (adr-lint 6351): a done task's Produces names nothing the tree holds.
 func CheckProducedSymbols(in ProducedIn) {
 	done := checksio.ClaimedDoneIDs(checksio.ClaimedDoneIn{Readme: in.Readme, Tasks: in.Tasks})
-	if len(done) == 0 || !in.HasTracked {
+	if len(done) == 0 {
 		return
 	}
 	byID := map[string]checksio.Task{}
@@ -249,7 +249,7 @@ func CheckProducedSymbols(in ProducedIn) {
 				continue
 			}
 			name := strings.TrimRight(token, "()")
-			if name != "" && !strings.Contains(in.Tracked, name) {
+			if name != "" && symbolAbsent(in.World, inf.Path, name) {
 				errs := in.Errors
 				errs.Advise(fmt.Sprintf("%s: %s is done and its **Produces:** names `%s`, which appears nowhere the repository tracks. Either the task produced it under another name and the header is stale, or it was never produced — the header is the only place that claim is written down", fileName(inf), tid, token))
 			}
@@ -264,32 +264,43 @@ func fileName(t checksio.Task) string {
 	return t.Path
 }
 
-// TrackedText is tracked_text(root, tracked): every tracked regular file under 4 MB, joined by newlines.
-func TrackedText(w checksio.World) (string, bool) {
-	if w.Corpus == nil || w.Root == "" {
-		return "", false
+// The gate searches ASCII identifiers in regular files below the tracked_text
+// size limit. Neither UTF-8 replacement nor joining with newlines can create
+// a match, so look in the bytes and stop as soon as we have a witness.
+func symbolAbsent(w checksio.World, taskPath, name string) bool {
+	if w.Root == "" {
+		return false
 	}
 	list := w.Corpus.Tracked()
-	if !list.OK || len(list.Paths) == 0 {
-		return "", false
+	if !list.OK {
+		return false
 	}
-	var out []string
-	for _, rel := range list.Paths {
+	needle := []byte(name)
+	read := false
+	contains := func(rel string) bool {
 		abs := w.Root + "/" + rel
 		st, err := w.Env.Stat(corpus.StatIn{Path: abs})
 		if err != nil || !st.IsRegular || st.Size >= 4_000_000 {
-			continue
+			return false
 		}
 		data, err := w.Env.ReadFile(corpus.ReadFileIn{Path: abs})
 		if err != nil {
-			continue
+			return false
 		}
-		out = append(out, corpus.DecodeReplace(data.Data))
+		read = true
+		return bytes.Contains(data.Data, needle)
 	}
-	if len(out) == 0 {
-		return "", false
+	// A listed task is itself one of the files searched by tracked_text.
+	// Its contents are usually already in the per-run file cache.
+	if _, ok := list.Set[taskPath]; ok && contains(taskPath) {
+		return false
 	}
-	return strings.Join(out, "\n"), true
+	for _, rel := range list.Paths {
+		if rel != taskPath && contains(rel) {
+			return false
+		}
+	}
+	return read
 }
 
 // GoFencesIn: the tasks, and the world to list git's candidate test files from.

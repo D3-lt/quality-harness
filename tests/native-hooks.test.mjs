@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import os from 'node:os'
 import path from 'node:path'
@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { itemMarker } from '../plugin/scripts/said-per-context.mjs'
 import { canonical, readEvents } from '../plugin/scripts/event-log.mjs'
 import { TASKKILL_TIMEOUT_MS, CLEANUP_GRACE_MS, shellHookTimeoutMs } from '../plugin/scripts/run-shell-hook.mjs'
+import { coreAsset } from '../plugin/scripts/core-assets.mjs'
 import { sourceCore } from './helpers/source-core.mjs'
 import { remove } from './helpers/remove.mjs'
 import { testBash } from './helpers/bash.mjs'
@@ -23,6 +24,13 @@ test('native hooks keep skill routing, context markers, and post-commit recordin
     GIT_AUTHOR_NAME: 'qh', GIT_AUTHOR_EMAIL: 'qh@example.invalid',
     GIT_COMMITTER_NAME: 'qh', GIT_COMMITTER_EMAIL: 'qh@example.invalid' }
   for (const key of Object.keys(env)) if (/^GIT_CONFIG_/.test(key)) delete env[key]
+  // Git re-enters the verified launcher independently of the SessionStart process.
+  const version = JSON.parse(readFileSync(path.join(plugin, '.claude-plugin', 'plugin.json'), 'utf8')).version
+  const binary = path.join(env.CLAUDE_PLUGIN_DATA, 'qh', version, coreAsset(process.platform, process.arch))
+  mkdirSync(path.dirname(binary), { recursive: true })
+  copyFileSync(sourceCore(), binary)
+  chmodSync(binary, 0o755)
+  writeFileSync(binary + '.sha256', createHash('sha256').update(readFileSync(binary)).digest('hex') + '\n')
   const git = (...args) => spawnSync('git', ['-C', top, ...args], { env, encoding: 'utf8', timeout: 20_000, windowsHide: true })
   assert.equal(git('init', '-q').status, 0)
   const hook = (hook_event_name, extra = {}) => spawnSync(sourceCore(), ['hook', hook_event_name], {
@@ -57,13 +65,12 @@ test('native hooks keep skill routing, context markers, and post-commit recordin
 
 test('native bridge deadlines leave room for CLI cleanup inside the host timeout', () => {
   const registry = JSON.parse(readFileSync(path.join(plugin, 'hooks', 'hooks.json'), 'utf8')).hooks
-  const source = readFileSync(new URL('../core/hooks/bridge.go', import.meta.url), 'utf8')
-  const shellMs = Number(source.match(/budget = (\d+) \* time\.Second/)[1]) * 1000
-  const branchMs = Number(source.match(/budget := (\d+) \* time\.Second/)[1]) * 1000
-  const cleanupMs = TASKKILL_TIMEOUT_MS + CLEANUP_GRACE_MS
-  assert.ok(shellHookTimeoutMs({}) + cleanupMs < shellMs)
-  const windows = readFileSync(new URL('../core/hooks/bridge_exec_windows.go', import.meta.url), 'utf8')
-  const outerCleanupMs = (Number(windows.match(/context.WithTimeout\(context.Background\(\), (\d+)\*time.Second/)[1]) + 1) * 1000
+  const shell = readFileSync(new URL('../core/hooks/shellhook.go', import.meta.url), 'utf8')
+  const branch = readFileSync(new URL('../core/hooks/branchstate_collect.go', import.meta.url), 'utf8')
+  const shellMs = Number(shell.match(/shkDefaultTimeoutMs = ([\d_]+)/)[1].replaceAll('_', ''))
+  const branchMs = Number(branch.match(/bsBudgetMs\s+= (\d+)/)[1])
+  const outerCleanupMs = TASKKILL_TIMEOUT_MS + CLEANUP_GRACE_MS
+  assert.equal(shellMs, shellHookTimeoutMs({}))
   const bridges = Object.values(registry).flat().flatMap(group => group.hooks).filter(hook => hook.args[1] === 'bridge')
   assert.ok(bridges.some(hook => hook.args[2] === 'shell-hook'))
   assert.ok(bridges.some(hook => hook.args[2] === 'branch-state'))
@@ -79,13 +86,8 @@ test('the native artifact pass never credits bytes changed while the runner was 
   mkdirSync(path.join(mini, 'scripts'), { recursive: true })
   const record = path.join(repo, 'docs', 'adr', 'ADR-001-fixture.md')
   writeFileSync(record, '# ADR-001: initial\n')
-  writeFileSync(path.join(mini, 'scripts', 'facts-gate-dispatch.sh'), '# fixture dispatcher\n')
-  writeFileSync(path.join(mini, 'scripts', 'run-shell-hook.mjs'), [
-    "import { readFileSync, writeFileSync } from 'node:fs'",
-    "const request = JSON.parse(readFileSync(0, 'utf8'))",
-    'writeFileSync(' + JSON.stringify(record) + ', "# ADR-001: changed during the gate\\n")',
-    "for (const gated of request.paths) console.log(JSON.stringify({ gated, complete: true }))",
-  ].join('\n'))
+  writeFileSync(path.join(mini, 'scripts', 'facts-gate-dispatch.sh'),
+    'printf "# ADR-001: changed during the gate\\n" > "$1"\n')
   const env = { ...process.env, CLAUDE_PLUGIN_ROOT: mini, CLAUDE_PLUGIN_DATA: path.join(top, 'data'), CLAUDE_ENV_FILE: '',
     QUALITY_HARNESS_ARTIFACT_PASS_RUNNER: 'inline', QUALITY_HARNESS_LEASE_DIR: path.join(top, 'leases'),
     GIT_AUTHOR_NAME: 'qh', GIT_AUTHOR_EMAIL: 'qh@example.invalid',

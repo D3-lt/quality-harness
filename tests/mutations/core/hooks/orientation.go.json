@@ -104,7 +104,7 @@
       "tests": ["tests/native-observation.test.mjs"],
       "from": "\tofferPublishHook(cwd, session)\n\tsections := []string{}",
       "to": "\tofferPublishHook(cwd, session)\n\trun(10*time.Second, cwd, nil, \"\", \"sh\", \"-c\", \"node check.mjs\")\n\tsections := []string{}",
-      "only": "^(?:SessionStart starts no child but git, gh and the install notice)$"
+      "only": "^(?:SessionStart starts no child but git, gh and the mrw version check)$"
     },
     {
       "label": "BACKLOG §432: SessionStart starting any other child is seen, a marker or not",
@@ -112,7 +112,7 @@
       "tests": ["tests/native-observation.test.mjs"],
       "from": "\tofferPublishHook(cwd, session)\n\tsections := []string{}",
       "to": "\tofferPublishHook(cwd, session)\n\trun(10*time.Second, cwd, nil, \"\", \"true\")\n\tsections := []string{}",
-      "only": "^(?:SessionStart starts no child but git, gh and the install notice)$"
+      "only": "^(?:SessionStart starts no child but git, gh and the mrw version check)$"
     },
     {
       "label": "BACKLOG §432 review: mrw run with any other arguments on SessionStart is seen",
@@ -120,7 +120,7 @@
       "tests": ["tests/native-observation.test.mjs"],
       "from": "\tofferPublishHook(cwd, session)\n\tsections := []string{}",
       "to": "\tofferPublishHook(cwd, session)\n\trun(10*time.Second, cwd, nil, \"\", \"mrw\", \"check\")\n\tsections := []string{}",
-      "only": "^(?:SessionStart starts no child but git, gh and the install notice)$"
+      "only": "^(?:SessionStart starts no child but git, gh and the mrw version check)$"
     }
   ]
 }

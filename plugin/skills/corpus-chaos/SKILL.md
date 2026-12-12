@@ -24,23 +24,25 @@ Two roles. Run the one you are in.
 ## Runner — you have the corpus
 
 1. **Say what you ran on.** Plugin version (`installed_plugins.json` or the plugin cache path),
-   OS and version, Node and Python versions, the repository's branch and HEAD, whether the tree
+   OS, architecture, `qh --version`, the repository’s branch and HEAD, and whether the tree
    was clean. Every number in your report is read against these.
 2. **Run the probe once, from the repository root, and keep the report:**
 
-       node "<checkout>/plugin/scripts/corpus-probe.mjs" --json > new.json
+       "<plugin>/bin/qh" corpus-probe --json > new.json
 
-   Run it from a plugin **checkout at the release-candidate sha** the asker names, not from the
-   plugin your session loaded. An installed plugin cache has no git, so its attestation carries `at: null`
-   and does not count for the release (ADR-064). Add `--sweep` **only with the corpus
+   Use the native plugin built for the release candidate the asker names. Keep a
+   checkout at the release-candidate sha and its CI checksum manifest for comparison.
+   A private build or an installed plugin cache without verified CI provenance gives
+   `at: null`. A release bundle can identify the commit from its verified manifest.
+   Add `--sweep` **only with the corpus
    owner's approval**: it executes every recorded Acceptance fence, which may need databases,
    containers or credentials the host lacks, and it has its own budget (`--sweep-budget
    <seconds>`, default 30 minutes).
 
    Then read the saved report twice. Neither command runs anything:
 
-       node "<checkout>/plugin/scripts/corpus-probe.mjs" --diff old.json new.json
-       node "<checkout>/plugin/scripts/corpus-probe.mjs" --attest <label> new.json --since old.json
+       "<plugin>/bin/qh" corpus-probe --diff old.json new.json
+       "<plugin>/bin/qh" corpus-probe --attest <label> new.json --since old.json
 
    `--diff` compares against your report from the previous batch, when you have one: the counts,
    and the `ready`, `unbacked`, `readinessUnproven`, `unmarkedArchives` and `readyButClaimedDone`
@@ -69,7 +71,7 @@ Two roles. Run the one you are in.
    done and nothing proves it. The defects the maintainers' matrix missed were all in fields
    nobody had chosen to assert. If a sentence reads wrong for your corpus, quote it.
 4. **Where the probe cannot reach, run the readers by hand** and paste the output whole:
-   `work-next.mjs --json`, `adr-state.mjs`, `adr-next <tasks-dir> --json`, `adr-lint <record>
+   `qh work-next --json`, `qh adr-state`, `adr-next <tasks-dir> --json`, `adr-lint <record>
    <tasks-dir>`, and a real SessionStart (a new session, or the hook fed a valid JSON payload on
    stdin — the hook reports an unparsable payload on stderr).
    ⚠ **The hooks that fire in your session are the INSTALLED plugin's, not the checkout's.** A
@@ -77,9 +79,9 @@ Two roles. Run the one you are in.
    through. To test a checkout's hook, feed it the payload yourself, with `cwd`
    naming a scratch clone (Chaos step 1), never the probed repository:
 
-       printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"<scratch clone>","session_id":"probe","tool_input":{"command":"grep -rn \"git push\" docs/"}}' | node <checkout>/plugin/scripts/lifecycle.mjs
+       printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Bash","cwd":"<scratch clone>","session_id":"probe","tool_input":{"command":"grep -rn \"git push\" docs/"}}' | "<plugin>/bin/qh" hook PreToolUse
 
-   and paste stdout and stderr whole, saying which revision `<checkout>` was at.
+   and paste stdout and stderr whole, identifying the tested revision.
    ⚠ **The hook WRITES.** It appends to `<cwd>/.git/quality-harness/sessions/<session_id>.jsonl`,
    so pointed at the probed repository it changes what step 6 says must not change.
 5. **Check the redaction before pasting.** Every path in the output should be relative to the
@@ -111,7 +113,7 @@ A HOTFIX skips chaos: one probe at the door, chaos on the next release candidate
 2. **Let chance pick, and write the seed down.** Pick a seed (the time in seconds is fine),
    print it, and draw the perturbations from it so the round can be replayed:
 
-       node -e "const seed=+process.argv[1];let s=seed;const r=()=>(s=(s*48271)%2147483647)/2147483647;const all=process.argv.slice(2);for(let i=all.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[all[i],all[j]]=[all[j],all[i]]}console.log(seed,all.join(\" \"))" 1727291234 A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 B1 B2 B3 B4 B5 B6 B7 B8 B9 B10 C1 C2 C3 C4 C5 C6 D1 D2 D3 D4 D5 E1 E2 E3 E4 E5 F1 F2 F3 F4 F5 F6 F7 F8 G1 G2 G3
+       awk 'BEGIN {s=ARGV[1]; print s; for(i=ARGC-1;i>2;i--){s=s*48271%2147483647; j=2+int(s*(i-1)/2147483647); t=ARGV[i]; ARGV[i]=ARGV[j]; ARGV[j]=t} for(i=2;i<ARGC;i++) print ARGV[i]; exit}' 1727291234 A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 B1 B2 B3 B4 B5 B6 B7 B8 B9 B10 C1 C2 C3 C4 C5 C6 D1 D2 D3 D4 D5 E1 E2 E3 E4 E5 F1 F2 F3 F4 F5 F6 F7 F8 G1 G2 G3
 
    The codes are the entries of [perturbations.md](perturbations.md): names and paths,
    encodings and binary, structure, ledgers, time, abort and locking, read/write order.
@@ -143,10 +145,8 @@ A HOTFIX skips chaos: one probe at the door, chaos on the next release candidate
    A reader that says honestly it could not look is **not** a finding. That is the reader
    working.
 5. **Report each finding so it can be replayed.** Give the seed and the code (or "own: …"),
-   the exact command that made the input (for bytes, a `node -e` form built from escapes such
-   as `\x60` for a backtick and `\x24` for a dollar sign, or a file written with your file tool:
-   a shell literal holding a backtick or `${` is rewritten by the shell and refused by permission
-   classifiers), the reader command, its output and exit code verbatim, what was left behind,
+   the exact command that made the input, the reader command, its output and exit
+   code verbatim, what was left behind,
    and which promise
    it broke. Then give the list of everything you tried that broke nothing, with its codes.
    "I tried these nine and nothing broke" is a result the asker needs as much as a crash.
@@ -195,7 +195,7 @@ A HOTFIX skips chaos: one probe at the door, chaos on the next release candidate
 - **A confirmed finding changes two things:** the reader, and the field of `expected.json` in
   `tests/corpus-matrix.test.mjs` that would have caught it — in a fixture corpus under
   `tests/fixtures/corpora/`, or a `(fixture-waived: <reason>)` in its BACKLOG section when the
-  matrix cannot observe it (ADR-064). `node scripts/chaos-fixture-sweep.mjs` names the sections
+  matrix cannot observe it (ADR-064). The maintainer’s chaos fixture sweep names the sections
   that did neither. A fixed sentence nobody asserts is the next release's defect.
 - Record what was found and what was left in `docs/BACKLOG.md`, with the runner's numbers and
   platform, so the next reader of the record knows how the finding was made.

@@ -96,7 +96,25 @@ type RecordSurvivalOut struct {
 // RecordSurvival folds this run's advice into the note and writes it back atomically. A finding not
 // seen this run is dropped; a record with no findings is removed. A missing note is a first run.
 func RecordSurvival(in RecordSurvivalIn) RecordSurvivalOut {
-	if in.Path == "" {
+	return RecordSurvivalBatch(RecordSurvivalBatchIn{Env: in.Env, Path: in.Path, Updates: []SurvivalUpdate{{Key: in.Key, Messages: in.Messages}}})
+}
+
+type SurvivalUpdate struct {
+	Key      string
+	Messages []string
+}
+
+type RecordSurvivalBatchIn struct {
+	Env     corpus.Env
+	Path    string
+	Updates []SurvivalUpdate
+}
+
+// RecordSurvivalBatch applies updates in list order, including repeated records.
+// Only the last update's pairs are returned. The whole note is encoded and
+// replaced once, so a large batch costs one pass through the other records.
+func RecordSurvivalBatch(in RecordSurvivalBatchIn) RecordSurvivalOut {
+	if in.Path == "" || len(in.Updates) == 0 {
 		return RecordSurvivalOut{}
 	}
 	data, ok := readNote(in)
@@ -107,26 +125,29 @@ func RecordSurvival(in RecordSurvivalIn) RecordSurvivalOut {
 	if records == nil {
 		records = map[string]any{}
 	}
-	previous, _ := records[in.Key].(map[string]any)
-	seen := map[string]any{}
 	var pairs []Pair
-	for _, message := range in.Messages {
-		ident := AdviceIdentity(IdentityIn{Key: in.Key, Message: message}).ID
-		runs := int64(1)
-		if before, isMap := previous[ident].(map[string]any); isMap {
-			n, err := strconv.ParseInt(string(before["runs"].(json.Number)), 10, 64)
-			if err != nil {
-				return RecordSurvivalOut{}
+	for _, update := range in.Updates {
+		previous, _ := records[update.Key].(map[string]any)
+		seen := map[string]any{}
+		pairs = pairs[:0]
+		for _, message := range update.Messages {
+			ident := AdviceIdentity(IdentityIn{Key: update.Key, Message: message}).ID
+			runs := int64(1)
+			if before, isMap := previous[ident].(map[string]any); isMap {
+				n, err := strconv.ParseInt(string(before["runs"].(json.Number)), 10, 64)
+				if err != nil {
+					return RecordSurvivalOut{}
+				}
+				runs = n + 1
 			}
-			runs = n + 1
+			seen[ident] = map[string]any{"runs": json.Number(strconv.FormatInt(runs, 10)), "message": message}
+			pairs = append(pairs, Pair{Message: message, Runs: runs})
 		}
-		seen[ident] = map[string]any{"runs": json.Number(strconv.FormatInt(runs, 10)), "message": message}
-		pairs = append(pairs, Pair{Message: message, Runs: runs})
-	}
-	if len(seen) > 0 {
-		records[in.Key] = seen
-	} else {
-		delete(records, in.Key)
+		if len(seen) > 0 {
+			records[update.Key] = seen
+		} else {
+			delete(records, update.Key)
+		}
 	}
 	var buf bytes.Buffer
 	encode(&buf, map[string]any{"records": records})
@@ -137,7 +158,7 @@ func RecordSurvival(in RecordSurvivalIn) RecordSurvivalOut {
 }
 
 // readNote returns the note as a JSON object ({} when there is none) or false when it cannot be used.
-func readNote(in RecordSurvivalIn) (map[string]any, bool) {
+func readNote(in RecordSurvivalBatchIn) (map[string]any, bool) {
 	raw, err := in.Env.ReadFile(corpus.ReadFileIn{Path: in.Path})
 	if errors.Is(err, fs.ErrNotExist) {
 		return map[string]any{}, true

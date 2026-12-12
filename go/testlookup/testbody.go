@@ -82,7 +82,7 @@ type TestBodyIn struct {
 func (m *Memo) TestBody(in TestBodyIn) BodyOut {
 	text, name := in.Text, in.Name
 	if in.Python {
-		py := PythonFunctions(PyIn{Text: text})
+		py := m.pythonFile(text)
 		if py.Parsed {
 			if sp, ok := py.Bodies[name]; ok {
 				return BodyOut{textx.Slice(text, sp.Start, sp.End), true}

@@ -92,6 +92,24 @@ test('every side door is allow-listed with its reason, and a new one fails', { s
   assert.match(dirty.stdout, /unlisted writer plugin\/scripts\/x\.mjs/)
 })
 
+test('native Git spawns are covered before staging and ignored files stay out', t => {
+  const change = 'run(Process{Name: "git", Args: append([]string{"-C", root, "commit"}, args...)})\n'
+  const read = 'run(Process{Name: "git", Args: []string{"status"}})\n'
+  assert.deepEqual(unlisted(planted({ 'core/write.go': change, 'core/read.go': read })), ['spawn core/write.go commit'])
+  const box = sandbox(t)
+  const root = fixtureRepo(box, 'native-doors', {
+    'scripts/side-doors.json': JSON.stringify(NONE), 'plugin/hooks/hooks.json': '{"hooks":{}}',
+    'core/read.go': read, '.gitignore': 'core/ignored.go\n',
+  })
+  writeFileSync(path.join(root, 'core', 'write.go'), change)
+  writeFileSync(path.join(root, 'core', 'ignored.go'), change)
+  const result = spawnSync(process.execPath, [path.join(repoRoot, 'scripts', 'side-door-sweep.mjs'), '--json'], {
+    cwd: root, encoding: 'utf8', timeout: 60_000, windowsHide: true, env: { ...process.env, QUALITY_HARNESS_SIDE_DOOR_ROOT: root },
+  })
+  assert.equal(result.status, 1, result.stdout + result.stderr)
+  assert.deepEqual(unlisted(JSON.parse(result.stdout)), ['spawn core/write.go commit'])
+})
+
 // The Codex review of 6641c951..4db47214: a listed file that could not be read was skipped, and the sweep exited 0 having
 // read less than it listed. Now it is UNRUN and names the file; a file gone from the disk holds nothing and is not.
 test('a listed file the sweep cannot read is UNRUN, not swept clean', { skip: (skip || (process.getuid?.() === 0 && 'root reads a file whose mode forbids it')) }, t => {

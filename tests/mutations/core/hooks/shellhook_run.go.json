@@ -31,7 +31,7 @@
       "only": "^(?:the native shell hook reports an unlaunchable bash as Node does)$"
     },
     {
-      "label": "ADR-136 T4: the registered edit gates reach the Node runner again",
+      "label": "ADR-136 T4: the native bridge declines a registered edit gate",
       "file": "core/hooks/shellhook_run.go",
       "tests": [
         "tests/shell-hook-native.test.mjs"

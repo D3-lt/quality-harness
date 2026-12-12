@@ -1,0 +1,286 @@
+[
+  {
+    "name": "qh_adr_lint",
+    "description": "Check one ADR and its task files against the quality-harness rules: status line, alternatives, wiring, out-of-scope dispositions, task acceptance fences, the task DAG, and whether a task claiming `done` carries matching exit-0 evidence. Exit 0 = no failures, though `advice:` lines may still be printed and are findings to read; exit 1 = failures found. Neither is a refusal — read them and decide. Reads only; changes nothing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "adr": {
+          "type": "string",
+          "description": "Path to the ADR markdown file."
+        },
+        "tasks_dir": {
+          "type": "string",
+          "description": "Path to its tasks directory. Omitted, the first that exists of `tasks/` beside the ADR, `<ADR file name without .md>/tasks/`, or `ADR-NNN/tasks/` is used; with none, only ADR-level checks run and no task evidence is checked."
+        }
+      },
+      "required": [
+        "adr"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "qh_adr_next",
+    "description": "Report task readiness within one ADR or across an active corpus. Choose an active, Accepted record before starting work. Readiness follows dependencies and recorded evidence. Exit 3 means nothing is ready. Exit 1 means the gate could not determine readiness from the supplied path. For a corpus, JSON groups tasks by record and lists any unreadable records.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Path to an ADR markdown file, its record or tasks directory, or a corpus root containing the records (for example, docs/adr)."
+        },
+        "all": {
+          "type": "boolean",
+          "description": "Include done, blocked and stopped tasks in the text report."
+        },
+        "json": {
+          "type": "boolean",
+          "description": "Return full task details as JSON. The default text report is shorter."
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "qh_adr_debt",
+    "description": "Surface deferred scope and open follow-ups across an ADR corpus: every `(deferred: <pointer>)` and every unchecked follow-up, with the pointers resolved. Permanent entries are chosen boundaries or cited facts; neither kind is reported, including legacy permanent spellings. Exit 0 = report printed and every pointer resolves; exit 1 = a deferral with nothing after the colon, or a pointer that resolves to nothing. Reads only; changes nothing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "dirs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "One or more directories to scan."
+        }
+      },
+      "required": [
+        "dirs"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "qh_adr_judge",
+    "description": "Judge an ADR on the two axes a schema cannot see — whether it rests on anything observable, and whether a future reader will know what was decided — using rules rather than a model verdict. Always advisory: the exit code is 0 whatever it finds. Its only non-zero exit, 2, means it could not run — a broken invocation, or a named path that exists but could not be read (a directory, say) — and comes back as an error, not as content. Pass `rubric` to print the questions instead of answering them. Reads only.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "adr": {
+          "type": "string",
+          "description": "Path to the ADR markdown file. Required unless `rubric` is true; a call with neither is refused."
+        },
+        "rubric": {
+          "type": "boolean",
+          "description": "Print the rubric questions instead of judging a record."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "qh_arch_lint",
+    "description": "Check a per-repo architecture document: required sections, a module map with real paths, and — the part that matters — that every rule row names an executable check which exists and can actually fail. Exit 0 = no failures, though `advice:` lines may still be printed and are findings to read; exit 1 = failures found. Both are ADVICE. Reads only; changes nothing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "doc": {
+          "type": "string",
+          "description": "Path to the architecture markdown file."
+        }
+      },
+      "required": [
+        "doc"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "qh_adr_retire_check",
+    "description": "Check that a retired/archived ADR corpus still holds together: that the archive README names an active corpus that exists, that supersession pointers resolve, and that nothing was archived while still being depended on. Pass `archive_readme` alone, OR both `active_root` and `archive_root` for the adoption report a hybrid corpus needs. Exit 0 = consistent; exit 1 = findings, which are ADVICE and never a refusal. Reads only; changes nothing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "archive_readme": {
+          "type": "string",
+          "description": "Path to the archive's README.md."
+        },
+        "active_root": {
+          "type": "string",
+          "description": "Active corpus root; requires archive_root."
+        },
+        "archive_root": {
+          "type": "string",
+          "description": "Archive root; requires active_root."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "qh_postmortem_verify",
+    "description": "Check one or more postmortem documents for the structure that makes them reusable rather than decorative: the required sections, and that what the document claims was verified points at something. Exit 0 = all valid; exit 1 = violations, which are ADVICE — a malformed postmortem is not a failed build, it is a document that will teach the wrong thing later. Reads only; changes nothing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "One or more postmortem markdown files."
+        }
+      },
+      "required": [
+        "files"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "qh_adr_context",
+    "description": "Which accepted decisions govern the given paths, and which retired ones were killed there — the context a Claude Code session gets from the plugin's hooks before it edits, for a client that runs no hooks. Reads the ADR corpus under the repository root (derived from the first path, or given); changes nothing. Exit 0 whatever it finds: 'no decision governs this path' is an answer, not a finding.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "One or more files or directories to ask about."
+        },
+        "root": {
+          "type": "string",
+          "description": "Repository root holding docs/adr. Defaults to the nearest ancestor of the first path with .git or docs/adr."
+        },
+        "json": {
+          "type": "boolean",
+          "description": "Machine-readable output."
+        }
+      },
+      "required": [
+        "paths"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "qh_orientation",
+    "description": "The session orientation Claude Code gets from this plugin's SessionStart hook, for a client that runs no hooks: the project's own check and how the gates treat it, and whether a stale standalone copy would answer instead of the plugin. Reads the directory named; changes nothing. Exit 0 either way; an empty orientation is said in one line ('Nothing to orient in <directory>') rather than returned blank.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "directory": {
+          "type": "string",
+          "description": "The repository or directory to orient in."
+        }
+      },
+      "required": [
+        "directory"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "qh_adr_show",
+    "description": "One record or task as N-Quads: its fields, the edges into it, its state, lessons and claims. Exit 1 = adr refused (no such node), and says why.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A directory inside the git repository (its worktree is the one read)."
+        },
+        "node": {
+          "type": "string",
+          "description": "ADR-N or ADR-N/Tn."
+        }
+      },
+      "required": [
+        "repo",
+        "node"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "qh_adr_state",
+    "description": "Who holds which task now (claims, shared by every worktree), what was done by whom, where agents stopped, and lessons, as N-Quads; all of it, or one node or agent:<name>.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A directory inside the git repository (its worktree is the one read)."
+        },
+        "node": {
+          "type": "string",
+          "description": "ADR-N, ADR-N/Tn or agent:<name>; omitted, every line."
+        }
+      },
+      "required": [
+        "repo"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "qh_adr_graph_conflicts",
+    "description": "Structural contradictions the corpus proves (adr graph conflicts): one line per finding with file:line and the two nodes, UNPROVEN where it could not look. Exit 1 = a contradiction. An error says when this build lacks it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A directory inside the git repository (its worktree is the one read)."
+        }
+      },
+      "required": [
+        "repo"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "qh_adr_graph_candidates",
+    "description": "Pairs of tasks that share a test, file, symbol, spec id or governed file, as JSON (adr graph candidates): a place to look, never a finding. An error says when this build lacks it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A directory inside the git repository (its worktree is the one read)."
+        }
+      },
+      "required": [
+        "repo"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "qh_adr_index_status",
+    "description": "Where adr.index, state.nq and claims.nq are, whether the index is whole, and how many statements each holds.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A directory inside the git repository (its worktree is the one read)."
+        }
+      },
+      "required": [
+        "repo"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

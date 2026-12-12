@@ -34,7 +34,9 @@ const WRITE = {
   sh: />>|(?:^|[\s;|&])tee\s/,
 }
 const VERBS = ['commit', 'push', 'commit-tree', 'update-ref', 'merge', 'cherry-pick', 'revert', 'rebase', 'am']
-const GIT_CALL = /['"]git['"]\s*,|\bgit\s*\(\s*\[/g
+// A Go Process passes the executable and []string to the same call. Consume
+// the slice type before delimiting arguments at a closing bracket.
+const GIT_CALL = /['"]git['"]\s*,(?:\s*Args:\s*(?:append\()?\[\]string\{)?|\bgit\s*\(\s*\[/g
 const VERB = new RegExp(`['"](${VERBS.join('|')})['"]`, 'g')
 const SPAWNER = /\b(?:spawnSync|spawn|execSync|execFileSync|execFile|exec|check_output|check_call|Popen|Command)\s*\(|\bsubprocess\.run\s*\(/
 const SHELLED = new RegExp(`\\bgit\\s+(?:-[Cc]\\s+\\S+\\s+)*(${VERBS.join('|')})\\b`)
@@ -127,7 +129,7 @@ export function doorStates(doors) {
 }
 
 function main(argv) {
-  const listedFiles = spawnSync('git', ['ls-files', '-z', '--', 'plugin', 'core'], { cwd: ROOT, encoding: 'utf8', timeout: 30_000, windowsHide: true })
+  const listedFiles = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', 'plugin', 'core'], { cwd: ROOT, encoding: 'utf8', timeout: 30_000, windowsHide: true })
   if (listedFiles.status !== 0) {
     process.stderr.write(`side-door-sweep: UNRUN — git ls-files failed: ${listedFiles.stderr || listedFiles.error?.message}\n`)
     return 2

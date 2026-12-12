@@ -53,3 +53,61 @@ Class: a `regexp.Compile` or `MustCompile` (or `reMust`) inside a func body. Cou
 Run-scoped state: `testlookup.Memo` (lex, mask, digests, JS heads, regexps) and `checksio.Run` (mutation labels, the Memo) are built once per git root in `cmd/adr-lint/shared.go` (`runFor`) and carried by `World.Run`; a nil Run or Memo builds every answer afresh. The package `sync.Map`s (3) and the two mutex-guarded cache maps (`lexCache`, `maskCache`) are gone: 0 `sync.Map` and 0 mutable package maps in non-test code. Left at package level and not memo state: read-only tables and the `ADR_LINT_STATS` counters in `cmd/adr-lint/profile.go` (off by default). The `Memo` methods replaced the plain functions of `testlookup` that reach LexJS/MaskLockNoncode (25 functions became methods), so the memo is passed, not global; a long-lived server gets a fresh Memo per run, so the eviction note above no longer applies.
 
 Measured (137 records, one run per variant, noise about 0.4 s, host shared): wall 2.9 / 2.6 s before, 2.7 / 2.7 s after (no change); user CPU 20.5 / 21.1 s before, 19.0 / 20.3 s after (about 5%). Kept for the rule, not for speed. `go test ./...` green; `compare.sh . qh`: 137 records, 0 differ, py 29.9 s, go 2.8 s; N=1 (15.0 s) and N=32 (2.9 s) outputs `cmp` identical, and identical to the output before the change.
+
+## Native plugin measurements, 2026-12-12
+
+The v4 candidate was measured on macOS arm64, Apple M5, Go 1.27.4. The table
+includes startup, platform selection and checksum verification through the
+installed launcher. Each command starts with an empty verdict index in its
+own committed Git fixture. Each record has three pending tasks in a chain.
+Fixture creation is outside the timer. The repeat column is the median of
+three more invocations in fresh processes. The benchmark checks the answers
+across runs, including completeness and readiness. It excludes the probe’s
+run metadata when comparing output.
+
+| Command | ADRs / tasks | First (s) | Repeat (s) | Peak RSS (MiB) |
+|---|---:|---:|---:|---:|
+| `work-next --json` | 300 / 900 | 0.337 | 0.314 | 38 |
+| `adr-lint --batch` | 300 / 900 | 0.601 | 0.099 | 67 |
+| `corpus-probe --json` | 300 / 900 | 1.357 | 0.887 | 54 |
+| `work-next --json` | 500 / 1,500 | 0.559 | 0.497 | 44 |
+| `adr-lint --batch` | 500 / 1,500 | 1.150 | 0.135 | 93 |
+| `corpus-probe --json` | 500 / 1,500 | 2.230 | 1.339 | 78 |
+
+Peak RSS covers the direct process only. Filesystem caches were left alone.
+Record complexity, Git history, locked tests and host load all affect these
+numbers. To reproduce from the repository root on macOS or Linux, run
+
+```bash
+scratch=$(mktemp -d)
+bash go/install.sh --plugin "$scratch/plugin"
+QH_BENCH_BIN="$scratch/plugin/bin/qh" QH_BENCH_RECORDS=500 \
+  GOMAXPROCS=4 ADR_LINT_WORKERS=4 go test -C core -p 1 \
+  ./cmd/qh/corpus_bench_test.go -run '^$' -bench '^BenchmarkCorpus$' -benchtime=4x -count=1
+GOMAXPROCS=2 go test -C core -p 1 ./hooks -run '^$' -bench '^BenchmarkDailyLedger$' -benchtime=3x
+```
+
+### Checks on a repository with history
+
+A clean checkout of `8ecdb9808` supplied 137 top-level ADRs and 413 task
+files. The full probe saw 147 records including archives. Single runs of the
+Go executable before and after the performance changes took 5.15 → 2.10 s
+for a fresh lint batch, 4.58 → 0.91 s for work selection, and 17.84 → 3.89 s
+for the full probe. Repeat lint took 0.066 s. Lint and work-selection output
+matched byte for byte. The probe now isolates its session from standalone
+copies in the user's home directory.
+
+A temporary Go build overlay counted successful calls to `os.Open` and
+`os.ReadFile` in the Go sources. It covered child invocations of the
+executable and excluded Git internals. Immediately before and after the
+final read audit, cold lint went from 1,733 calls to 1,181 for 1,181 distinct
+paths. Repeat lint needed six. Work selection went from 2,953 to 1,728 calls
+across the parent and readiness child. Reads of the project configuration
+fell from 258 to one. The signature-based lock reader rechecks inputs and
+bypasses reuse on recent changes or when the platform lacks a trustworthy
+signature. Separate invocations always start a new in-memory cache.
+
+The ledger benchmark uses 2,000 checks and 20,000 observable writes in
+20 sessions. Looking up a reusable pass fell from 27.8 to 10.6 ms and from
+57.1 to 17.4 MB allocated per operation. It still validates each session row.
+A malformed row or an uncovered write can invalidate the pass.

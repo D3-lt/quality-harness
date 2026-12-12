@@ -140,8 +140,8 @@ func (r *run) lockAnswer(kind, root, path, text string, compute func(checksio.Wo
 			return *v.Blocks
 		}
 	}
-	rec := inputs.NewRec(r.env)
 	shared := r.world(root)
+	rec := inputs.NewRec(shared.Env)
 	w := checksio.World{Env: rec, Corpus: corpus.New(corpus.NewIn{Env: rec, Root: root}), Root: shared.Root, Run: shared.Run}
 	blocks := compute(w)
 	if rec.Impure() != "" {

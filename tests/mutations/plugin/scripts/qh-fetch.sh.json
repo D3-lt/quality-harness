@@ -1,0 +1,14 @@
+{
+  "mutations": [
+    {
+      "label": "Native bootstrap: reject a mismatched release digest before a version probe",
+      "file": "plugin/scripts/qh-fetch.sh",
+      "tests": [
+        "tests/qh-launcher.test.mjs"
+      ],
+      "from": "[ \"${actual%% *}\" = \"$expected\" ] || fail \"checksum mismatch for $asset\"",
+      "to": ":",
+      "only": "^source bootstrap verifies the exact asset and version before using it and leaves stdin for the hook$"
+    }
+  ]
+}

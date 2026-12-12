@@ -99,6 +99,13 @@
       "from": "\t\tfor _, k := range shkJSKeys(v) {",
       "to": "\t\tfor _, k := range v.Keys() {",
       "only": "^(?:the core answers every shell-hook row as the Node functions do)$"
+    },
+    {
+      "label": "The native shell deadline consumes the host cleanup margin",
+      "file": "core/hooks/shellhook.go",
+      "tests": ["tests/native-hooks.test.mjs"],
+      "from": "const shkDefaultTimeoutMs = 110_000",
+      "to": "const shkDefaultTimeoutMs = 120_000"
     }
   ]
 }

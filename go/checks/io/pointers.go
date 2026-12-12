@@ -218,9 +218,10 @@ func declarationMatcher(declaration string) func(candidate string) bool {
 			return m != nil && m.MatchString(strings.TrimPrefix(strings.ReplaceAll(candidate, "\\", "/"), "./"))
 		}
 	}
+	prefix := declared + "/"
 	return func(candidate string) bool {
 		file := strings.TrimPrefix(strings.ReplaceAll(candidate, "\\", "/"), "./")
-		return file == declared || strings.HasPrefix(file, declared+"/")
+		return file == declared || strings.HasPrefix(file, prefix)
 	}
 }
 
@@ -455,10 +456,31 @@ func (w World) resolveTestFile(rel string) (testFile, bool) {
 // readTestSource is read_test_source(f): the text, or ok=false when it is not UTF-8.
 func (w World) readTestSource(f testFile) (string, bool) {
 	out, err := w.Env.ReadFile(corpus.ReadFileIn{Path: f.Abs})
-	if err != nil || !utf8.Valid(out.Data) {
+	if err != nil {
 		return "", false
 	}
-	return universalNewlines(string(out.Data)), true
+	// Read through the caller's Env even on a hit: every task's input recorder
+	// must see the file. Reuse just the validated text of identical bytes.
+	run := w.Run
+	if run != nil {
+		run.sourceMu.Lock()
+		defer run.sourceMu.Unlock()
+		if text, ok := run.sources[string(out.Data)]; ok {
+			return text, true
+		}
+	}
+	if !utf8.Valid(out.Data) {
+		return "", false
+	}
+	raw := string(out.Data)
+	text := universalNewlines(raw)
+	if run != nil {
+		if run.sources == nil {
+			run.sources = make(map[string]string)
+		}
+		run.sources[raw] = text
+	}
+	return text, true
 }
 
 func looksLikeATest(f testFile) bool {

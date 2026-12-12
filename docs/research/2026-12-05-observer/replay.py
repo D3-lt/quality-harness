@@ -30,7 +30,7 @@ def upstream_witness(repo, case):
 
 
 def observer_trial(api, mi):
-    helper = HERE.parents[2] / "plugin" / "skills" / "mutation-audit" / "observer_check.py"
+    helper = HERE / "observer_check.py"
     compare = runpy.run_path(str(helper))["compare_observer"]
     if api == "seekable":
         return {str(size): compare(lambda: mi.seekable([10, 20, 30], maxlen=size),

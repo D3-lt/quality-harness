@@ -1,10 +1,10 @@
 # Outside runs, attested
 
-`scripts/release-evidence.mjs` requires fresh outside evidence when installed reader files or native production inputs changed
-since the previous tag. The shared scope is `plugin/scripts/`, `plugin/bin/`, `plugin/lib/`, `plugin/hooks/`, every regular
-file under `core/` except `core/bin/` and Go test sources, plus `scripts/build-core.mjs`, `scripts/native-source.mjs`, `plugin/scripts/core-assets.mjs`,
-`plugin/.claude-plugin/plugin.json` and `.github/workflows/selftest.yml` (ADR-131). A covering attestation
-names a revision carrying every reader change (CLAUDE.md §18, §13.5). This directory holds those counts-only attestations.
+`scripts/release-evidence.mjs` requires fresh outside evidence when reader files or
+native production inputs change after a tag. `scripts/native-source.mjs` defines
+the input paths, including the Go packages and embedded data linked into the CLI.
+An attestation must cover every reader change in the revision being released
+(CLAUDE.md §18 and §13.5, ADR-131).
 
 **What goes here is an attestation, never the report.** A probe report over another repository is
 that repository's content — record ids, task names, its check command — and this repository never
@@ -18,14 +18,15 @@ release question needs:
   "plugin": "<plugin.json version at that commit, or the installed version>",
   "kind": "probe | hand",
   "probeSha256": "<probe.sha256 from the report, when kind is probe>",
-  "readers": "<historical installed-reader digest>",
+  "readers": "<digest of the executable or historical installed readers>",
   "native": {
     "look": "ok", "at": "<full source sha>", "sources": "<native-input sha256>",
     "run": "<landing CI run id>", "asset": "<target asset name>", "sha256": "<executed binary sha256>"
   },
-  "platform": "<OS and version>",
-  "node": "<version>",
-  "python": "<version>",
+  "platform": "<Go OS and architecture>",
+  "node": null,
+  "python": null,
+  "go": "<Go version of the executable>",
   "corpus": { "records": 0, "undecided": 0, "tasks": 0, "taskDirectories": 0 },
   "couldNotRun": 0,
   "disagreements": 0,
@@ -46,10 +47,11 @@ the label is yours, not the corpus's real name if that would identify it.
 A finding a run confirms changes the reader and lands in a fixture corpus; the rule, and the sweep
 that checks it, are in `/quality-harness:corpus-chaos`.
 
-How to get one: `/quality-harness:corpus-chaos`. The probe writes it from a saved report:
-`node corpus-probe.mjs --attest <label> <report.json> --since <earlier.json>`. Its `at` is `null`, with `atReason`, when the
-probe ran on an installed plugin (no git checkout) or on reader files that differ from their commit —
-release-evidence compares commits, so neither can place the run. `found` is left for you to fill.
+Run `/quality-harness:corpus-chaos`, then use
+`qh corpus-probe --attest <label> <report.json> --since <earlier.json>` on the saved report.
+An installed release identifies its source commit through the verified CI binary manifest.
+If the probe cannot establish that identity, it sets `at` to `null` and explains why in
+`atReason`. Fill in `found` after reviewing the report.
 
 `verdictChanges` (ADR-082) counts the adr-lint verdicts that moved since `--since`, the same runner's
 earlier report of the same corpus: `compared` records, `passToFail` that left PASS, `failToPass` that
@@ -70,10 +72,13 @@ attestation from an older probe has no `undecided`, which says nothing either wa
 
 How to file one (ADR-070): save the peer's message, whatever surrounds the JSON, and run
 `node scripts/attest-import.mjs <message-file>` (or `-` for stdin). It files the one attestation in
-the message under `<date>-<runner>-<plugin>-<at, 7 characters>.json`, after checking that the probe
-digest, the readers fingerprint and the plugin version are the ones git gives at `at`, and refuses,
-writing nothing, when any key is outside the schema above, the kind is not `probe`, or the run is
-already filed. `--check` does all of it but the write; exit 3 means `at` is not in this clone yet.
+the message under `<date>-<runner>-<plugin>-<at, 7 characters>.json`. A Go
+probe runs all readers in the same executable, so `probeSha256`, `readers` and
+`native.sha256` must all match the CI asset for the reported platform. The
+importer checks the plugin version and native production inputs at `at` in Git.
+For historical probes without a `go` field it checks the script and reader
+digests at that revision. Unknown keys and duplicate runs are refused.
+`--check` verifies without writing. Exit 3 means the check could not be completed.
 A `kind: hand` attestation, with no digest to check, is still written by hand. A release counts it when it keeps to the keys
 above and names a full commit in `at`.
 
@@ -84,8 +89,8 @@ Keep the fetched `SHA256SUMS.txt` beside the candidate binary when running a sou
 A local build, legacy checksum-only cache, missing manifest, changed binary or unavailable CI identity cannot vouch
 for native coverage. Earlier attestations retain their original semantics and cannot cover later native reader edits.
 
-**With every outside run, ask for the ledger counts too** (ADR-081, ADR-084): `node <plugin>/scripts/ledger-report.mjs
---json` from the runner's repository root, using the installed plugin (it reads that repository's own
+**With every outside run, ask for the ledger counts too** (ADR-081, ADR-084). Run
+`qh ledger-report --json` from the runner's repository root using the installed plugin (it reads that repository's own
 `.git/quality-harness/` ledgers). It prints counts only — skills invoked, same-tree skips with an estimated
 saving, checks run — and says UNPROVEN for a ledger it could not read whole. Paste it into the release's
 BACKLOG entry; it is not an attestation and is never filed here.

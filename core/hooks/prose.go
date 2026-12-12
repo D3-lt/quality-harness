@@ -20,44 +20,61 @@ var (
 
 const proseMost = 20
 
-// proseSpecRefused is whether a declared spec could hide code: not a plain pathspec, a segment that is `.` or `..`, or one that
-// could name .quality-harness.json, which holds the check.
-func proseSpecRefused(spec string) bool {
-	if !(proseLiteral.MatchString(spec) || proseUnder.MatchString(spec) || proseExtension.MatchString(spec)) {
-		return true
+// proseSpecRefused is whether a declared spec could hide code.
+func proseSpecRefused(spec string) bool { return proseSpecProblem(spec) != "" }
+
+func proseSpecProblem(value any) string {
+	spec, ok := value.(string)
+	if !ok || !(proseLiteral.MatchString(spec) || proseUnder.MatchString(spec) || proseExtension.MatchString(spec)) {
+		return stringify(value) + " is not a plain pathspec (a literal path or directory, a literal directory then a glob, or `*.ext`)"
 	}
 	for _, part := range strings.Split(spec, "/") {
 		if part == "." || part == ".." {
-			return true
+			return stringify(spec) + " would name the whole tree or leave it"
 		}
 	}
 	lower := strings.ToLower(spec)
-	return lower == ".quality-harness.json" || (proseExtension.MatchString(spec) && strings.HasSuffix(lower, ".json"))
+	if lower == ".quality-harness.json" || (proseExtension.MatchString(spec) && strings.HasSuffix(lower, ".json")) {
+		return stringify(spec) + " could name .quality-harness.json, which holds the check"
+	}
+	return ""
 }
 
 // proseSpecs is the paths the project declares as `prose`, or nil: a declaration that is refused, or whose spec matches no tracked
-// path or a submodule, declares nothing, whole (CLAUDE.md §16).
+// path or a submodule, declares nothing, whole (CLAUDE.md `16).
 func proseSpecs(root string) []string {
+	specs, _ := checkedProseSpecs(root)
+	return specs
+}
+
+func declaredPathspecs(root, key string) ([]string, string) {
 	config, ok := readConfig(root).(*Obj)
-	if !ok || !config.Has("prose") {
-		return nil
+	if !ok || !config.Has(key) {
+		return nil, ""
 	}
-	declared, ok := config.Get("prose").([]any)
+	declared, ok := config.Get(key).([]any)
 	if !ok || len(declared) == 0 || len(declared) > proseMost {
-		return nil
+		return nil, "it must be an array of one to " + jsNumber(proseMost) + " pathspecs"
 	}
 	specs := make([]string, 0, len(declared))
 	for _, d := range declared {
-		spec, ok := d.(string)
-		if !ok || proseSpecRefused(spec) {
-			return nil
+		if problem := proseSpecProblem(d); problem != "" {
+			return nil, problem
 		}
-		specs = append(specs, spec)
+		specs = append(specs, d.(string))
+	}
+	return specs, ""
+}
+
+func checkedProseSpecs(root string) ([]string, string) {
+	specs, problem := declaredPathspecs(root, "prose")
+	if problem != "" {
+		return nil, problem
 	}
 	for _, spec := range specs {
 		listed := git(10*time.Second, nil, "-C", root, "ls-files", "-s", "-z", "--", ":(top)"+spec)
 		if listed.err != nil || listed.status != 0 {
-			return nil
+			return nil, "git could not list " + stringify(spec)
 		}
 		entries := 0
 		for _, entry := range strings.Split(listed.stdout, "\x00") {
@@ -65,15 +82,15 @@ func proseSpecs(root string) []string {
 				continue
 			}
 			if strings.HasPrefix(entry, "160000") {
-				return nil
+				return nil, stringify(spec) + " matches a submodule"
 			}
 			entries++
 		}
 		if entries == 0 {
-			return nil
+			return nil, stringify(spec) + " matches no tracked path"
 		}
 	}
-	return specs
+	return specs, ""
 }
 
 // proseList reads a recorded list of specs: an array of strings.

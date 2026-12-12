@@ -40,6 +40,17 @@ function fixture(t) {
     QUALITY_HARNESS_TRACE_TRIAL: 'native-control', QUALITY_HARNESS_OBSERVE_BUDGET_MS: '60000',
     QUALITY_HARNESS_LEASE_DIR: path.join(top, 'leases') }
   const invoke = (args, input, launcher = path.join(plugin, 'scripts', 'qh-hook.sh')) => {
+    if (launcher !== path.join(plugin, 'scripts', 'qh-hook.sh')) {
+      // The control plugin supplies its own executable now that the production
+      // shell-hook bridge no longer starts a JavaScript interpreter.
+      const control = path.join(launcher, '..', '..', 'native', path.basename(binary))
+      mkdirSync(path.dirname(control), { recursive: true })
+      const built = spawnSync('go', ['build', '-C', path.join(plugin, '..', 'core'), '-o', control,
+        '../tests/helpers/native-observation-control.go'], { encoding: 'utf8', timeout: 120_000 })
+      assert.equal(built.status, 0, built.stderr)
+      writeFileSync(control + '.sha256', digest(readFileSync(control)) + '\n')
+      env.QH_CONTROL_NODE = process.execPath
+    }
     const result = spawnSync(testBash(), [launcher, ...args], { cwd: repo, env, input: JSON.stringify({ cwd: repo, session_id: 'native-observation', ...input }),
       encoding: 'utf8', timeout: 60_000, windowsHide: true })
     assert.equal(result.status, 0, result.stderr)
@@ -79,16 +90,16 @@ test('native baseline observation sees a real project check', t => {
 
 // BACKLOG §432 item 1: tests/optional-check.test.mjs watched Node's child_process.spawn for a baseline launch, which cannot see
 // the Go core start anything, and the test above matches one argument list. Here every child the core starts on SessionStart
-// is read from the trace: node and mrw only with the arguments they are known to take, git and gh by program. What it does not
+// is read from the trace: mrw only for its version, git and gh by program. What it does not
 // see is a launch hidden inside an allowed program (a git alias, a gh extension) or a preloader in the environment the core
 // passes on: the trace records the core's own launches, not their descendants (the Codex review of ca71fd49..05585b3e).
-test('SessionStart starts no child but git, gh and the install notice', t => {
+test('SessionStart starts no child but git, gh and the mrw version check', t => {
   const f = fixture(t)
   for (const source of ['startup', 'resume', 'compact']) {
     f.invoke(['hook', 'SessionStart'], { hook_event_name: 'SessionStart', source })
   }
   const started = f.rows().filter(row => ['attempt', 'exec-attempt'].includes(row.phase))
-  const only = { node: digest(JSON.stringify([path.join(plugin, 'scripts', 'install-notices.mjs')])), mrw: digest(JSON.stringify(['--version'])) }
+  const only = { mrw: digest(JSON.stringify(['--version'])) }
   assert.ok(started.length > 0, 'the trace saw the core start its own children (a trace that records nothing proves nothing)')
   // Windows keeps the `.exe` of a program the core resolved itself (mrw.exe, core/hooks/orientation.go).
   const unexpected = started.filter(row => {
@@ -96,7 +107,7 @@ test('SessionStart starts no child but git, gh and the install notice', t => {
     if (program in only) return row.argsHash !== only[program]
     return !['git', 'gh'].includes(program)
   })
-  assert.deepEqual(unexpected.map(row => row.program), [], 'opening, resuming and compacting start nothing else, and node and mrw nothing but their known calls')
+  assert.deepEqual(unexpected.map(row => row.program), [], 'opening, resuming and compacting start nothing else')
   assert.equal(existsSync(f.marker), false)
 })
 

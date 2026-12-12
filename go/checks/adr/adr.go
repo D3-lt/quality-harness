@@ -212,10 +212,10 @@ func Check(in In) Out {
 		errs.Append(name + ": Wiring & Contract Changes empty (write 'None — implementation-internal only' if true)")
 	}
 	scopeLines, _ := last("Out of Scope")
-	for _, s := range scopeBullets(scopeLines) {
-		d, ok := dispositionSpan(s)
-		if ok && closesTheLine(s, d.end) && startsPermanent(d.inner) {
-			perm := checks.CheckPermanentDisposition(checks.PermanentIn{Inner: d.inner, Record: name})
+	for _, s := range ScopeBullets(scopeLines) {
+		d, ok := DispositionSpan(s)
+		if ok && ClosesTheLine(s, d.End) && startsPermanent(d.Inner) {
+			perm := checks.CheckPermanentDisposition(checks.PermanentIn{Inner: d.Inner, Record: name})
 			addAll(errs, perm.Findings)
 			for _, c := range perm.FileCitations {
 				checksio.CheckPermanentFileCitation(checksio.FileCitationIn{World: world, Receipt: c.Receipt, Record: c.Record, Entry: c.Entry, Errors: errs})

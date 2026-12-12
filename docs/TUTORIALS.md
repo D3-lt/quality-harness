@@ -223,7 +223,7 @@ you committing**.
 
 - **[ONBOARDING.md](ONBOARDING.md)** — the first week, what to expect, and what to
   skip while you are getting used to it.
-- `node "$(qh-root)/scripts/work-next.mjs"` — run it in your repository any time to be told
+- `qh work-next` — run it in your repository any time to be told
   which stage is waiting and why. It reads, judges nothing, and exits 0 whatever it finds.
 - The [README](../README.md) has the measured numbers, including what this costs
   and the cases where it bought nothing.

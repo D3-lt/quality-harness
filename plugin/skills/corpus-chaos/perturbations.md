@@ -3,8 +3,8 @@
 The `## Chaos` section of `SKILL.md` is the protocol; this file is the menu. Every entry is
 a way a real repository, a real filesystem or a real person has handed a reader something
 nobody wrote a test for. Apply one per round to the **scratch copy**, never to the probed
-tree. Each entry gives the kind of input it produces and a portable way to make it (Node
-one-liners work on macOS, Linux and Windows; the shell forms are POSIX).
+tree. The examples below use a POSIX shell and standard utilities. Use Git Bash
+on Windows or write the same bytes with your editor.
 
 `<f>` is a record, task file, README or log in the scratch copy; `<d>` is a directory there.
 
@@ -13,11 +13,11 @@ one-liners work on macOS, Linux and Windows; the shell forms are POSIX).
 | # | Perturbation | Make it |
 |---|---|---|
 | A1 | Space inside, before, after a name | rename `<f>` to `ADR 007 x.md`, ` T1.md`, `T1.md ` |
-| A2 | Unicode normalisation: the same name as NFC and NFD | `node -e "fs.renameSync(f, f.replace('e','é'))"`, then a second file with `é` |
-| A3 | Invisible characters | zero-width space (U+200B), right-to-left mark (U+200F), BOM (U+FEFF) at the START of a file name: `node -e "fs.writeFileSync('\ufeffT1.md','x')"` |
+| A2 | Unicode normalisation: the same name as NFC and NFD | Use `printf x >"$(printf 'e\314\201.md')"` and a second file with `é` |
+| A3 | Invisible characters | Use a zero-width space (U+200B), right-to-left mark (U+200F) or leading BOM (U+FEFF). Try `printf x >"$(printf '\357\273\277T1.md')"` |
 | A4 | Homoglyphs | Cyrillic `А` (U+0410) for Latin `A` in `ADR-`, fullwidth digits `０７` (U+FF10, U+FF17) |
 | A5 | Shell and glob metacharacters | names holding `*`, `?`, `[1]`, `$HOME`, `` ` ``, `'`, `"`, `;`, `&`, `\|`, `#`, a leading `-`; a backslash splits the name, because the readers treat it as a path separator on every platform (by design, for Windows paths) |
-| A6 | Newline, tab or carriage return in a file name (POSIX only) | `node -e "fs.writeFileSync('T1\nT2.md','x')"` |
+| A6 | Newline, tab or carriage return in a file name (POSIX only) | `printf x >"$(printf 'T1\nT2.md')"` |
 | A7 | Very long names and paths | a 255-byte component; a path past 260 characters on Windows; 40 nested directories |
 | A8 | Case collisions | `README.md` and `readme.md` side by side (Linux); a case-only rename (macOS, Windows) |
 | A9 | Symlinks | a loop (`a -> b -> a`), a dangling link, a link leaving the tree, a tasks dir that is a link |
@@ -28,16 +28,16 @@ one-liners work on macOS, Linux and Windows; the shell forms are POSIX).
 
 | # | Perturbation | Make it |
 |---|---|---|
-| B1 | UTF-8 BOM on a record, a task, a JSON payload | prepend U+FEFF: `node -e "fs.writeFileSync(f,'\ufeff'+fs.readFileSync(f,'utf8'))"` |
-| B2 | UTF-16LE (with and without BOM), Latin-1, Windows-1252 smart quotes | `node -e "fs.writeFileSync(f, Buffer.from(fs.readFileSync(f,'utf8'),'utf16le'))"` |
+| B1 | UTF-8 BOM on a record, a task, a JSON payload | Prepend U+FEFF with `printf '\357\273\277' > copy.md` followed by `cat "$f" >> copy.md` |
+| B2 | UTF-16LE (with and without BOM), Latin-1, Windows-1252 smart quotes | `iconv -f UTF-8 -t UTF-16LE "$f" > copy.md` |
 | B3 | Invalid UTF-8 | insert bytes `\xc3\x28` or a lone `\xff` into a header line |
 | B4 | Line endings | CRLF everywhere, CR only, mixed per line, no final newline, 10 000 blank lines |
 | B5 | Binary where text is expected | a PNG or a zip renamed to `.md`; NUL bytes inside a `**Status:**` line |
 | B6 | Size | 0 bytes; one 5 MB line; a record just over and just under 512 KiB |
-| B7 | Whitespace that is not a space | NBSP (U+00A0), tabs, em space (U+2003) in `**Status:**`, in table pipes, before a heading `#`; write them as `\u00a0` and `\u2003` in a `node -e` string |
+| B7 | Whitespace that is not a space | NBSP (U+00A0), tabs, em space (U+2003) in `**Status:**`, in table pipes, before a heading `#`; write them as `\u00a0` and `\u2003` in a JSON string |
 | B8 | Header near-misses | `**status:**`, `**Status**:`, `Status：` (fullwidth colon, U+FF1A), `**Status:** Accepted <!-- no -->`, the header inside a code fence, twice with different values.; for a spec's Status, also an indented code block, a fence after a list marker, `<pre>`, and an HTML attribute value |
 | B9 | Markdown that parses unlike it looks | a `|` inside backticks in a table cell, a table with a missing or extra column, a heading inside an HTML comment, a fenced block never closed |
-| B10 | Escapes and quotes | `\'`, `\"`, `` \` ``, emoji, `${}` in a test title; a sign-off quoting program output that says "failed". Build them with `node -e` escapes (`\x60`, `\x24`) or your file tool, not shell literals |
+| B10 | Escapes and quotes | `\'`, `\"`, `` \` ``, emoji, `${}` in a test title; a sign-off quoting program output that says "failed". Use your file tool to preserve literal characters. |
 
 ## C. Structure and identity
 
@@ -78,7 +78,7 @@ one-liners work on macOS, Linux and Windows; the shell forms are POSIX).
 | F2 | Two at once | two probes, or two `adr-verify` runs, on the same scratch copy at the same moment |
 | F3 | Locks already held | create `.git/index.lock` in the scratch copy; open a file with an exclusive lock (Windows: keep it open in another process) |
 | F4 | Nothing is writable | a read-only scratch copy (`chmod -R a-w`, `attrib +R /S`); `TMPDIR`/`TEMP` pointing at a missing or read-only directory — ⚠ `chmod` changes nothing on Git for Windows: use `attrib +R /S /D` or `icacls <d> /deny %USERNAME%:W` there, and check it took before reading the result |
-| F5 | The environment is missing pieces | `PATH` without git or python; `HOME` unset; `node` on PATH but an old major |
+| F5 | The environment is missing pieces | Remove Git from `PATH`, unset `HOME` or put an older Git first on `PATH` |
 | F6 | Git in an unusual state | detached HEAD, a shallow clone, mid-rebase, mid-merge with conflicts, a worktree, a submodule, a bare `.git` file pointing elsewhere, no commits at all |
 | F7 | Unexpected stdin | a hook fed empty stdin, half a JSON object, binary bytes, a 10 MB payload, two JSON objects, JSON with a BOM |
 | F8 | A capture in the wrong encoding | pipe a hook payload through Windows PowerShell 5 (its `>` and pipes write UTF-16LE); feed a UTF-16 payload to a hook. ⚠ Run the probe itself from Git Bash, or a capture read in the wrong encoding becomes a false lead |

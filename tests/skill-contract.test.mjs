@@ -46,9 +46,33 @@ except IndexError:
 else:
     raise AssertionError("an observer error must propagate")
 `
-  const run = spawnSync('python3', ['-IB', '-c', script, join(root, 'skills', 'mutation-audit', 'observer_check.py')], {
+  const run = spawnSync('python3', ['-IB', '-c', script, join(repoRoot, 'docs', 'research', '2026-12-05-observer', 'observer_check.py')], {
     encoding: 'utf8', timeout: 30000,
   })
+  assert.equal(run.status, 0, run.stderr || run.error?.message)
+})
+
+test('the installed Go observer probe preserves the control order and detects a changed subject', t => {
+  const skill = readFileSync(join(root, 'skills', 'mutation-audit', 'SKILL.md'), 'utf8')
+  const probe = skill.match(/```go\n(func compareObserver[\s\S]*?\n\})\n```/)
+  assert.ok(probe)
+  const tmp = mkdtempSync(join(os.tmpdir(), 'qh observer '))
+  t.after(() => rmSync(tmp, { recursive: true, force: true }))
+  const file = join(tmp, 'observer.go')
+  writeFileSync(file, `package main
+${probe[1]}
+func main() {
+    fresh := func() *int { return new(int) }
+    write := func(v *int) { *v = 1 }
+    read := func(v *int) int { return *v }
+    if verdict, a, b, c := compareObserver(fresh, write, read); verdict != "changed" || a != 0 || b != 1 || c != 0 { panic(verdict) }
+    if verdict, _, _, _ := compareObserver(fresh, func(*int) {}, read); verdict != "preserved" { panic(verdict) }
+    n := 0
+    changing := func() *int { n++; v := n; return &v }
+    if verdict, _, _, _ := compareObserver(changing, func(*int) {}, read); verdict != "unstable" { panic(verdict) }
+}
+`)
+  const run = spawnSync('go', ['run', file], { cwd: tmp, encoding: 'utf8', timeout: 120_000, windowsHide: true })
   assert.equal(run.status, 0, run.stderr || run.error?.message)
 })
 

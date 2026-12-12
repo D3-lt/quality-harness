@@ -103,6 +103,7 @@ func TestSpecOverrideRequiresNamedEvidence(t *testing.T) {
 		{"true && :", 4, "runs no test"},
 		{"printf unrelated", 4, "without printing"},
 		{"sleep 30 >/dev/null 2>&1 & echo test_gates_run", 4, "left a child process running"},
+		{"sleep 30 >/dev/null 2>&1 & echo test_gates_run failed; exit 1", 3, "test_gates_run failed"},
 		{"true; test -f nowhere", 3, "RED     F-1"},
 		{"printf 'test_gates_run failed'; exit 1", 3, "RED     F-1"},
 		{"test -f spec.md && echo test_gates_run", 0, "[PASS]"},
@@ -112,6 +113,8 @@ func TestSpecOverrideRequiresNamedEvidence(t *testing.T) {
 		has(t, out, tc.fragment)
 		if tc.code == 4 {
 			has(t, out, "[PARTIAL]", "UNRUN   F-1:")
+		} else if tc.code == 3 {
+			has(t, out, "[FAIL]", "RED     F-1:")
 		}
 	}
 }

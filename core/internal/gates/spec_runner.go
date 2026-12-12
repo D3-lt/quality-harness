@@ -208,8 +208,9 @@ func (c testCommand) execute(timeout time.Duration) hooks.ProcessResult {
 		result.Err = fmt.Errorf("command timed out after %d seconds", int(timeout.Seconds()))
 	} else if result.Err == nil && !result.Ended {
 		result.Err = errors.New("could not confirm that the runner and its children stopped")
-	} else if result.Err == nil && result.Left {
-		// Cleaning up a child after the runner exited cannot prove its test finished.
+	} else if result.Err == nil && result.Code == 0 && result.Left {
+		// Stopping a leftover child invalidates a pass. An observed
+		// nonzero exit still reports the runner's failure (ADR-005).
 		result.Err = errors.New("the runner left a child process running")
 	}
 	return result

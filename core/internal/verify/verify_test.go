@@ -238,7 +238,8 @@ func TestForegroundUnfinished(t *testing.T) {
 }
 
 func TestBackgroundHandoff(t *testing.T) {
-	path := fixture(t, "sleep 1; echo changed >> tracked")
+	// Hold the fence until the second invocation has seen the live lease.
+	path := fixture(t, "until test -f .git/continue; do sleep 0.02; done; echo changed >> tracked")
 	put(t, "tracked", "ok\n")
 	repo(t)
 	out := invoke(t, 0, path, "--background")
@@ -249,6 +250,7 @@ func TestBackgroundHandoff(t *testing.T) {
 		t.Fatalf("%s\n%+v", out, held)
 	}
 	require(t, invoke(t, 2, path, "--background"), held.ID, "already running")
+	put(t, filepath.Join(".git", "continue"), "go\n")
 	deadline := time.Now().Add(20 * time.Second)
 	for time.Now().Before(deadline) {
 		if _, err := os.Stat(leasePath); os.IsNotExist(err) {

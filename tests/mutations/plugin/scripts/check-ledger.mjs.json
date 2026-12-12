@@ -216,7 +216,7 @@
       "tests": [
         "tests/retained-cli.test.mjs"
       ],
-      "from": "  if (unseenWriteSince(vetoRoot, { seen, seq: latestSeq, started: Date.parse(latest.before?.at) })) return null",
+      "from": "  if (unseenWriteSince(vetoRoot, { seen, seq: latestSeq, started: Date.parse(latest.before?.at), prior: fresh?.prior })) return null",
       "to": "  if (false) return null",
       "only": "^retained full and fast ledger readers"
     },
@@ -315,7 +315,7 @@
       "tests": [
         "tests/prose-reuse.test.mjs"
       ],
-      "from": "  if (unseenWriteSince(vetoRoot, { seen, seq: latestSeq, started: Date.parse(latest.before?.at) })) return null\n  return { latest",
+      "from": "  if (unseenWriteSince(vetoRoot, { seen, seq: latestSeq, started: Date.parse(latest.before?.at), prior: fresh?.prior })) return null\n  return { latest",
       "to": "  return { latest",
       "only": "^an unseen write after the original pass vetoes a reuse$"
     },

@@ -17,7 +17,7 @@ import { projectConfigProblem, proseSpecs } from './project-config.mjs'
 import { checkCommandOrigin, fastCheckCommand } from './check-command.mjs'
 import { impactCommand } from './impact-command.mjs'
 import { driftReport } from './drift-command.mjs'
-import { baselineFor, checkEventName, latestFastPass, passedAlready, slowRunLineAfter } from './check-ledger.mjs'
+import { baselineFor, checkEventName, fastWritePrefixes, latestFastPass, passedAlready, slowRunLineAfter } from './check-ledger.mjs'
 import { observe, observeBudgetMs } from './tree-facts.mjs'
 import * as leaseModule from './lease.mjs'
 import { contention, loadLine, sampleLoad } from './load.mjs'
@@ -161,7 +161,7 @@ async function runReleasing({ launch, run, held, leaseStep, lease, look }) {
   return { ...ran, besideAtEnd }
 }
 
-export async function runCheck({ cwd = process.cwd(), env = process.env, platform = process.platform, stdout = process.stdout, stderr = process.stderr, loadavg, cores, wait = false, again = false, fast = false, lease = leaseModule, beforeReuse = () => {}, drift = driftReport } = {}) {
+export async function runCheck({ cwd = process.cwd(), env = process.env, platform = process.platform, stdout = process.stdout, stderr = process.stderr, loadavg, cores, wait = false, again = false, fast = false, lease = leaseModule, beforeReuse = () => {}, drift = driftReport, onRecord } = {}) {
   const facts = checkFacts({ cwd, env, fast })
   const plan = checkPlan(facts, { fast, again, env })
   if (plan.code !== undefined) {
@@ -226,6 +226,7 @@ export async function runCheck({ cwd = process.cwd(), env = process.env, platfor
     contended, beside, besideAtEnd, waitedMs, prose })
   if (ended.cleanupConfirmed === false) record.cleanupConfirmed = false
   recordRun({ record, fast, root, startedAt, after, signal, verdict, command, origin, stderr, output: tail.output() })
+  onRecord?.(record.id)
   // A test file the last pass of this command ran with, gone and not moved, is named once, at the first pass without it. It is
   // advice: nothing it meets may change the check's exit (CLAUDE.md §3).
   if (git === true && checkEventName(record) === 'check.passed') {
@@ -401,14 +402,15 @@ export async function runCommit({ cwd = process.cwd(), env = process.env, args =
     const plain = commitIndex()
     return plain.error ? 1 : plain.status ?? 1
   }
-  const code = await runCheck({ cwd: root, env, ...check, fast })
+  const fresh = { prior: fastWritePrefixes(root) }
+  const code = await runCheck({ cwd: root, env, ...check, fast, onRecord: id => { fresh.id = id } })
   if (code !== 0) return code
   // The check's exit is not the ledger's verdict: a run whose tree moved while it ran is graded unproven
   // (`checkEventName`). Only the ledger's latest row on the tree as it is now, a pass with no unseen write after it,
   // certifies what is about to be committed (an advisor's review of e6a00957).
   const checked = observe(root, observeBudgetMs(env))
   const certified = checked?.ok === true && (fast
-    ? latestFastPass(root, checked.tree)
+    ? latestFastPass(root, checked.tree, root, fresh)
     : passedAlready({ root, git: true, command: checkCommandOrigin(root).command, env, prose: proseSpecs(root).specs }))
   if (!certified) {
     stderr.write('qh-check: the check exited 0, but the ledger did not certify the tree as it is now (it moved while the check ran, or a write git cannot see came after the pass), so nothing was committed.\n')

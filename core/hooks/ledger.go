@@ -2,9 +2,14 @@
 package hooks
 
 import (
+	"bufio"
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
+	"io"
 	"io/fs"
 	"math"
 	"os"
@@ -41,7 +46,7 @@ type ledgerPassResult struct {
 // write git cannot see may be logged after it.
 func ledgerPass(stateRoot, file, seen string, match func(*Obj) bool, vetoRoot string) *ledgerPassResult {
 	pass, err := latestRecordedPass(filepath.Join(stateDir(stateRoot), file), match)
-	if err != nil || pass == nil || unseenWriteSince(vetoRoot, seen, pass.seq, dateParse(dig(pass.latest, "before", "at"))) {
+	if err != nil || !pass.coversWrites(vetoRoot, seen, nil) {
 		return nil
 	}
 	return pass
@@ -113,22 +118,83 @@ func latestRecordedPass(file string, match func(*Obj) bool) (*ledgerPassResult, 
 	return &ledgerPassResult{latest: latest, seq: latestSeq, count: count, byID: byID}, nil
 }
 
+// During a fast-ledger outage a write has no record count. A checked
+// commit can still prove ordering for its own new run: capture complete
+// session prefixes before launch and compare their exact bytes afterward.
+// Never persist this evidence or apply it to a reused pass.
+type sessionPrefix struct {
+	size   int
+	digest [sha256.Size]byte
+}
+
+// The returned bytes belong to scratch and are consumed before the next
+// read. A scan keeps at most one session buffer, never a global pool.
+func readSessionBytes(path string, scratch *bytes.Buffer) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	scratch.Reset()
+	if scratch.Cap() == 0 {
+		if st, statErr := f.Stat(); statErr == nil && st.Mode().IsRegular() {
+			scratch.Grow(int(st.Size()) + bytes.MinRead)
+		}
+	}
+	_, err = scratch.ReadFrom(f)
+	return scratch.Bytes(), err
+}
+
+func fastWritePrefixes(root string) map[string]sessionPrefix {
+	dir := filepath.Join(stateDir(root), "sessions")
+	names, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	prefixes := make(map[string]sessionPrefix)
+	var scratch bytes.Buffer
+	for _, d := range names {
+		if !strings.HasSuffix(d.Name(), ".jsonl") {
+			continue
+		}
+		data, err := readSessionBytes(filepath.Join(dir, d.Name()), &scratch)
+		if err != nil {
+			continue
+		}
+		data = data[:bytes.LastIndexByte(data, '\n')+1]
+		if bytes.Contains(data, []byte("null")) && bytes.Contains(data, []byte("false")) {
+			prefixes[d.Name()] = sessionPrefix{len(data), sha256.Sum256(data)}
+		}
+	}
+	return prefixes
+}
+
+func (p *ledgerPassResult) coversWrites(root, seen string, prior map[string]sessionPrefix) bool {
+	return p != nil && !unseenWriteSince(root, seen, p.seq, dateParse(dig(p.latest, "before", "at")), prior)
+}
+
 // unseenWriteSince says whether any session log holds a write git cannot see that a pass does not cover (ADR-081).
-func unseenWriteSince(root, seen string, seq int, started float64) bool {
+func unseenWriteSince(root, seen string, seq int, started float64, prior map[string]sessionPrefix) bool {
 	sessions := filepath.Join(stateDir(root), "sessions")
 	dirents, err := os.ReadDir(sessions)
 	if err != nil && !ledgerAbsent(sessions, err) {
 		return true
 	}
+	var scratch bytes.Buffer
 	for _, d := range dirents {
 		if !strings.HasSuffix(d.Name(), ".jsonl") {
 			continue
 		}
-		text, err := os.ReadFile(filepath.Join(sessions, d.Name()))
+		text, err := readSessionBytes(filepath.Join(sessions, d.Name()), &scratch)
 		if err != nil {
 			return true
 		}
+		covered, end := 0, 0
+		if p, ok := prior[d.Name()]; ok && p.size <= len(text) && sha256.Sum256(text[:p.size]) == p.digest {
+			covered = p.size
+		}
 		for line := range bytes.SplitSeq(text, []byte{'\n'}) {
+			end += len(line) + 1
 			if len(bytes.TrimSpace(line)) == 0 {
 				continue
 			}
@@ -149,7 +215,8 @@ func unseenWriteSince(root, seen string, seq int, started float64) bool {
 			}
 			counted := get(entry, seen)
 			c, isNum := counted.(float64)
-			recordedBefore := isUndefined(counted) || (isInteger(counted) && isNum && c < float64(seq))
+			recordedBefore := isUndefined(counted) || (isInteger(counted) && isNum && c < float64(seq)) ||
+				(counted == nil && seen == "fastSeen" && end <= covered)
 			if !(recordedBefore && dateParse(get(entry, "at")) < started) {
 				return true
 			}
@@ -440,24 +507,45 @@ func recordUnnamedWrite(input *Obj) *Obj {
 // ledgerRecordCount is how many records a ledger holds, counted as the importer numbers them; nil when it cannot be read.
 func ledgerRecordCount(cwd, file string) any {
 	path := filepath.Join(stateDir(cwd), file)
-	text, err := os.ReadFile(path)
+	f, err := os.Open(path)
 	if err != nil {
 		if ledgerAbsent(path, err) {
 			return float64(0)
 		}
 		return nil
 	}
-	all := strings.Split(string(text), "\n")
+	defer f.Close()
+	return countCheckRows(f)
+}
+
+func countCheckRows(r io.Reader) any {
+	// A final line without a newline can still be in the middle of an append.
+	rows := bufio.NewScanner(r)
+	rows.Buffer(make([]byte, 64<<10), math.MaxInt)
+	rows.Split(func(data []byte, _ bool) (int, []byte, error) {
+		if i := bytes.IndexByte(data, '\n'); i >= 0 {
+			return i + 1, data[:i], nil
+		}
+		return 0, nil, nil
+	})
+	// Preserve case, the last duplicate value and JSON.parse's replacement
+	// characters. File-write hooks need only the id, not a decoded check tree.
+	var row struct {
+		ID jsontext.Value `json:"id"`
+	}
 	count := 0
-	for _, line := range all[:len(all)-1] {
-		if strings.TrimSpace(line) == "" {
+	for rows.Scan() {
+		line := rows.Bytes()
+		if len(bytes.TrimSpace(line)) == 0 {
 			continue
 		}
-		if v, err := parseJSON(line); err == nil {
-			if _, ok := get(v, "id").(string); ok {
-				count++
-			}
+		row.ID = row.ID[:0]
+		if jsonv2.Unmarshal(line, &row, jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true)) == nil && row.ID.Kind() == '"' {
+			count++
 		}
+	}
+	if rows.Err() != nil {
+		return nil
 	}
 	return float64(count)
 }

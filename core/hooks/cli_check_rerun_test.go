@@ -211,3 +211,57 @@ func TestCheckCLIDanglingLedger(t *testing.T) {
 		})
 	}
 }
+
+// An ignored write can be logged even while the fast ledger is offline.
+// Its missing count must not hide a second identical write during the check.
+func TestCheckCLICommitAfterOutage(t *testing.T) {
+	for _, kind := range []string{"directory", "broken-link"} {
+		t.Run(kind, func(t *testing.T) {
+			root := checkFixture(t, `{"check":"test -s marker","fastCheck":"test -s marker && if test -n \"$QH_REPLAY\"; then cat attempts >> \"$QH_REPLAY\"; fi"}`)
+			t.Setenv("QH_REPLAY", "")
+			checkRun(t, 0, "--fast")
+			file := filepath.Join(stateDir(root), "fast-checks.jsonl")
+			if err := os.Rename(file, file+".saved"); err != nil {
+				t.Fatal(err)
+			}
+			if kind == "broken-link" {
+				if err := os.Symlink(file+".missing", file); err != nil {
+					t.Skipf("symlinks unavailable: %v", err)
+				}
+			} else if err := os.Mkdir(file, 0700); err != nil {
+				t.Fatal(err)
+			}
+			checkPut(t, "attempts", "ignored")
+			event := recordFileWritten(O("cwd", root, "session_id", "recovery", "tool_input", O("file_path", filepath.Join(root, "attempts"))))
+			if !isFalse(event.Get("observable")) || event.Get("fastSeen") != nil {
+				t.Fatalf("expected an unknown fast count: %s", stringify(event))
+			}
+			checkRun(t, 2, "--commit", "-m", "offline")
+			if err := os.Remove(file); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Rename(file+".saved", file); err != nil {
+				t.Fatal(err)
+			}
+			pass := func() *ledgerPassResult {
+				return ledgerPass(root, "fast-checks.jsonl", "fastSeen", matchesCheck(fastCheckCommand(root), nil, observe(root)), root)
+			}
+			if pass() != nil {
+				t.Fatal("restoring the ledger revived a pass before the write")
+			}
+			log := sessionLogFile(root, "recovery")
+			first := checkGet(t, log)
+			checkPut(t, "attempts", first)
+			t.Setenv("QH_REPLAY", filepath.ToSlash(log))
+			checkRun(t, 1, "--commit", "-m", "write during check")
+			if checkGet(t, log) != first+first {
+				t.Fatal("check did not append the same backdated write")
+			}
+			t.Setenv("QH_REPLAY", "")
+			checkRun(t, 0, "--commit", "-m", "recovered")
+			if got := checkGit(t, "log", "-1", "--format=%s"); got != "recovered" || pass() != nil {
+				t.Fatal("the recovery proof must be local to that checked commit")
+			}
+		})
+	}
+}

@@ -172,7 +172,7 @@ func carriedPassUnseen(log Log, root string, c *carry) bool {
 	if n, ok := get(latest, "seq").(float64); ok {
 		seq = int(n)
 	}
-	return unseenWriteSince(root, "checksSeen", seq, dateParse(dig(latest, "before", "at")))
+	return unseenWriteSince(root, "checksSeen", seq, dateParse(dig(latest, "before", "at")), nil)
 }
 
 // codeTreeOf is the tree a tree git holds has once the declared paths are removed, or "" when git could not say.

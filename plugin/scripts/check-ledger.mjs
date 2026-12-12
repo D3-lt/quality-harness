@@ -1,6 +1,7 @@
 // What the ledgers say was checked: the latest check event for a tree, whether it certifies, whether an order could be
 // established, which writes git could not see, and the records a session log imports from the check ledger. Moved out of
 // lifecycle.mjs unchanged (BACKLOG section 375, stage B3). A log read in part is never read as a log with nothing in it.
+import { createHash } from 'node:crypto'
 import { closeSync, lstatSync, openSync, readFileSync, readSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { outsideRoot, stateDir } from './event-log.mjs'
@@ -32,7 +33,7 @@ export function baselineFor(root, tree, command) {
  * carries the row, its position, the number of rows and every row by id, so each caller builds what it says from one read.
  * `vetoRoot` is the tree the unseen writes are judged inside.
  */
-export function ledgerPass(stateRoot, { file, seen, match, vetoRoot = stateRoot }) {
+export function ledgerPass(stateRoot, { file, seen, match, vetoRoot = stateRoot, fresh }) {
   let text
   try { text = readFileSync(path.join(stateDir(stateRoot), file), 'utf8') } catch { return null }
   const lines = text.split('\n')
@@ -53,8 +54,9 @@ export function ledgerPass(stateRoot, { file, seen, match, vetoRoot = stateRoot 
   }
   // A non-Git success cannot certify a Git tree even if discovery later recovers.
   if (latest && unobservedCheck(latest)) return null
+  if (fresh && latest?.id !== fresh.id) return null
   if (!latest || checkEventName(latest) !== 'check.passed') return null
-  if (unseenWriteSince(vetoRoot, { seen, seq: latestSeq, started: Date.parse(latest.before?.at) })) return null
+  if (unseenWriteSince(vetoRoot, { seen, seq: latestSeq, started: Date.parse(latest.before?.at), prior: fresh?.prior })) return null
   return { latest, seq: latestSeq, count, byId }
 }
 
@@ -73,12 +75,36 @@ function unobservedCheck(record) {
  * key carries. A write git cannot see, logged after that pass, answers null: the full
  * skip's veto, read against the fast ledger's own count (BACKLOG §343).
  */
-export function latestFastPass(cwd, tree, root = cwd) {
+export function latestFastPass(cwd, tree, root = cwd, fresh) {
   const command = fastCheckCommand(root)
   if (!command) return null
-  const pass = ledgerPass(cwd, { file: 'fast-checks.jsonl', seen: 'fastSeen',
+  const pass = ledgerPass(cwd, { file: 'fast-checks.jsonl', seen: 'fastSeen', fresh,
     match: record => (record.after?.tree === tree || unobservedCheck(record)) && record.command === command, vetoRoot: root })
   return pass ? { command: pass.latest.command, count: pass.count } : null
+}
+
+// An ignored write logged during a fast ledger outage has a null count.
+// Only --commit can prove it observed that exact log prefix before starting
+// its own new check. The snapshot never enters a reusable ledger record.
+function prefixDigest(bytes) {
+  return createHash('sha256').update(bytes).digest('hex')
+}
+
+export function fastWritePrefixes(root) {
+  const sessions = path.join(stateDir(root), 'sessions')
+  const prefixes = new Map()
+  let names
+  try { names = readdirSync(sessions) } catch { return prefixes }
+  for (const name of names) {
+    if (!name.endsWith('.jsonl')) continue
+    let bytes
+    try { bytes = readFileSync(path.join(sessions, name)) } catch { continue }
+    const prefix = bytes.subarray(0, bytes.lastIndexOf(10) + 1)
+    if (prefix.includes('null') && prefix.includes('false')) {
+      prefixes.set(name, { size: prefix.length, digest: prefixDigest(prefix) })
+    }
+  }
+  return prefixes
 }
 
 /**
@@ -94,7 +120,7 @@ export function latestFastPass(cwd, tree, root = cwd) {
  * that cannot be listed, or a log that cannot be read whole, may hide such a write,
  * so it answers true.
  */
-export function unseenWriteSince(root, { seen, seq, started }) {
+export function unseenWriteSince(root, { seen, seq, started, prior }) {
   const sessions = path.join(stateDir(root), 'sessions')
   let names = []
   try { names = readdirSync(sessions).filter(name => name.endsWith('.jsonl')) } catch (error) {
@@ -104,8 +130,12 @@ export function unseenWriteSince(root, { seen, seq, started }) {
   }
   for (const name of names) {
     let log
-    try { log = readFileSync(path.join(sessions, name), 'utf8') } catch { return true }
-    for (const line of log.split('\n')) {
+    try { log = readFileSync(path.join(sessions, name)) } catch { return true }
+    const prefix = prior?.get(name)
+    const covered = prefix && prefix.size <= log.length && prefixDigest(log.subarray(0, prefix.size)) === prefix.digest ? prefix.size : 0
+    let end = 0
+    for (const line of log.toString('utf8').split('\n')) {
+      if (covered) end += Buffer.byteLength(line) + 1
       if (!line.trim()) continue
       let entry
       try { entry = JSON.parse(line) } catch { return true }
@@ -114,6 +144,7 @@ export function unseenWriteSince(root, { seen, seq, started }) {
       if (typeof entry.path === 'string' && path.isAbsolute(entry.path) && writtenOutside(root, entry)) continue
       const counted = entry[seen]
       const recordedBefore = counted === undefined || (Number.isInteger(counted) && counted < seq)
+        || (counted === null && seen === 'fastSeen' && covered > 0 && end <= covered)
       if (!(recordedBefore && Date.parse(entry.at) < started)) return true
     }
   }

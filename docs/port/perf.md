@@ -84,7 +84,7 @@ bash go/install.sh --plugin "$scratch/plugin"
 QH_BENCH_BIN="$scratch/plugin/bin/qh" QH_BENCH_RECORDS=500 \
   GOMAXPROCS=4 ADR_LINT_WORKERS=4 go test -C core -p 1 \
   ./cmd/qh/corpus_bench_test.go -run '^$' -bench '^BenchmarkCorpus$' -benchtime=4x -count=1
-GOMAXPROCS=2 go test -C core -p 1 ./hooks -run '^$' -bench '^BenchmarkDailyLedger$' -benchtime=3x
+GOMAXPROCS=2 go test -C core -p 1 ./hooks -run '^$' -bench '^BenchmarkDailyLedger$' -benchmem -benchtime=800ms -count=3
 ```
 
 ### Checks on a repository with history
@@ -107,7 +107,29 @@ fell from 258 to one. The signature-based lock reader rechecks inputs and
 bypasses reuse on recent changes or when the platform lacks a trustworthy
 signature. Separate invocations always start a new in-memory cache.
 
-The ledger benchmark uses 2,000 checks and 20,000 observable writes in
-20 sessions. Looking up a reusable pass fell from 27.8 to 10.6 ms and from
-57.1 to 17.4 MB allocated per operation. It still validates each session row.
-A malformed row or an uncovered write can invalidate the pass.
+### Allocations in the check ledger
+
+`BenchmarkDailyLedger` uses 2,000 checks and 20,000 observable writes in
+20 sessions. The initial reuse lookup took 27.8 ms and allocated 57.1 MB.
+Validating observable rows without constructing a full object brought it to
+10.6 ms and 17.4 MB. A malformed row or an uncovered write can still veto a pass.
+
+Allocation profiles then pointed to whole-file reads and construction of
+JSON objects. Each scan now reuses a local buffer across session files.
+The write hook streams check rows, validates each complete row and decodes
+only the ID. The table compares that change on the same host, using medians
+of three 800 ms benchmark runs with `GOMAXPROCS=2`. Bytes are allocations
+per operation, including temporary objects.
+
+| Operation | Before (ms) | After (ms) | Before (B/op) | After (B/op) | Before → after (allocs/op) |
+|---|---:|---:|---:|---:|---:|
+| Count check records | 5.25 | 1.50 | 12,935,220 | 66,751 | 214,016 → 15 |
+| Capture session prefixes for a checked commit | 1.67 | 1.58 | 4,276,064 | 225,256 | 181 → 143 |
+| Check for unseen writes | 3.81 | 3.67 | 4,276,419 | 225,232 | 182 → 142 |
+| Look up a reusable pass | 10.04 | 9.67 | 17,431,140 | 13,380,193 | 214,244 → 214,205 |
+
+Only `--commit` with a fast check captures session prefixes. This extra
+read can establish that a write logged during a ledger outage preceded the
+new check. Ordinary reuse still requires the existing ordering evidence.
+The reuse lookup still builds the full ledger index. Its allocations remain
+the largest cost in this benchmark.

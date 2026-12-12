@@ -400,4 +400,24 @@ test('maintainer checks honor a native rerun that could not observe the tree', t
   unlinkSync(ready)
   run(native, ['qh-check'], 1, { GIT_DIR: missing })
   assert.doesNotMatch(run(native, ['qh-check'], 1).stderr, /already passed/)
+
+  // A native write with an unknown fast count must also be recoverable
+  // through the maintainer CLI, but only on the fresh check that saw it.
+  run('git', ['config', 'user.name', 'QH'])
+  run('git', ['config', 'user.email', 'qh@example.invalid'])
+  const log = path.join(dir, 'sessions', 'recovery.jsonl')
+  mkdirSync(path.dirname(log), { recursive: true })
+  const unknown = JSON.stringify({ event: 'file.written', observable: false, path: ready, fastSeen: null, at: '2021-01-01T00:00:00Z' }) + '\n'
+  writeFileSync(log, unknown)
+  writeFileSync(ready, unknown)
+  const fastCheck = 'test -s ready && if test -n "$QH_REPLAY"; then cat ready >> "$QH_REPLAY"; fi'
+  writeFileSync(path.join(cwd, '.quality-harness.json'), JSON.stringify({ check: command, fastCheck }))
+  run('git', ['add', '.'])
+  const commit = [...landing, '--commit', '-m', 'checked']
+  const refused = run(process.execPath, commit, 1, { QH_REPLAY: log.replaceAll('\\', '/') })
+  assert.match(refused.stderr, /ledger did not certify/)
+  assert.equal(readFileSync(log, 'utf8'), unknown + unknown)
+  run(process.execPath, commit, 0, { QH_REPLAY: '' })
+  const committedTree = run('git', ['rev-parse', 'HEAD^{tree}']).stdout.trim()
+  assert.equal(run(process.execPath, [...fast.slice(0, -1), committedTree]).stdout.trim(), 'false', 'the proof was for one check only')
 })

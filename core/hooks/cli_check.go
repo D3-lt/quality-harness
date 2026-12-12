@@ -63,6 +63,7 @@ type checkRunner struct {
 	interrupted, reused bool
 	landing             *Obj // expected HEAD, index and working tree for a pinned tip
 	proven              bool
+	runID               string
 	baseline            string
 	command, origin     string
 	prose               []string
@@ -330,7 +331,8 @@ func (c *checkRunner) execute(turn checkTurn) int {
 	if c.found.ok || gitLedger {
 		inGit = gitLedger
 	}
-	row := O("id", randomUUID(), "at", after.Get("at"), "git", inGit, "command", c.command, "origin", c.origin,
+	c.runID = randomUUID()
+	row := O("id", c.runID, "at", after.Get("at"), "git", inGit, "command", c.command, "origin", c.origin,
 		"before", before, "after", after, "exit", exit, "signal", sig, "verdict", verdict,
 		"cores", cores, "contended", checkContention(load, after.Get("load"), cores),
 		"beside", beside, "besideAtEnd", besideEnd, "waitedMs", turn.waited)

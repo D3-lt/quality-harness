@@ -44,11 +44,21 @@ func TestRunBounded(t *testing.T) {
 	}
 	t.Run("captured Git commands leave an empty job", func(t *testing.T) {
 		dir := t.TempDir()
+		// Git hooks can export an absolute GIT_DIR. Neither command may use it.
+		parent := filepath.Join(t.TempDir(), "parent.git")
+		t.Setenv("GIT_DIR", parent)
+		env := []string{"PATH=" + os.Getenv("PATH"), "HOME=" + dir, "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=" + os.DevNull}
 		for _, args := range [][]string{{"init", "-q", "."}, {"rev-parse", "--git-dir"}} {
-			r := RunBounded(Process{Name: "git", Args: args, Dir: dir, Timeout: 15 * time.Second})
+			r := RunBounded(Process{Name: "git", Args: args, Dir: dir, Env: env, Timeout: 15 * time.Second})
 			if r.Err != nil || r.Code != 0 || r.Left || !r.Ended {
 				t.Fatalf("git %v: %+v", args, r)
 			}
+			if args[0] == "rev-parse" && strings.TrimSpace(r.Stdout) != ".git" {
+				t.Fatalf("git used %q instead of the fixture's .git", r.Stdout)
+			}
+		}
+		if _, err := os.Lstat(parent); !os.IsNotExist(err) {
+			t.Fatalf("git touched the inherited directory: %v", err)
 		}
 	})
 	probe = Process{Name: filepath.Join(work, "missing"), Timeout: time.Second}

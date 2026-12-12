@@ -1,7 +1,7 @@
 // What the ledgers say was checked: the latest check event for a tree, whether it certifies, whether an order could be
 // established, which writes git could not see, and the records a session log imports from the check ledger. Moved out of
 // lifecycle.mjs unchanged (BACKLOG section 375, stage B3). A log read in part is never read as a log with nothing in it.
-import { closeSync, openSync, readFileSync, readSync, readdirSync, statSync } from 'node:fs'
+import { closeSync, lstatSync, openSync, readFileSync, readSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { outsideRoot, stateDir } from './event-log.mjs'
 import { observe, observeBudgetMs, sameObservation } from './tree-facts.mjs'
@@ -51,6 +51,8 @@ export function ledgerPass(stateRoot, { file, seen, match, vetoRoot = stateRoot 
     count += 1
     if (match(record)) { latest = record; latestSeq = count }
   }
+  // A non-Git success cannot certify a Git tree even if discovery later recovers.
+  if (latest && unobservedCheck(latest)) return null
   if (!latest || checkEventName(latest) !== 'check.passed') return null
   if (unseenWriteSince(vetoRoot, { seen, seq: latestSeq, started: Date.parse(latest.before?.at) })) return null
   return { latest, seq: latestSeq, count, byId }
@@ -60,7 +62,7 @@ export function ledgerPass(stateRoot, { file, seen, match, vetoRoot = stateRoot 
 // cannot certify anything, and supersedes older passes of the same command,
 // including a pass that arrived between its preflight and its completion.
 function unobservedCheck(record) {
-  return record.git === true && (record.before?.ok === false || record.after?.ok === false)
+  return record.before?.ok === false || record.after?.ok === false
 }
 
 /**
@@ -98,6 +100,7 @@ export function unseenWriteSince(root, { seen, seq, started }) {
   try { names = readdirSync(sessions).filter(name => name.endsWith('.jsonl')) } catch (error) {
     // Absent is no session; a directory that cannot be listed hides what it holds.
     if (error?.code !== 'ENOENT') return true
+    try { if (lstatSync(sessions, { throwIfNoEntry: false })?.isSymbolicLink()) return true } catch { return true }
   }
   for (const name of names) {
     let log
@@ -307,8 +310,8 @@ function checkEventsFor(log, tree, carry = null) {
   const events = []
   for (const entry of log) {
     if (typeof entry.event !== 'string' || !entry.event.startsWith('check.')) continue
-    if (entry.after?.tree === tree || carried(entry)) events.push(entry)
-    else if (entry.allTrees === true) events.push({ ...entry, event: 'check.unproven' })
+    if (unobservedCheck(entry)) events.push({ ...entry, event: 'check.unproven' })
+    else if (entry.after?.tree === tree || carried(entry)) events.push(entry)
   }
   return events
 }

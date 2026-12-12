@@ -321,7 +321,7 @@ func readEvents(cwd string, session any) Log {
 func readEventLog(file string) Log {
 	text, err := os.ReadFile(file)
 	if err != nil {
-		return Log{E: []any{}, Complete: errors.Is(err, fs.ErrNotExist)}
+		return Log{E: []any{}, Complete: ledgerAbsent(file, err)}
 	}
 	entries := []any{}
 	whole := true

@@ -276,7 +276,10 @@ func (c *checkRunner) execute(turn checkTurn) int {
 		return 2
 	}
 	var previous *Obj
-	if !baseline && c.found.root != "" {
+	// State resolution also recognizes a physical checkout. A broken
+	// GIT_DIR must not turn a rerun in that ledger into a non-Git run.
+	gitLedger := c.found.root != "" || findGitDir(c.root) != ""
+	if !baseline && gitLedger {
 		var err error
 		previous, err = c.prepareCheck(before)
 		if err != nil {
@@ -324,8 +327,8 @@ func (c *checkRunner) execute(turn checkTurn) int {
 		exit, verdict = float64(1), "failed"
 	}
 	var inGit any
-	if c.found.ok {
-		inGit = c.found.root != ""
+	if c.found.ok || gitLedger {
+		inGit = gitLedger
 	}
 	row := O("id", randomUUID(), "at", after.Get("at"), "git", inGit, "command", c.command, "origin", c.origin,
 		"before", before, "after", after, "exit", exit, "signal", sig, "verdict", verdict,

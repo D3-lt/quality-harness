@@ -3,6 +3,7 @@ package hooks
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -106,6 +107,27 @@ func TestCheckCLIRerunWithoutObservation(t *testing.T) {
 					if latest := latestCheckFor(log, now.Get("tree"), nil); !strict(get(latest, "event"), "check.unproven") {
 						t.Errorf("unchecked tree certified: %s", stringify(latest))
 					}
+					// A session from before the upgrade contains the observations
+					// and record IDs already. Re-import must not duplicate events.
+					session := randomUUID()
+					defer os.Remove(statuslineCache(session))
+					for i, row := range []*Obj{rows[0], rows[2]} {
+						appendEvent(root, session, O("event", checkEventName(row), "record", row.Get("id"), "seq", float64(i+1), "before", row.Get("before"), "after", row.Get("after"), "command", row.Get("command"), "exit", row.Get("exit")))
+					}
+					appendEvent(root, session, O("event", "turn.ended", "observation", now))
+					if got := importCheckRecords(root, session); !got.complete || got.imported != 0 {
+						t.Fatal(got)
+					}
+					old := readEvents(root, session)
+					if len(old.E) != 3 || !strict(get(old.E[1], "event"), "check.failed") {
+						t.Fatal("old result was lost or changed")
+					}
+					if latest := latestCheckFor(old, now.Get("tree"), nil); !strict(get(latest, "event"), "check.unproven") {
+						t.Errorf("old result ignored: %s", stringify(latest))
+					}
+					if v := statusReading(root, session); v == nil || strict(v.Get("kind"), "checked") {
+						t.Errorf("old session showed a stale pass: %s", stringify(v))
+					}
 					counts := ledgerReport(root).checks
 					if counts.Get("count") != 2 || dig(counts, "byVerdict", "failed") != 1 {
 						t.Error(stringify(counts))
@@ -176,6 +198,12 @@ func TestCheckCLIDanglingLedger(t *testing.T) {
 					t.Error(err)
 				}
 			})
+			if ledgerReport(root).checks != nil || ledgerRecordCount(root, "checks.jsonl") != nil {
+				t.Error("counted an inaccessible ledger as empty")
+			}
+			if result, ok := lastRecord(filepath.Join(stateDir(root), "checks.jsonl"), "none", func(any) bool { return true }); ok || !strings.HasPrefix(result, "UNPROVEN:") {
+				t.Error(result)
+			}
 			checkRun(t, 2, "--again")
 			if checkGet(t, "attempts") != "x" {
 				t.Fatal("ran with temporarily inaccessible evidence")

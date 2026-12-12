@@ -94,7 +94,8 @@ func statusLogKey(file string) string {
 	if err != nil || !info.Mode().IsRegular() {
 		return ""
 	}
-	return fmt.Sprintf("%s:%d:%d:%d:%o", sha256Hex(file), fileInode(info), info.Size(), info.ModTime().UnixNano(), info.Mode().Perm())
+	// Older renders could certify a pass despite a newer unobserved check.
+	return fmt.Sprintf("v2:%s:%d:%d:%d:%o", sha256Hex(file), fileInode(info), info.Size(), info.ModTime().UnixNano(), info.Mode().Perm())
 }
 
 func statusReading(cwd, session string) *Obj {

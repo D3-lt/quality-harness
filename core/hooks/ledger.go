@@ -107,7 +107,7 @@ func latestRecordedPass(file string, match func(*Obj) bool) (*ledgerPassResult, 
 			latest, latestSeq = record, count
 		}
 	}
-	if latest == nil || checkEventName(latest) != "check.passed" {
+	if latest == nil || unobservedCheck(latest) || checkEventName(latest) != "check.passed" {
 		return nil, nil
 	}
 	return &ledgerPassResult{latest: latest, seq: latestSeq, count: count, byID: byID}, nil
@@ -117,7 +117,7 @@ func latestRecordedPass(file string, match func(*Obj) bool) (*ledgerPassResult, 
 func unseenWriteSince(root, seen string, seq int, started float64) bool {
 	sessions := filepath.Join(stateDir(root), "sessions")
 	dirents, err := os.ReadDir(sessions)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err != nil && !ledgerAbsent(sessions, err) {
 		return true
 	}
 	for _, d := range dirents {
@@ -215,9 +215,10 @@ func passedAlready(root string, command string, prose []string) *passedAlreadyRe
 
 // Both the preflight retraction and the final record must veto reuse.
 // The final one supersedes a concurrent pass even when preflight saw none.
-// Use the observations themselves so this also covers maintainer records.
+// Older sessions kept these observations without a Git flag, and failed
+// discovery can label a real checkout as outside Git. Neither can prove a tree.
 func unobservedCheck(record any) bool {
-	return isTrue(get(record, "git")) && (strict(dig(record, "before", "ok"), false) || strict(dig(record, "after", "ok"), false))
+	return isFalse(dig(record, "before", "ok")) || isFalse(dig(record, "after", "ok"))
 }
 
 func matchesCheck(command string, prose []string, now *Obj) func(*Obj) bool {
@@ -347,9 +348,6 @@ func importCheckRecords(cwd string, session any) importResult {
 		if declared, ok := get(record, "prose").([]any); ok {
 			event.Set("prose", declared)
 		}
-		if unobservedCheck(record) {
-			event.Set("allTrees", true)
-		}
 		appendEvent(cwd, session, event)
 		seen[id] = true
 		imported++
@@ -441,9 +439,10 @@ func recordUnnamedWrite(input *Obj) *Obj {
 
 // ledgerRecordCount is how many records a ledger holds, counted as the importer numbers them; nil when it cannot be read.
 func ledgerRecordCount(cwd, file string) any {
-	text, err := os.ReadFile(filepath.Join(stateDir(cwd), file))
+	path := filepath.Join(stateDir(cwd), file)
+	text, err := os.ReadFile(path)
 	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
+		if ledgerAbsent(path, err) {
 			return float64(0)
 		}
 		return nil
@@ -478,14 +477,16 @@ func checkEventsFor(entries []any, tree any, c *carry) []any {
 		if !isCheckEvent(e) {
 			continue
 		}
+		// Read the evidence already in older logs. Re-importing by ID would
+		// duplicate events, and the original run verdict still belongs in the log.
+		if entry, ok := e.(*Obj); ok && unobservedCheck(entry) {
+			out = append(out, entry.Clone().Set("event", "check.unproven"))
+			continue
+		}
 		// ADR-120 T9: with a carry, the events of any tree with the same code tree under the same list belong to this tree too.
 		if strict(dig(e, "after", "tree"), t) ||
 			(c != nil && strict(dig(e, "after", "codeTree"), c.codeTree) && sameProse(get(e, "prose"), c.prose)) {
 			out = append(out, e)
-		} else if entry, ok := e.(*Obj); ok && isTrue(entry.Get("allTrees")) {
-			// Keep the actual result in the log. On a tree it couldn't identify,
-			// this run only tells us that older evidence no longer stands.
-			out = append(out, entry.Clone().Set("event", "check.unproven"))
 		}
 	}
 	return out

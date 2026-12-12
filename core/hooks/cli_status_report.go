@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -56,7 +55,7 @@ type ledgerCounts struct {
 func readReportLedger(file string) Log {
 	b, err := os.ReadFile(file)
 	if err != nil {
-		return Log{Complete: errors.Is(err, os.ErrNotExist)}
+		return Log{Complete: ledgerAbsent(file, err)}
 	}
 	lines := strings.Split(string(b), "\n")
 	log := Log{Complete: jsTrim(lines[len(lines)-1]) == ""}
@@ -77,8 +76,9 @@ func readReportLedger(file string) Log {
 func ledgerReport(root string) ledgerCounts {
 	var report ledgerCounts
 	dir := stateDir(root)
-	files, err := os.ReadDir(filepath.Join(dir, "sessions"))
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
+	sessions := filepath.Join(dir, "sessions")
+	files, err := os.ReadDir(sessions)
+	if err != nil && !ledgerAbsent(sessions, err) {
 		report.unproven = append(report.unproven, "sessions/")
 	}
 	skills := map[string]*ledgerSkill{}

@@ -367,13 +367,37 @@ test('maintainer checks honor a native rerun that could not observe the tree', t
   writeFileSync(ready, 'command still running')
   run(native, ['qh-check', '--fast'])
   assert.equal(run(process.execPath, fast).stdout.trim(), 'false', 'a background check did not finish')
-  writeFileSync(ready, 'yes')
-  run(native, ['qh-check', '--fast'])
-  unlinkSync(ready)
   const missing = path.join(home, 'missing')
-  const broken = { TMPDIR: missing, TEMP: missing, TMP: missing }
-  run(native, ['qh-check', '--again'], 1, broken)
-  run(native, ['qh-check', '--fast'], 1, broken)
-  assert.doesNotMatch(run(process.execPath, landing, 1).stderr, /already passed/)
-  assert.equal(run(process.execPath, fast).stdout.trim(), 'false')
+  const state = env.QUALITY_HARNESS_STATE_DIR
+  const dir = path.join(state, readdirSync(state).find(name => existsSync(path.join(state, name, 'checks.jsonl'))))
+  if (process.platform !== 'win32') {
+    writeFileSync(ready, 'yes')
+    run(native, ['qh-check', '--fast'])
+    const sessions = path.join(dir, 'sessions')
+    symlinkSync(missing, sessions)
+    assert.equal(run(process.execPath, fast).stdout.trim(), 'false', 'a hidden session log may contain a veto')
+    assert.doesNotMatch(run(native, ['qh-check']).stderr, /already passed/)
+    unlinkSync(sessions)
+  }
+  for (const broken of [{ TMPDIR: missing, TEMP: missing, TMP: missing }, { GIT_DIR: missing }]) {
+    writeFileSync(ready, 'yes')
+    run(native, ['qh-check', '--again'])
+    run(native, ['qh-check', '--fast'])
+    unlinkSync(ready)
+    run(native, ['qh-check', '--again'], 1, broken)
+    run(native, ['qh-check', '--fast'], 1, broken)
+    for (const file of ['checks.jsonl', 'fast-checks.jsonl']) {
+      const rows = readFileSync(path.join(dir, file), 'utf8').trim().split('\n').map(line => JSON.parse(line))
+      assert.equal(rows.at(-2).retracts, rows.at(-3).id)
+      assert.equal(rows.at(-1).git, true)
+      assert.equal(rows.at(-1).exit, 1)
+    }
+    assert.doesNotMatch(run(process.execPath, landing, 1).stderr, /already passed/)
+    assert.equal(run(process.execPath, fast).stdout.trim(), 'false')
+  }
+  writeFileSync(ready, 'yes')
+  run(native, ['qh-check', '--again'])
+  unlinkSync(ready)
+  run(native, ['qh-check'], 1, { GIT_DIR: missing })
+  assert.doesNotMatch(run(native, ['qh-check'], 1).stderr, /already passed/)
 })

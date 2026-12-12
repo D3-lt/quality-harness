@@ -60,7 +60,7 @@ var mcpResources = []mcpResource{
 // UNPROVEN, since the record a reader wants may be the one that was cut.
 func lastRecord(file, never string, keep func(any) bool) (string, bool) {
 	text, err := os.ReadFile(file)
-	if errors.Is(err, fs.ErrNotExist) {
+	if ledgerAbsent(file, err) {
 		return "UNRUN: " + never + " (" + filepath.Base(file) + " does not exist)", false
 	}
 	if err != nil {
@@ -92,7 +92,7 @@ func lastRecord(file, never string, keep func(any) bool) (string, bool) {
 func turnEndFindings(cwd string) (string, bool) {
 	dir := filepath.Join(stateDir(cwd), "sessions")
 	entries, err := os.ReadDir(dir)
-	if errors.Is(err, fs.ErrNotExist) {
+	if ledgerAbsent(dir, err) {
 		return "UNRUN: no session has been logged here", false
 	}
 	if err != nil {

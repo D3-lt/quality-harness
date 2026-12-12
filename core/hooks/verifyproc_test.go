@@ -21,7 +21,7 @@ func TestRunBounded(t *testing.T) {
 	work := t.TempDir()
 	probe := Process{Name: bash, Dir: work, Timeout: 15 * time.Second, Args: []string{"-c", "read answer; printf '%s' \"$answer\"; printf 'note' >&2; exit 9"}, Stdin: strings.NewReader("a b\n")}
 	result := RunBounded(probe)
-	if result.Err != nil || result.Code != 9 || result.Stdout != "a b" || result.Stderr != "note" || result.TimedOut {
+	if result.Err != nil || result.Code != 9 || result.Stdout != "a b" || result.Stderr != "note" || result.TimedOut || result.Left || !result.Ended {
 		t.Fatalf("unobserved exit: %+v", result)
 	}
 	var stream bytes.Buffer
@@ -39,9 +39,18 @@ func TestRunBounded(t *testing.T) {
 	probe.OnStart = func(pid int) error { return os.WriteFile(filepath.Join(work, "ready"), []byte("ok"), 0600) }
 	probe.Args = []string{"-c", "cat ready"}
 	result = RunBounded(probe)
-	if result.Err != nil || result.Stdout != "ok" || result.Code != 0 || result.Left {
+	if result.Err != nil || result.Stdout != "ok" || result.Code != 0 || result.Left || !result.Ended {
 		t.Fatalf("fence not released: %+v", result)
 	}
+	t.Run("captured Git commands leave an empty job", func(t *testing.T) {
+		dir := t.TempDir()
+		for _, args := range [][]string{{"init", "-q", "."}, {"rev-parse", "--git-dir"}} {
+			r := RunBounded(Process{Name: "git", Args: args, Dir: dir, Timeout: 15 * time.Second})
+			if r.Err != nil || r.Code != 0 || r.Left || !r.Ended {
+				t.Fatalf("git %v: %+v", args, r)
+			}
+		}
+	})
 	probe = Process{Name: filepath.Join(work, "missing"), Timeout: time.Second}
 	if result = RunBounded(probe); result.Err == nil || result.Code != -1 {
 		t.Fatalf("spawn failure: %+v", result)
@@ -172,6 +181,31 @@ func TestRunBoundedStalledOutput(t *testing.T) {
 }
 
 func TestWindowsFenceSettlement(t *testing.T) {
+	t.Run("member exit before job accounting", func(t *testing.T) {
+		failure := errors.New("query failed")
+		for _, tc := range []struct {
+			name             string
+			state, code      uint32
+			waitErr, codeErr error
+			want             bool
+		}{
+			{"signaled even with exit code 259", 0, 259, nil, nil, true},
+			{"Windows console still counted after Git exited", 258, 0, nil, nil, true},
+			{"terminated with error", 258, 7, nil, nil, true},
+			{"live background process", 258, 259, nil, nil, false},
+			{"unknown exit", 258, 0, nil, failure, false},
+			{"unknown wait", 0, 0, failure, nil, false},
+			{"unexpected state", 128, 0, nil, nil, false},
+		} {
+			got := winFenceMemberExited(tc.state, tc.waitErr, func(code *uint32) error {
+				*code = tc.code
+				return tc.codeErr
+			})
+			if got != tc.want {
+				t.Errorf("%s: exited=%v, want %v", tc.name, got, tc.want)
+			}
+		}
+	})
 	for _, tc := range []struct {
 		name                                    string
 		draining, wantStop, wantLeft, wantEnded bool

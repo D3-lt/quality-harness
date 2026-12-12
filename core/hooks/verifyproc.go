@@ -232,6 +232,26 @@ type winJobCounts struct {
 
 func (c winJobCounts) empty() bool { return c.ok && c.active == 0 }
 
+// Windows can publish a process's exit status before its handle is signaled.
+// In particular, a hidden console host can be in this state after Git exits.
+// Only let the job drain on an observed exit. A live or unreadable member
+// still requires immediate cleanup, and the final job count must reach zero.
+func winFenceMemberExited(state uint32, err error, exitCode func(*uint32) error) bool {
+	const (
+		waitObject0 = 0
+		waitTimeout = 258
+		stillActive = 259
+	)
+	if err != nil {
+		return false
+	}
+	if state == waitObject0 {
+		return true
+	}
+	var code uint32
+	return state == waitTimeout && exitCode(&code) == nil && code != stillActive
+}
+
 // Wait can finish before Windows removes a terminated process from the job
 // counters. Only give accounting time to settle when the complete membership
 // check found no live process. Never turn forced cleanup into a passing run.

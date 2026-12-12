@@ -62,7 +62,7 @@ func fenceJobDraining(tree *winTree) bool {
 		return false
 	}
 	for _, pid := range list.PIDs[:list.Listed] {
-		process, err := windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(pid))
+		process, err := windows.OpenProcess(windows.SYNCHRONIZE|windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
 		if err == windows.ERROR_INVALID_PARAMETER && pid != 0 {
 			// The PID vanished after the snapshot. A fresh zero count is
 			// still required before the caller can certify the result.
@@ -72,8 +72,11 @@ func fenceJobDraining(tree *winTree) bool {
 			return false
 		}
 		state, err := windows.WaitForSingleObject(process, 0)
+		exited := winFenceMemberExited(state, err, func(code *uint32) error {
+			return windows.GetExitCodeProcess(process, code)
+		})
 		windows.CloseHandle(process)
-		if err != nil || state != windows.WAIT_OBJECT_0 {
+		if !exited {
 			return false
 		}
 	}

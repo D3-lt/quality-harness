@@ -127,7 +127,7 @@ func runCheckCLI(args []string, exe string) int {
 	defer signal.Stop(stop)
 	c.stop = stop
 	if commitAt >= 0 {
-		return c.commit(args[commitAt+1:])
+		return c.commit(args[commitAt+1:], c.runCheckChild)
 	}
 	code := c.run()
 	if code == 0 && (c.interrupted || pendingSignal(stop) != nil) {

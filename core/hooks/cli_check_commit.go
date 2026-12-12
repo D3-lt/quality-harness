@@ -55,7 +55,7 @@ func commitArgsProblem(args []string) string {
 	return ""
 }
 
-func (c checkRunner) commit(args []string) int {
+func (c checkRunner) commit(args []string, runCommit func(Process) ProcessResult) int {
 	if c.found.root == "" {
 		checkNote("--commit needs a git repository, and this directory is not in one.")
 		return 2
@@ -86,8 +86,12 @@ func (c checkRunner) commit(args []string) int {
 		return 2
 	}
 	commitIndex := func() int {
-		r := c.runCheckChild(Process{Name: "git", Args: append([]string{"-C", c.root, "commit"}, args...), Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr, Timeout: checkTimeout()})
-		if r.Err != nil || r.Code < 0 {
+		r := runCommit(Process{Name: "git", Args: append([]string{"-C", c.root, "commit"}, args...), Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr, Timeout: checkTimeout()})
+		if r.Err != nil {
+			checkNote("git commit: %v. Check HEAD before retrying.", r.Err)
+			return 1
+		}
+		if r.Code < 0 {
 			return 1
 		}
 		return r.Code

@@ -169,6 +169,50 @@ func TestCheckCLIBaselineFailureAndSeparateOutput(t *testing.T) {
 	}
 }
 
+// Model a suspended Git command with the kernel seam. Only Resume may
+// run Git. An error after that point can leave an actual commit behind.
+func TestCheckCLICommitJobOwnership(t *testing.T) {
+	root := checkFixture(t, `{}`)
+	checkGit(t, "commit", "-qm", "base")
+	c := checkRunner{root: root, found: gitRepositoryLookup(root)}
+	for _, tc := range []struct {
+		name string
+		fake winFake
+		want int
+	}{
+		{"job creation refused", winFake{refuseJob: true}, 1},
+		{"assignment refused", winFake{refuseAssign: true}, 1},
+		{"job held", winFake{}, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before := checkGit(t, "rev-parse", "HEAD")
+			resumed := false
+			run := func(p Process) ProcessResult {
+				result := ProcessResult{Code: -1}
+				ops := tc.fake.ops()
+				ops.resume = func(int) error {
+					resumed = true
+					result = c.runCheckChild(p)
+					return nil
+				}
+				tree, err := winAdoptMode(ops, 42, true)
+				if err != nil {
+					result.Err = err
+				} else if !tree.held {
+					result.settle(t.Context().Err, func() (bool, bool) { return false, false })
+				}
+				return result
+			}
+			code := c.commit([]string{"-q", "--allow-empty", "-m", "checkpoint"}, run)
+			after := checkGit(t, "rev-parse", "HEAD")
+			wantCommit := tc.want == 0
+			if code != tc.want || resumed != wantCommit || (before != after) != wantCommit {
+				t.Fatalf("exit %d, resumed=%v HEAD %s -> %s, kernel calls %v", code, resumed, before, after, tc.fake.calls)
+			}
+		})
+	}
+}
+
 func TestCheckCLICommitGuards(t *testing.T) {
 	root := checkFixture(t, `{"check":"exit 13","fastCheck":"exit 7"}`)
 	for _, args := range [][]string{{"--only"}, {"--on"}, {"--pa"}, {"-qp"}, {"-m", "x", "path"}, {"-S", "path"}, {"--", "path"}, {"--bogus"}} {

@@ -37,13 +37,24 @@ type winTree struct {
 // failure returned, so the caller reports a failed start now rather than a timeout later. When it cannot be ended either, the
 // error says so, and the caller must not wait for it unbounded (winReap).
 func winAdopt(ops winTreeOps, pid int) (*winTree, error) {
+	return winAdoptMode(ops, pid, false)
+}
+
+// The hook and branch-state watchers have a taskkill fallback (ADR-140).
+// An owned command can mutate the repository. If it needs a job, leave
+// it suspended on failure so RunBounded can kill and reap it before it runs.
+func winAdoptMode(ops winTreeOps, pid int, requireJob bool) (*winTree, error) {
 	tree := &winTree{}
-	if job, err := ops.createJob(); err == nil {
-		if ops.assign(job, pid) == nil {
+	job, err := ops.createJob()
+	if err == nil {
+		if err = ops.assign(job, pid); err == nil {
 			tree.job, tree.held = job, true
 		} else {
 			ops.closeJob(job)
 		}
+	}
+	if requireJob && err != nil {
+		return tree, fmt.Errorf("could not secure a Windows job for suspended child %d: %w", pid, err)
 	}
 	if err := ops.resume(pid); err != nil {
 		if tree.held && ops.terminate(tree.job) == nil {

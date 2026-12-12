@@ -30,6 +30,7 @@ test('the standard suite runs native CLI, gate, MCP and verification tests', { s
     'TestWorkNextSingleReadPerObservation', 'TestDecisionCorpusQueryBudget', 'TestWorkNextAcceptedOwnership', 'TestHistoryChunks',
     'TestArchSymbolReachability', 'TestDebtMalformedAndBalancedTags', 'TestFailuresAndAdvice',
     'TestRetireCanonicalBytesAndFirstReplacement', 'TestPythonSelectors', 'TestSpecNeverRunsWithoutExecutionMode',
+    'TestCheckCLICommitJobOwnership', 'TestSpecOverrideRequiresNamedEvidence',
     'TestFlagLikePathCannotEnableAWrite', 'TestProposeRoutingClauses', 'TestStandaloneResolver', 'TestSyntax',
     'TestPlanAndInverse', 'TestWorktreeCLI', 'TestExcerptKeepsTabLayoutAndEscapesControls', 'TestForegroundReceipts',
   ]

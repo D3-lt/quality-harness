@@ -28,7 +28,7 @@ func fenceAdopt(cmd *exec.Cmd) (*winTree, error) {
 		}
 		return assign(job, pid)
 	}
-	return winAdopt(ops, cmd.Process.Pid)
+	return winAdoptMode(ops, cmd.Process.Pid, true)
 }
 
 // A blocked output sink can keep Wait pending long after the job empties.

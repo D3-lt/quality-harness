@@ -115,9 +115,23 @@ func BenchmarkCorpus(b *testing.B) {
 	}
 }
 
+func TestCorpusBenchmarkKeepsVerdicts(t *testing.T) {
+	compare := func(result string) []byte {
+		return benchmarkResult(t, "corpus-probe", []byte(result), 1)
+	}
+	const report = `{"look":"ok","records":[{"verdict":"pass"}],"couldNotRun":[],"probe":"first","timings":{},"load":1,"slowest":[]}`
+	want := compare(`{"look":"ok","records":[{"verdict":"pass"}],"couldNotRun":[]}`)
+	if !bytes.Equal(compare(report), want) {
+		t.Fatal("run metadata affected the comparison")
+	}
+	if bytes.Equal(compare(strings.Replace(report, "pass", "fail", 1)), want) {
+		t.Fatal("a different verdict disappeared from the comparison")
+	}
+}
+
 // Refuse a fast but incomplete read. Probe provenance and timings naturally
 // vary across builds and calls, so compare only the observations.
-func benchmarkResult(b *testing.B, name string, out []byte, n int) []byte {
+func benchmarkResult(b testing.TB, name string, out []byte, n int) []byte {
 	b.Helper()
 	switch name {
 	case "adr-next":

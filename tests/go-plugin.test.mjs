@@ -11,6 +11,7 @@ import { parseCoreManifest } from '../plugin/scripts/native-provenance.mjs'
 import { check } from '../scripts/attest-import.mjs'
 import { coreManifest, nativeSourceIdentity } from '../scripts/native-source.mjs'
 import { testBash } from './helpers/bash.mjs'
+import { goTests, noGo } from './helpers/go-tests.mjs'
 import { remove } from './helpers/remove.mjs'
 import { sourceCore } from './helpers/source-core.mjs'
 
@@ -18,6 +19,24 @@ const plugin = fileURLToPath(new URL('../plugin', import.meta.url))
 const gates = readdirSync(path.join(plugin, 'bin'), { withFileTypes: true })
   .filter(entry => entry.isFile() && !entry.name.includes('.')).map(entry => entry.name).sort()
 const { version } = JSON.parse(readFileSync(path.join(plugin, '.claude-plugin', 'plugin.json'), 'utf8'))
+
+test('the standard suite runs native CLI, gate, MCP and verification tests', { skip: noGo }, () => {
+  // ADR-113 counts a Go file through a named test. Batch the portable cases in
+  // one invocation so the compiler and package loader can share their work.
+  const names = [
+    'TestStageRejectsIncompleteOrAmbiguousTrees', 'TestADRStatePartialAndQuoting', 'TestLandingPaths',
+    'TestLandingRequiresAStablePass', 'TestFactsLockPath', 'TestCorpusProbeBatchReadiness', 'TestCorpusProbeDiff',
+    'TestReviewCLIValidation', 'TestStatusCLICacheSeparatesCheckouts', 'TestStatusCLIReadings',
+    'TestWorkNextSingleReadPerObservation', 'TestDecisionCorpusQueryBudget', 'TestWorkNextAcceptedOwnership', 'TestHistoryChunks',
+    'TestArchSymbolReachability', 'TestDebtMalformedAndBalancedTags', 'TestFailuresAndAdvice',
+    'TestRetireCanonicalBytesAndFirstReplacement', 'TestPythonSelectors', 'TestSpecNeverRunsWithoutExecutionMode',
+    'TestFlagLikePathCannotEnableAWrite', 'TestProposeRoutingClauses', 'TestStandaloneResolver', 'TestSyntax',
+    'TestPlanAndInverse', 'TestWorktreeCLI', 'TestExcerptKeepsTabLayoutAndEscapesControls',
+  ]
+  // The benchmark reads Unix rusage fields and builds only on these hosts.
+  if (process.platform === 'linux' || process.platform === 'darwin') names.push('TestCorpusBenchmarkKeepsVerdicts')
+  goTests(names, ['./cmd/...', './hooks/', './internal/...'])
+})
 
 test('every gate is built into qh and identifies the local plugin with an empty PATH', t => {
   const cwd = mkdtempSync(path.join(os.tmpdir(), 'qh native CLI '))

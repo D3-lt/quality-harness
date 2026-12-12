@@ -27,7 +27,6 @@ type entry struct {
 
 type tree map[string]entry
 
-
 // The locked reviewer contract exercises the original command in the source
 // templates. Both the local and release installers bind it to the Go launcher.
 var reviewerCommand = strings.NewReplacer(

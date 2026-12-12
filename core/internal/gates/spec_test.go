@@ -150,6 +150,20 @@ func TestSpecCollectorAndRunner(t *testing.T) {
 	stub("go", `[ "$*" = 'test -list ^TestBound$ ./test' ] || exit 1
 echo TestBound`)
 	invoke(t, 0, "spec-verify", "--collect", spec)
+	// The same unfinished wrapper cannot establish a test list or a
+	// green result. A test failure is still evidence when cleanup succeeds.
+	const leftover = "PATH=/usr/bin:/bin sleep 30 >/dev/null 2>&1 & "
+	for _, answer := range []string{"echo TestBound", "echo collection setup failed; exit 1"} {
+		stub("go", leftover+answer)
+		out, _ = invoke(t, 4, "spec-verify", "--spec", "--collect", spec)
+		has(t, out, "[PARTIAL]", "UNRUN   F-1:", "left a child process running")
+	}
+	stub("go", leftover+"echo '--- PASS: TestBound (0.01s)'")
+	out, _ = invoke(t, 4, "spec-verify", "--implemented", spec)
+	has(t, out, "[PARTIAL]", "UNRUN   F-1:")
+	stub("go", leftover+"echo TestBound failed; exit 1")
+	out, _ = invoke(t, 3, "spec-verify", "--implemented", "--collect", spec)
+	has(t, out, "[FAIL]", "RED     F-1:", "TestBound failed", "UNRUN   F-1:")
 	stub("go", "echo '--- PASS: TestBoundExtra (0.01s)'")
 	out, _ = invoke(t, 4, "spec-verify", "--implemented", spec)
 	has(t, out, "without reporting that TestBound ran")

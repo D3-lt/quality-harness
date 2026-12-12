@@ -36,6 +36,8 @@ test('the standard suite runs native CLI, gate, MCP and verification tests', { s
   ]
   // The benchmark reads Unix rusage fields and builds only on these hosts.
   if (process.platform === 'linux' || process.platform === 'darwin') names.push('TestCorpusBenchmarkKeepsVerdicts')
+  // The collector fixture uses an executable POSIX shell stub for the project toolchain.
+  if (process.platform !== 'win32') names.push('TestSpecCollectorAndRunner')
   goTests(names, ['./cmd/...', './hooks/', './internal/...'])
 })
 

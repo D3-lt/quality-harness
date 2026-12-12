@@ -130,6 +130,7 @@ type testCommand struct {
 	stack, dir, name, needle string
 	argv                     []string
 	evidence                 *regexp.Regexp
+	collect                  bool
 }
 
 // Only --collect and --implemented request the project's own toolchain.
@@ -145,7 +146,7 @@ func runner(test, root, stack string, collect bool) (testCommand, string) {
 			}
 		}
 	}
-	c := testCommand{stack: stack, dir: dir, name: name, needle: name}
+	c := testCommand{stack: stack, dir: dir, name: name, needle: name, collect: collect}
 	switch stack {
 	case "pytest":
 		c.argv = []string{"pytest", "-q", test}
@@ -208,9 +209,9 @@ func (c testCommand) execute(timeout time.Duration) hooks.ProcessResult {
 		result.Err = fmt.Errorf("command timed out after %d seconds", int(timeout.Seconds()))
 	} else if result.Err == nil && !result.Ended {
 		result.Err = errors.New("could not confirm that the runner and its children stopped")
-	} else if result.Err == nil && result.Code == 0 && result.Left {
-		// Stopping a leftover child invalidates a pass. An observed
-		// nonzero exit still reports the runner's failure (ADR-005).
+	} else if result.Err == nil && result.Left && (c.collect || result.Code == 0) {
+		// An incomplete list cannot establish presence or absence. An
+		// observed test failure still outranks an incomplete run (ADR-005).
 		result.Err = errors.New("the runner left a child process running")
 	}
 	return result

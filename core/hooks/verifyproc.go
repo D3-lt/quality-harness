@@ -39,8 +39,11 @@ type ProcessResult struct {
 	Signal                string
 	Stdout, Stderr        string
 	TimedOut, Left, Ended bool
-	Interrupt             os.Signal
-	Err                   error
+	// WaitPending leaves ownership of the streams with Wait. The caller
+	// must not inspect or reuse its buffers when a copier may still run.
+	WaitPending bool
+	Interrupt   os.Signal
+	Err         error
 }
 
 // BashExecutable returns Git Bash on Windows, skipping WSL launchers.
@@ -148,6 +151,7 @@ func RunBounded(in Process) ProcessResult {
 		result.TimedOut = errors.Is(err, context.DeadlineExceeded)
 		trace.ended(reaped, err, result.TimedOut)
 		result.Ended = reaped.ProcessState != nil
+		result.WaitPending = !result.Ended
 		result.Err = fmt.Errorf("could not start owned command: %w", err)
 		return result
 	}
@@ -162,7 +166,19 @@ func RunBounded(in Process) ProcessResult {
 		result.Err = ctx.Err()
 	}
 	if result.Err != nil {
-		err = stopFence(cmd, tree, result.Interrupt, in.Grace, done)
+		err, result.WaitPending = stopFence(cmd, tree, result.Interrupt, in.Grace, done)
+		if result.WaitPending {
+			// Wait may still set ProcessState or be copying either stream.
+			// As in winReap, never inspect the live command or its buffers.
+			result.Ended = false
+			result.TimedOut = errors.Is(result.Err, context.DeadlineExceeded)
+			if result.TimedOut {
+				trace.ended(&exec.Cmd{}, result.Err, true)
+			} else {
+				trace.released(nil)
+			}
+			return result
+		}
 	} else {
 		// If both arms were ready, prefer cancellation over an apparent pass.
 		result.Err = pending()
@@ -196,18 +212,25 @@ func RunBounded(in Process) ProcessResult {
 	return result
 }
 
-func stopFence(cmd *exec.Cmd, tree *winTree, signal os.Signal, grace time.Duration, done <-chan error) error {
+func stopFence(cmd *exec.Cmd, tree *winTree, signal os.Signal, grace time.Duration, done <-chan error) (err error, waitPending bool) {
 	if grace > 0 && forwardFenceSignal(cmd, signal) {
 		select {
 		case err := <-done:
-			return err
+			return err, false
 		case <-time.After(grace):
 		}
 	}
 	shkEndTree(cmd, tree)
 	// If terminating the group failed, still stop the immediate child.
 	_ = cmd.Process.Kill()
-	return <-done
+	// WaitDelay closes pipes but cannot interrupt a Write already in
+	// progress. Leave the existing waiter to reap when that call returns.
+	select {
+	case err := <-done:
+		return err, false
+	case <-time.After(winReapGrace):
+		return nil, true
+	}
 }
 
 // StartDetached starts a separately bounded worker that owns its own log

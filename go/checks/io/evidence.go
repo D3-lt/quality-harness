@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -67,6 +68,17 @@ func (w World) headRows(rows []string) (map[string]bool, bool) {
 	return held, true
 }
 
+// ReceiptDir binds ADR-117 receipts to the resolved worktree Git directory.
+// The hooks and existing receipts hash the native path, including its Windows
+// separators. Convert to the corpus's slash paths only after computing the key.
+func ReceiptDir(gitDir, stateRoot string) string {
+	own := filepath.Join(gitDir, "quality-harness")
+	if stateRoot == "" {
+		return own
+	}
+	return filepath.Join(stateRoot, sha256Hex(own)[:16])
+}
+
 // receiptDigests is receipt_digests(task): the row digests the receipts name, or ok=false for "could not look".
 func (w World) receiptDigests(rel string) (map[string]bool, bool) {
 	dir := path.Dir(w.abs(rel))
@@ -82,18 +94,20 @@ func (w World) receiptDigests(rel string) (map[string]bool, bool) {
 	if err != nil {
 		return nil, false
 	}
-	own := path.Join(gitDir.Path, "quality-harness")
+	own := ReceiptDir(gitDir.Path, "")
 	dirs := []string{own}
 	if root := w.Env.Getenv(corpus.GetenvIn{Name: "QUALITY_HARNESS_STATE_DIR"}); root.Set && root.Value != "" {
 		abs := root.Value
-		if r, err := w.Env.Resolve(corpus.ResolveIn{Path: root.Value}); err == nil && !strings.HasPrefix(abs, "/") {
-			abs = r.Path
+		if !filepath.IsAbs(abs) {
+			if r, err := w.Env.Resolve(corpus.ResolveIn{Path: abs}); err == nil {
+				abs = r.Path
+			}
 		}
-		dirs = []string{path.Join(abs, sha256Hex(own)[:16]), own}
+		dirs = []string{ReceiptDir(gitDir.Path, abs), own}
 	}
 	found := map[string]bool{}
 	for _, d := range dirs {
-		data, err := w.Env.ReadFile(corpus.ReadFileIn{Path: path.Join(d, "receipts.jsonl")})
+		data, err := w.Env.ReadFile(corpus.ReadFileIn{Path: filepath.ToSlash(filepath.Join(d, "receipts.jsonl"))})
 		if err != nil {
 			if isNotExist(err) {
 				continue

@@ -20,14 +20,21 @@ type queryScan struct {
 }
 
 func newQueryScan(env corpus.Env) *queryScan {
+	if !standardScanRoot(env) {
+		return nil
+	}
+	return &queryScan{owners: map[string]string{}, tracked: map[string]*trackedDirs{}, lockEnv: scanLockEnv(env)}
+}
+
+func standardScanRoot(env corpus.Env) bool {
 	// Moving git -C to the worktree root can change the meaning of repository
 	// overrides or stop discovery at a different boundary.
 	for _, name := range []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_CEILING_DIRECTORIES"} {
 		if env.Getenv(corpus.GetenvIn{Name: name}).Set {
-			return nil
+			return false
 		}
 	}
-	return &queryScan{owners: map[string]string{}, tracked: map[string]*trackedDirs{}, lockEnv: scanLockEnv(env)}
+	return true
 }
 
 func (r *run) ownerRoot(dir string) string {
@@ -45,6 +52,7 @@ func (r *run) ownerRoot(dir string) string {
 }
 
 type trackedDirs struct {
+	stamp  scanIndex
 	files  map[string][]string
 	folded map[string]bool
 	locks  []string
@@ -61,14 +69,15 @@ func (r *run) listed(dir string) (string, bool) {
 // Git always uses slash-separated paths and a NUL terminator, even for
 // names with tabs or newlines. Keep task names and potential lock files.
 func (r *run) indexDirs(root string) *trackedDirs {
-	if !r.exists(filepath.Join(root, ".git")) {
-		return nil
-	}
-	raw, ok := r.listed(root)
+	index, ok := r.scanIndex(root)
 	if !ok {
 		return nil
 	}
-	dirs := &trackedDirs{files: map[string][]string{}, folded: map[string]bool{}}
+	raw, ok := r.listed(root)
+	if !ok || !index.current(root) {
+		return nil
+	}
+	dirs := &trackedDirs{stamp: index, files: map[string][]string{}, folded: map[string]bool{}}
 	for raw != "" {
 		item, rest, terminated := strings.Cut(raw, "\x00")
 		if !terminated || item == "" {
@@ -99,7 +108,21 @@ func (r *run) indexDirs(root string) *trackedDirs {
 func (r *run) scannedNames(root, dir string) ([]string, bool) {
 	// adr-next's wire paths use slashes, including on Windows.
 	dir = filepath.FromSlash(dir)
-	if r.scan == nil || root == "" || filepath.Clean(dir) != dir || !r.isDir(dir) {
+	if r.scan == nil || root == "" {
+		return nil, false
+	}
+	// The World also holds lock membership from this exact index. A
+	// changed index invalidates both before this frame starts its workers.
+	index, seen := r.scan.tracked[root]
+	standard := standardScanRoot(r.env)
+	if !standard || (index != nil && !index.stamp.current(root)) {
+		delete(r.scan.tracked, root)
+		r.worldMu.Lock()
+		delete(r.worlds, root)
+		r.worldMu.Unlock()
+		seen = false
+	}
+	if !standard || filepath.Clean(dir) != dir || !r.isDir(dir) {
 		return nil, false
 	}
 	abs, err := filepath.Abs(dir)
@@ -117,7 +140,6 @@ func (r *run) scannedNames(root, dir string) ([]string, bool) {
 	if err != nil || !filepath.IsLocal(rel) || strings.ContainsRune(rel, utf8.RuneError) {
 		return nil, false
 	}
-	index, seen := r.scan.tracked[root]
 	if !seen {
 		index = r.indexDirs(root)
 		r.scan.tracked[root] = index

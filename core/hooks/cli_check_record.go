@@ -136,7 +136,7 @@ func (c checkRunner) storeReuse(row *Obj, expected int) bool {
 }
 
 func (c checkRunner) recordBaseline(row *Obj, bound bool) {
-	if err := appendCommandRow(filepath.Join(stateDir(c.root), "baseline.jsonl"), row); err != nil {
+	if err := appendCommandRow(c.recordPath(), row); err != nil {
 		checkNote("the baseline could not be recorded (%s).", errCode(err, err.Error()))
 		return
 	}
@@ -192,13 +192,19 @@ func keepCheckOutput(directory, id, output string) (string, error) {
 	return "outputs/" + own, nil
 }
 
-func (c checkRunner) recordRun(row *Obj, tail *checkTail) {
-	dir := stateDir(c.root)
+func (c checkRunner) recordPath() string {
 	file := "checks.jsonl"
-	if c.fast {
+	if c.baseline != "" {
+		file = "baseline.jsonl"
+	} else if c.fast {
 		file = "fast-checks.jsonl"
 	}
-	path := filepath.Join(dir, file)
+	return filepath.Join(stateDir(c.root), file)
+}
+
+func (c checkRunner) recordRun(row *Obj, tail *checkTail) {
+	path := c.recordPath()
+	dir := filepath.Dir(path)
 	verdict := strOr(row.Get("verdict"))
 	if verdict != "passed" {
 		if output, err := keepCheckOutput(dir, strOr(row.Get("id")), tail.output()); err != nil {

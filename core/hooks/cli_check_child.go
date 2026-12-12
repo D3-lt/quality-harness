@@ -94,6 +94,8 @@ func classifyCheck(r ProcessResult, text, command string) (exit, interrupt any, 
 		interrupt = "SIGINT"
 	case r.Interrupt != nil || r.TimedOut:
 		interrupt = "SIGTERM"
+	case r.WaitPending:
+		return nil, nil, "unproven"
 	case r.Err != nil:
 		return nil, nil, "unstarted"
 	case r.Signal != "":

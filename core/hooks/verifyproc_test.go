@@ -120,3 +120,49 @@ func TestRunBoundedInterruptedZero(t *testing.T) {
 		}
 	}
 }
+
+// A pipe closed by os/exec's WaitDelay cannot release a Write already
+// blocked in the caller's output sink.
+type stalledCheckWriter struct {
+	started chan struct{}
+	release chan struct{}
+}
+
+func (w stalledCheckWriter) Write(p []byte) (int, error) {
+	select {
+	case w.started <- struct{}{}:
+	default:
+	}
+	<-w.release
+	return len(p), nil
+}
+
+func TestRunBoundedStalledOutput(t *testing.T) {
+	sink := stalledCheckWriter{make(chan struct{}, 1), make(chan struct{})}
+	done := make(chan ProcessResult, 1)
+	probe := Process{Name: BashExecutable(), Args: []string{"-c", "printf diagnostic >&2; printf ready"}, Stdout: sink, Timeout: 1500 * time.Millisecond}
+	go func() { defer close(done); done <- RunBounded(probe) }()
+	t.Cleanup(func() {
+		close(sink.release)
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			t.Error("command still blocked after releasing the output sink")
+		}
+	})
+	select {
+	case <-sink.started:
+	case got := <-done:
+		t.Fatalf("did not reach the output sink: %+v", got)
+	case <-time.After(5 * time.Second):
+		t.Fatal("output sink was never called")
+	}
+	select {
+	case got := <-done:
+		if got.PID <= 0 || got.Code != -1 || got.Ended || !got.WaitPending || !got.TimedOut || !errors.Is(got.Err, context.DeadlineExceeded) || got.Stderr != "" {
+			t.Fatalf("claimed completion or read a buffer before Wait returned: %+v", got)
+		}
+	case <-time.After(4 * time.Second):
+		t.Fatal("command timeout waited indefinitely for the output sink")
+	}
+}

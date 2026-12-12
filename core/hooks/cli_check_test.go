@@ -351,3 +351,62 @@ func TestCheckCLICountsAndRemovals(t *testing.T) {
 		t.Fatal(s)
 	}
 }
+
+// Keep the pipe unread until the CLI exits. A timeout diagnostic sent back
+// to the same stderr as the stalled copier would block the CLI a second time.
+func TestCheckCLIStalledStderr(t *testing.T) {
+	const config = `{"check":"test -f marker && if test -f attempts; then printf '%4194304s' x >&2; fi"}`
+	const helper = "QH_TEST_STALLED_CHECK"
+	if os.Getenv(helper) == "1" {
+		if checkGet(t, ".quality-harness.json") != config {
+			t.Fatal("wrong checkout")
+		}
+		checkRun(t, 1, "--again")
+		return
+	}
+
+	root := checkFixture(t, config)
+	checkRun(t, 0)
+	checkPut(t, "attempts", "ignored")
+	first := checkRows(t, root, "checks")[0]
+	command := strOr(first.Get("command"))
+	if passedAlready(root, command, nil) == nil {
+		t.Fatal("control pass was not reusable")
+	}
+
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	read, write, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer read.Close()
+	defer write.Close()
+	result := RunBounded(Process{
+		Name: executable, Args: []string{"-test.run=^TestCheckCLIStalledStderr$"}, Dir: root,
+		Env:    environ(map[string]string{helper: "1", "QUALITY_HARNESS_CHECK_TIMEOUT": "1.5"}),
+		Stderr: write, Timeout: 15 * time.Second,
+	})
+	if result.Err != nil || result.Code != 0 {
+		t.Fatalf("stalled CLI: %+v", result)
+	}
+	rows := checkRows(t, root, "checks")
+	if len(rows) != 2 {
+		t.Fatalf("want two runs, saw %d", len(rows))
+	}
+	row := rows[1]
+	if !strict(row.Get("verdict"), "interrupted") || !isFalse(row.Get("cleanupConfirmed")) ||
+		!isUndefined(row.Get("output")) || passedAlready(root, command, nil) != nil {
+		t.Fatal(stringify(row))
+	}
+	leases, err := os.ReadDir(leaseDir())
+	if err != nil || len(leases) != 1 {
+		t.Fatalf("want one retained lease: %v, %v", leases, err)
+	}
+	lease, err := checkReadObject(filepath.Join(leaseDir(), leases[0].Name()))
+	if err != nil || !strict(lease.Get("state"), "cleanup-unconfirmed") || !truthy(lease.Get("child")) {
+		t.Fatalf("missing cleanup evidence: %v, %v", lease, err)
+	}
+}

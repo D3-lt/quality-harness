@@ -74,8 +74,14 @@ func checkReadObject(file string) (*Obj, error) {
 }
 
 func (t checkTurn) mark(state string, child int) {
+	if err := t.updateLease(state, child); err != nil {
+		checkNote("could not mark the lease (%s); the check's own result stands.", errCode(err, err.Error()))
+	}
+}
+
+func (t checkTurn) updateLease(state string, child int) error {
 	if t.held == nil {
-		return
+		return nil
 	}
 	own, err := checkReadObject(t.held.file)
 	if err == nil {
@@ -88,9 +94,7 @@ func (t checkTurn) mark(state string, child int) {
 		}
 		err = publishLease(t.held.file, own)
 	}
-	if err != nil {
-		checkNote("could not mark the lease (%s); the check's own result stands.", errCode(err, err.Error()))
-	}
+	return err
 }
 
 type checkNeighbor struct {

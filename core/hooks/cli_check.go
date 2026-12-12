@@ -281,11 +281,15 @@ func (c *checkRunner) execute(turn checkTurn) int {
 	}
 	tail := new(checkTail)
 	ran := c.runProjectCheck(tail, turn)
-	if !baseline {
+	if !baseline && !ran.WaitPending {
 		besideEnd = turn.look("at its end, ")
 	}
 	uncertain := ran.PID > 0 && !ran.Ended
-	if uncertain {
+	if ran.WaitPending {
+		// A pipe consumer may have stopped reading stderr. Do not send
+		// diagnostics to that same stream or touch the copier's tail.
+		_ = turn.updateLease("cleanup-unconfirmed", ran.PID)
+	} else if uncertain {
 		checkNote("process cleanup could not be confirmed. The check or its descendants may still be running.")
 		turn.mark("cleanup-unconfirmed", ran.PID)
 	} else {
@@ -298,8 +302,12 @@ func (c *checkRunner) execute(turn checkTurn) int {
 	if ran.Interrupt == nil {
 		ran.Interrupt = pendingSignal(c.stop)
 	}
-	c.interrupted = ran.Interrupt != nil || ran.TimedOut || ran.Signal != ""
-	exit, sig, verdict := classifyCheck(ran, tail.verdictText(), c.command)
+	c.interrupted = ran.WaitPending || ran.Interrupt != nil || ran.TimedOut || ran.Signal != ""
+	var text string
+	if !ran.WaitPending {
+		text = tail.verdictText()
+	}
+	exit, sig, verdict := classifyCheck(ran, text, c.command)
 	var drift []string
 	incomplete := sig != nil || uncertain || ran.Left
 	if !incomplete && (verdict != "unstarted" || ran.Code >= 0) {
@@ -322,6 +330,14 @@ func (c *checkRunner) execute(turn checkTurn) int {
 	}
 	if uncertain {
 		row.Set("cleanupConfirmed", false)
+	}
+	if ran.WaitPending {
+		// Invalidate a prior pass without reading or persisting partial output.
+		if baseline {
+			row.Set("baseline", O("tree", c.baseline, "bound", false))
+		}
+		_ = appendCommandRow(c.recordPath(), row)
+		return 1
 	}
 	if baseline {
 		bound := isTrue(before.Get("ok")) && isTrue(after.Get("ok")) && strict(before.Get("tree"), c.baseline) && strict(after.Get("tree"), c.baseline)

@@ -145,14 +145,15 @@ func writeReceipt(task, entry string, timing map[string]int64) error {
 	if !ok || len(lines) < 2 || strings.TrimSpace(lines[0]) == "" {
 		return nil
 	}
-	dir := filepath.Join(resolved(strings.TrimSpace(lines[0])), "quality-harness")
-	if root := os.Getenv("QUALITY_HARNESS_STATE_DIR"); root != "" {
-		abs, err := filepath.Abs(root)
+	root := os.Getenv("QUALITY_HARNESS_STATE_DIR")
+	if root != "" {
+		var err error
+		root, err = filepath.Abs(root)
 		if err != nil {
 			return err
 		}
-		dir = filepath.Join(abs, hash(dir)[:16])
 	}
+	dir := checksio.ReceiptDir(resolved(strings.TrimSpace(lines[0])), root)
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return err
 	}

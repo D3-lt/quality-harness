@@ -34,6 +34,42 @@ test('every gate is built into qh and identifies the local plugin with an empty 
   }
 })
 
+test('native adr-lint finds adr-verify receipts under the state override and in the worktree', t => {
+  const home = mkdtempSync(path.join(os.tmpdir(), 'qh receipt '))
+  t.after(() => remove(home))
+  const cwd = path.join(home, 'adopter')
+  cpSync(path.join(plugin, '..', 'tests', 'fixtures', 'ok'), cwd, { recursive: true })
+  const task = path.join(cwd, 'tasks', 'T1-fixture.md')
+  const fence = ['```bash', 'if [[ $(< ADR-001-selftest.md) == *"## Decisiun"* ]]; then echo "1 failed in 0.01s"; exit 1; fi', 'echo "1 passed in 0.01s"', '```'].join('\n')
+  writeFileSync(task, readFileSync(task, 'utf8').replace(/```bash\n[\s\S]*?```/, fence))
+  appendFileSync(task, '\n## Mutation Log\n')
+  const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_PLUGIN_ROOT: plugin,
+    GIT_CONFIG_GLOBAL: path.join(home, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1',
+    QUALITY_HARNESS_STATE_DIR: path.join(home, 'state') }
+  cleanGitEnvironment(env)
+  const run = (exe, args, expected = 0) => {
+    const r = spawnSync(exe, args, { cwd, env, encoding: 'utf8', windowsHide: true, timeout: 60_000 })
+    assert.equal(r.status, expected, [exe, ...args, r.error, r.stdout, r.stderr].join(' '))
+    return r.stdout + r.stderr
+  }
+  run('git', ['init', '-q'])
+  run('git', ['add', '.'])
+  run('git', ['-c', 'user.name=QH', '-c', 'user.email=qh@example.invalid', 'commit', '-qm', 'init'])
+  const qh = sourceCore()
+  const lint = status => run(qh, ['adr-lint', 'ADR-001-selftest.md', 'tasks'], status)
+  assert.match(run(qh, ['adr-verify', task, '--cwd', '.']), /WROTE this entry/)
+  run(qh, ['adr-verify', task, '--cwd', '.', '--mutant', 'ADR-001-selftest.md', '--from', '## Decision', '--to', '## Decisiun', '--why', 'the fence notices the missing Decision heading'])
+  assert.doesNotMatch(lint(0), /no adr-verify receipt/)
+  const state = path.join(realpathSync.native(path.join(cwd, '.git')), 'quality-harness')
+  const key = createHash('sha256').update(state).digest('hex').slice(0, 16)
+  const receipt = readFileSync(path.join(env.QUALITY_HARNESS_STATE_DIR, key, 'receipts.jsonl'))
+  env.QUALITY_HARNESS_STATE_DIR = path.join(home, 'other state')
+  assert.match(lint(1), /no adr-verify receipt names it/)
+  mkdirSync(state, { recursive: true })
+  writeFileSync(path.join(state, 'receipts.jsonl'), receipt)
+  assert.doesNotMatch(lint(0), /no adr-verify receipt/)
+})
+
 function fingerprint(dir) {
   const hash = createHash('sha256')
   for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })

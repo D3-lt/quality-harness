@@ -73,6 +73,9 @@ func (p *corpusProbe) run(timeout time.Duration, input io.Reader, args ...string
 	// Give it time to drain the fence when the probe reaches its budget.
 	result := RunBounded(Process{Context: ctx, Name: p.executable, Args: args, Dir: p.root, Env: p.env, Stdin: input, Stdout: out, Stderr: diagnostics, Timeout: timeout, Grace: 5 * time.Second})
 	ms := time.Since(start).Round(time.Millisecond).Milliseconds()
+	if result.WaitPending {
+		return result, "reader cleanup could not be confirmed, so its output was not read", ms
+	}
 	result.Stdout, result.Stderr = out.String(), diagnostics.String()
 	var why string
 	switch {

@@ -38,6 +38,9 @@ func workRunNext(root string, args []string, input []byte, timeout time.Duration
 	}
 	stdout, stderr := workCapture{limit: limit}, workCapture{limit: limit}
 	result := RunBounded(Process{Name: executable, Args: append([]string{"adr-next"}, args...), Dir: root, Stdin: bytes.NewReader(input), Stdout: &stdout, Stderr: &stderr, Timeout: timeout})
+	if result.WaitPending {
+		return -1, "", ""
+	}
 	if result.Err != nil {
 		result.Code = -1
 	}

@@ -5318,3 +5318,15 @@ checked against the source and against the first build of that work, and is olde
    about the stolen one (shown through the built `adr`: claim T1 for a, steal it for b, `next --agent a` prints only
    "claimed ADR-001/T2 for a"). The steal is in `state.nq` (`<qh:stolen>`); next could say it, as it now does when
    the steal lands inside its window. Not checked on the first build.
+
+## 486. OPEN 2026-12-12 — A Go build error can look like a missing test during spec collection
+
+The review of `9ed32270b` found this in `collectTest` in `core/internal/gates/spec_runner.go`.
+In a scratch Go module, bind a fact to `test/a_test.go::TestBound`. Give the test a body that calls
+`t.Log(unknownName)` without defining that name. Source lookup with `spec-verify --spec` found the test.
+`go test -list '^TestBound$' ./test` exited 1 with a compiler error. Both 3.10.0 and the native candidate
+reported `NOTEST` and exited 2 with `spec-verify --spec --collect`. No child was left running.
+
+A failed build provides no list to search. Report `UNRUN` for that Go collection error and preserve the
+diagnostic. Cover a completed list that lacks the test as the control. Keep the verdict for a test that
+actually ran and failed (ADR-005).

@@ -106,9 +106,7 @@ func (c checkRunner) commit(args []string) int {
 	command := fastCheckCommand(c.root)
 	// The fast check may have staged different bytes and then restored the
 	// worktree. Compare the current index before asking Git to commit it.
-	if command == "" || !isTrue(checked.Get("ok")) || !strict(checked.Get("index"), checked.Get("tree")) || ledgerPass(c.root, "fast-checks.jsonl", "fastSeen", func(r *Obj) bool {
-		return strict(r.Get("command"), command) && strict(dig(r, "after", "tree"), checked.Get("tree"))
-	}, c.root) == nil {
+	if command == "" || !isTrue(checked.Get("ok")) || !strict(checked.Get("index"), checked.Get("tree")) || ledgerPass(c.root, "fast-checks.jsonl", "fastSeen", matchesCheck(command, nil, checked), c.root) == nil {
 		checkNote("the check exited 0, but the ledger did not certify the tree as it is now (it moved while the check ran, or a write git cannot see came after the pass), so nothing was committed.")
 		return 1
 	}

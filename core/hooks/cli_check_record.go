@@ -202,21 +202,41 @@ func (c checkRunner) recordPath() string {
 	return filepath.Join(stateDir(c.root), file)
 }
 
-// A forced run can outlive its wrapper or lose its final append. Revoke a
-// matching pass first, using the same ledger and tree key that reuse reads.
-// This row describes the retraction itself, with no claimed command exit.
-func (c checkRunner) retractBeforeRun(before *Obj) error {
+// A rerun may lose its final append. Supersede an earlier pass before
+// launching, even if a different check finished while this one waited.
+// Save the previous successful observation for the prose hint in this read.
+func (c checkRunner) prepareCheck(before *Obj) (*Obj, error) {
 	path := c.recordPath()
-	pass := latestRecordedPass(path, matchesCheck(c.command, c.prose, before))
+	match := matchesCheck(c.command, c.prose, before)
+	var previous *Obj
+	pass, err := latestRecordedPass(path, func(record *Obj) bool {
+		if !c.fast && len(c.prose) == 0 && strict(record.Get("command"), c.command) && checkEventName(record) == "check.passed" {
+			if _, ok := dig(record, "after", "head").(string); ok {
+				previous, _ = record.Get("after").(*Obj)
+			}
+		}
+		return match(record)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("could not read the previous checks (%s)", errCode(err, err.Error()))
+	}
 	if pass == nil {
-		return nil
+		return previous, nil
 	}
 	row := O("id", randomUUID(), "at", isoNow(), "git", true, "command", c.command, "origin", c.origin,
 		"before", before, "after", before, "verdict", "unproven", "exit", nil, "signal", nil, "retracts", pass.latest.Get("id"))
 	if len(c.prose) > 0 {
 		row.Set("prose", c.prose)
 	}
-	return appendCommandRow(path, row)
+	// ADR-081 runs the check even if Git observation failed. In that case
+	// only a command-wide retraction can prevent an older pass reappearing.
+	if !isTrue(before.Get("ok")) {
+		row.Set("allTrees", true)
+	}
+	if err := appendCommandRow(path, row); err != nil {
+		return nil, fmt.Errorf("could not supersede the previous pass (%s)", errCode(err, err.Error()))
+	}
+	return previous, nil
 }
 
 func (c checkRunner) recordRun(row *Obj, tail *checkTail) {

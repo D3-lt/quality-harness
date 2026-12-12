@@ -133,8 +133,13 @@ func ledgerReport(root string) ledgerCounts {
 	if !checks.Complete {
 		report.unproven = append(report.unproven, "checks.jsonl")
 	} else {
-		verdicts, total := O(), 0.0
+		verdicts, count, total := O(), 0, 0.0
 		for _, row := range checks.E {
+			// Carries and retractions change what is reusable without running a check.
+			if !nullish(get(row, "retracts")) || !nullish(get(row, "reusedFrom")) {
+				continue
+			}
+			count++
 			verdict := "unknown"
 			if v := get(row, "verdict"); !nullish(v) {
 				verdict = jsString(v)
@@ -145,7 +150,7 @@ func ledgerReport(root string) ledgerCounts {
 				total += ms
 			}
 		}
-		report.checks = O("count", len(checks.E), "byVerdict", verdicts, "totalMs", total)
+		report.checks = O("count", count, "byVerdict", verdicts, "totalMs", total)
 	}
 	return report
 }

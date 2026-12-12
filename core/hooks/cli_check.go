@@ -240,8 +240,7 @@ func (c *checkRunner) run() int {
 		c.interrupted = true
 		return 1
 	}
-	c.again = c.again || os.Getenv("QUALITY_HARNESS_CHECK_AGAIN") == "1"
-	reuse := c.baseline == "" && c.found.root != "" && !c.fast && !c.again
+	reuse := c.baseline == "" && c.found.root != "" && !c.fast && !c.again && os.Getenv("QUALITY_HARNESS_CHECK_AGAIN") != "1"
 	if reuse && c.reuse() {
 		c.reused = true
 		return 0
@@ -270,22 +269,19 @@ func (c *checkRunner) execute(turn checkTurn) int {
 	started := isoNow()
 	cores := runtime.NumCPU()
 	load := sampleCheckLoad()
-	var previous string
-	if !baseline && !c.fast && c.found.root != "" && len(c.prose) == 0 {
-		previous = previousCheckHead(c.root, c.command)
-	}
 	before := observeWith(c.root, c.prose, false).Set("at", started).Set("load", load)
 	if c.landing != nil && !sameObservation(before, c.landing) {
 		turn.release()
 		checkNote("the working tree, index or HEAD did not match the pinned tip. The check did not run.")
 		return 2
 	}
-	// Ordinary misses have already ruled out reuse. Fast and forced runs
-	// bypass that lookup, and a landing or prose carry may reject a known pass.
-	if !baseline && c.found.root != "" && isTrue(before.Get("ok")) && (c.fast || c.again || c.landing != nil || len(c.prose) > 0) {
-		if err := c.retractBeforeRun(before); err != nil {
+	var previous *Obj
+	if !baseline && c.found.root != "" {
+		var err error
+		previous, err = c.prepareCheck(before)
+		if err != nil {
 			turn.release()
-			checkNote("could not supersede the previous pass (%s). The check did not run.", errCode(err, err.Error()))
+			checkNote("%s. The check did not run.", err)
 			return 2
 		}
 	}

@@ -40,8 +40,8 @@ type ledgerPassResult struct {
 // ledgerPass reads one check ledger strictly (ADR-101 T2): the latest row `match` accepts must grade check.passed, and no
 // write git cannot see may be logged after it.
 func ledgerPass(stateRoot, file, seen string, match func(*Obj) bool, vetoRoot string) *ledgerPassResult {
-	pass := latestRecordedPass(filepath.Join(stateDir(stateRoot), file), match)
-	if pass == nil || unseenWriteSince(vetoRoot, seen, pass.seq, dateParse(dig(pass.latest, "before", "at"))) {
+	pass, err := latestRecordedPass(filepath.Join(stateDir(stateRoot), file), match)
+	if err != nil || pass == nil || unseenWriteSince(vetoRoot, seen, pass.seq, dateParse(dig(pass.latest, "before", "at"))) {
 		return nil
 	}
 	return pass
@@ -49,14 +49,17 @@ func ledgerPass(stateRoot, file, seen string, match func(*Obj) bool, vetoRoot st
 
 // Invalidation only needs the ledger. Reuse additionally requires the
 // session veto above, including any writes that Git cannot observe.
-func latestRecordedPass(file string, match func(*Obj) bool) *ledgerPassResult {
+func latestRecordedPass(file string, match func(*Obj) bool) (*ledgerPassResult, error) {
 	text, err := os.ReadFile(file)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	all := strings.Split(string(text), "\n")
 	if strings.TrimSpace(all[len(all)-1]) != "" {
-		return nil
+		return nil, nil
 	}
 	all = all[:len(all)-1]
 	var latest *Obj
@@ -68,12 +71,12 @@ func latestRecordedPass(file string, match func(*Obj) bool) *ledgerPassResult {
 		}
 		v, err := parseJSON(line)
 		if err != nil {
-			return nil
+			return nil, nil
 		}
 		record, _ := v.(*Obj)
 		id, ok := get(record, "id").(string)
 		if !ok {
-			return nil
+			return nil, nil
 		}
 		byID[id] = record
 		count++
@@ -82,9 +85,9 @@ func latestRecordedPass(file string, match func(*Obj) bool) *ledgerPassResult {
 		}
 	}
 	if latest == nil || checkEventName(latest) != "check.passed" {
-		return nil
+		return nil, nil
 	}
-	return &ledgerPassResult{latest: latest, seq: latestSeq, count: count, byID: byID}
+	return &ledgerPassResult{latest: latest, seq: latestSeq, count: count, byID: byID}, nil
 }
 
 // unseenWriteSince says whether any session log holds a write git cannot see that a pass does not cover (ADR-081).
@@ -189,9 +192,18 @@ func passedAlready(root string, command string, prose []string) *passedAlreadyRe
 
 func matchesCheck(command string, prose []string, now *Obj) func(*Obj) bool {
 	code, hasCode := now.Get("codeTree").(string)
+	observed := isTrue(now.Get("ok"))
 	return func(r *Obj) bool {
 		if !strict(get(r, "command"), command) {
 			return false
+		}
+		// Losing the tree identity invalidates older passes of this command
+		// on every tree. Only a nonpassing retraction may match this way.
+		if isTrue(r.Get("allTrees")) && strict(r.Get("verdict"), "unproven") {
+			return true
+		}
+		if !observed {
+			return checkEventName(r) == "check.passed"
 		}
 		if strict(dig(r, "after", "tree"), now.Get("tree")) {
 			return true
@@ -305,6 +317,9 @@ func importCheckRecords(cwd string, session any) importResult {
 		// ADR-120 T9: the list a pass's code tree was taken under travels with the event, or the pass carries nowhere.
 		if declared, ok := get(record, "prose").([]any); ok {
 			event.Set("prose", declared)
+		}
+		if isTrue(get(record, "allTrees")) && strict(event.Get("event"), "check.unproven") {
+			event.Set("allTrees", true)
 		}
 		appendEvent(cwd, session, event)
 		seen[id] = true
@@ -433,6 +448,7 @@ func checkEventsFor(entries []any, tree any, c *carry) []any {
 	for _, e := range entries {
 		// ADR-120 T9: with a carry, the events of any tree with the same code tree under the same list belong to this tree too.
 		if isCheckEvent(e) && (strict(dig(e, "after", "tree"), t) ||
+			(strict(get(e, "event"), "check.unproven") && isTrue(get(e, "allTrees"))) ||
 			(c != nil && strict(dig(e, "after", "codeTree"), c.codeTree) && sameProse(get(e, "prose"), c.prose))) {
 			out = append(out, e)
 		}

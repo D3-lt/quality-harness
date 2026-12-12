@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-func (c checkRunner) checkHints(row *Obj, tail *checkTail, previous string) {
+func (c checkRunner) checkHints(row *Obj, tail *checkTail, previous *Obj) {
 	if c.found.root != "" {
 		if line := c.removedTestsLine(row, tail.counter.result()); line != "" {
 			checkNote("%s", line)
@@ -28,7 +28,7 @@ func (c checkRunner) checkHints(row *Obj, tail *checkTail, previous string) {
 	const proseHint = "this run followed a change to nothing but text documents since the last full pass. If this project's check does not " +
 		"read them, a \"prose\": [...] list in .quality-harness.json lets a later change to them alone reuse this pass (a check that does " +
 		"read them makes that reuse wrong, so the declaration is the project owner's to approve); a \"fastCheck\" is the other lever (ADR-081)."
-	if previous != "" && onlyTextChangedSince(c.root, previous) && firstMentionHere(c.root, proseHint) {
+	if head := previousCheckHead(c.root, previous); head != "" && onlyTextChangedSince(c.root, head) && firstMentionHere(c.root, proseHint) {
 		checkNote("%s", proseHint)
 	}
 	if fastCheckCommand(c.root) == "" {
@@ -38,21 +38,11 @@ func (c checkRunner) checkHints(row *Obj, tail *checkTail, previous string) {
 	}
 }
 
-func previousCheckHead(root, command string) string {
-	data, err := os.ReadFile(filepath.Join(stateDir(root), "checks.jsonl"))
-	if err != nil {
+func previousCheckHead(root string, after *Obj) string {
+	if after == nil {
 		return ""
 	}
-	var head, tree string
-	for line := range strings.SplitSeq(string(data), "\n") {
-		r, e := parseJSON(line)
-		if e != nil || !strict(get(r, "command"), command) || checkEventName(r) != "check.passed" {
-			continue
-		}
-		if id, ok := dig(r, "after", "head").(string); ok {
-			head, tree = id, strOr(dig(r, "after", "tree"))
-		}
-	}
+	head, tree := strOr(after.Get("head")), strOr(after.Get("tree"))
 	if !checkTreeHash.MatchString(head) {
 		return ""
 	}

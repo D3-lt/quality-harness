@@ -41,5 +41,9 @@ test('a run() tree is ended at the deadline and when the command returns', { ski
 })
 
 test('a blocked check output stream cannot hold a finished Windows job lease or reuse a pass', { skip }, () => {
-  goTests(['TestRunBoundedStalledOutput', 'TestCheckCLIStalledStderr', 'TestCheckCLIWaitPendingLease', 'TestCheckCLIReadOnlyRerun'])
+  goTests(['TestRunBoundedStalledOutput', 'TestCheckCLIStalledStderr', 'TestCheckCLIWaitPendingLease'])
+})
+
+test('native reruns cannot restore stale passes when observation or ledger access fails', { skip }, () => {
+  goTests(['TestCheckCLIReadOnlyRerun', 'TestCheckCLIRerunWithoutObservation', 'TestCheckCLILedgerReportCountsOnlyRuns'])
 })

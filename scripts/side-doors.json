@@ -17,6 +17,7 @@
       "plugin/lib/record.py": "reference implementation of verification receipts (ADR-117 T2)",
       "core/hooks/cli_check_record.go": "qh-check writes full, fast and baseline check records (ADR-101, ADR-081, ADR-111)",
       "core/hooks/cli_check_test.go": "checks against temporary fixture ledgers (ADR-101)",
+      "core/hooks/cli_check_rerun_test.go": "probes write access to the temporary fixture's check ledgers to test rerun invalidation (ADR-081)",
       "core/hooks/cli_facts_test.go": "temporary task log and gate pass fixture (ADR-113)",
       "core/hooks/cli_work_test.go": "temporary task log for work-next readiness (ADR-113)",
       "core/hooks/ledger_scale_test.go": "synthetic check records and session events under temporary test and benchmark directories (ADR-081)",

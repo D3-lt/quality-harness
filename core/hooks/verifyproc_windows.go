@@ -32,9 +32,11 @@ func fenceAdopt(cmd *exec.Cmd) (*winTree, error) {
 }
 
 // A blocked output sink can keep Wait pending long after the job empties.
-func fenceJobEmpty(tree *winTree) bool {
+func fenceJobEmpty(tree *winTree) bool { return fenceJobCounts(tree).empty() }
+
+func fenceJobCounts(tree *winTree) winJobCounts {
 	if tree == nil || !tree.held {
-		return false
+		return winJobCounts{}
 	}
 	// JOBOBJECT_BASIC_ACCOUNTING_INFORMATION.
 	var info struct {
@@ -42,7 +44,7 @@ func fenceJobEmpty(tree *winTree) bool {
 		PageFaults, Total, Active, Terminated                  uint32
 	}
 	err := windows.QueryInformationJobObject(windows.Handle(tree.job), windows.JobObjectBasicAccountingInformation, uintptr(unsafe.Pointer(&info)), uint32(unsafe.Sizeof(info)), nil)
-	return err == nil && info.Active == 0
+	return winJobCounts{total: info.Total, active: info.Active, ok: err == nil}
 }
 
 // ActiveProcesses can still include a terminated process referenced by
@@ -83,7 +85,7 @@ func fenceSettle(cmd *exec.Cmd, tree *winTree) (left, ended bool) {
 		return false, false
 	}
 	return settleWindowsFence(
-		func() bool { return fenceJobEmpty(tree) },
+		func() winJobCounts { return fenceJobCounts(tree) },
 		func() bool { return fenceJobDraining(tree) },
 		func() { shkEndTree(cmd, tree) },
 	)

@@ -180,11 +180,8 @@ func RunBounded(in Process) ProcessResult {
 			}
 			return result
 		}
-	} else {
-		// If both arms were ready, prefer cancellation over an apparent pass.
-		result.Err = pending()
 	}
-	result.Left, result.Ended = fenceSettle(cmd, tree)
+	result.settle(pending, func() (bool, bool) { return fenceSettle(cmd, tree) })
 	result.Stdout, result.Stderr = stdout.String(), stderr.String()
 	result.TimedOut = errors.Is(result.Err, context.DeadlineExceeded)
 	trace.ended(cmd, err, result.TimedOut)
@@ -213,25 +210,57 @@ func RunBounded(in Process) ProcessResult {
 	return result
 }
 
+var errTreeUnconfirmed = errors.New("process tree cleanup could not be confirmed")
+
+func (r *ProcessResult) settle(pending func() error, settleTree func() (bool, bool)) {
+	r.Left, r.Ended = settleTree()
+	if r.Err == nil {
+		// Both Wait and cancellation can be ready. Settlement itself can
+		// also take time, so sample the interrupt and deadline after it.
+		r.Err = pending()
+	}
+	if r.Err == nil && !r.Left && !r.Ended {
+		// A job that was never assigned cannot certify even a Git probe.
+		r.Err = errTreeUnconfirmed
+	}
+}
+
+type winJobCounts struct {
+	total, active uint32
+	ok            bool
+}
+
+func (c winJobCounts) empty() bool { return c.ok && c.active == 0 }
+
 // Wait can finish before Windows removes a terminated process from the job
 // counters. Only give accounting time to settle when the complete membership
 // check found no live process. Never turn forced cleanup into a passing run.
-func settleWindowsFence(empty, draining func() bool, stop func()) (left, ended bool) {
-	waitEmpty := func() bool {
+func settleWindowsFence(counts func() winJobCounts, draining func() bool, stop func()) (left, ended bool) {
+	first := counts()
+	waitEmpty := func(verify bool) bool {
 		deadline := time.Now().Add(winReapGrace)
-		for !empty() {
+		for {
+			current := counts()
+			// The PID snapshot can miss a successor started by an exiting
+			// member. The lifetime total includes even a successor that
+			// finished before this poll.
+			if verify && (!current.ok || current.total != first.total) {
+				return false
+			}
+			if current.empty() {
+				return true
+			}
 			if !time.Now().Before(deadline) {
 				return false
 			}
 			time.Sleep(10 * time.Millisecond)
 		}
-		return true
 	}
-	if empty() || draining() && waitEmpty() {
+	if first.empty() || first.ok && draining() && waitEmpty(true) {
 		return false, true
 	}
 	stop()
-	return true, waitEmpty()
+	return true, waitEmpty(false)
 }
 
 func stopFence(cmd *exec.Cmd, tree *winTree, signal os.Signal, grace time.Duration, done <-chan error) (err error, waitPending bool) {

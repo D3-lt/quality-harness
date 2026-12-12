@@ -190,7 +190,13 @@ func TestWindowsFenceSettlement(t *testing.T) {
 				empty := func() bool {
 					return tc.emptyAfter >= 0 && time.Since(start) >= tc.emptyAfter
 				}
-				left, ended := settleWindowsFence(empty, func() bool {
+				counts := func() winJobCounts {
+					if empty() {
+						return winJobCounts{total: 2, ok: true}
+					}
+					return winJobCounts{total: 2, active: 1, ok: true}
+				}
+				left, ended := settleWindowsFence(counts, func() bool {
 					if empty() {
 						t.Fatal("inspected an empty job")
 					}
@@ -210,4 +216,60 @@ func TestWindowsFenceSettlement(t *testing.T) {
 			})
 		})
 	}
+	t.Run("successor exits during accounting", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			start := time.Now()
+			enumerated, stopped := false, false
+			left, ended := settleWindowsFence(func() winJobCounts {
+				if !enumerated || time.Since(start) == 0 {
+					return winJobCounts{total: 2, active: 1, ok: true}
+				}
+				// A successor started after the PID snapshot and exited before the next poll.
+				return winJobCounts{total: 3, active: 0, ok: true}
+			}, func() bool { enumerated = true; return true }, func() { stopped = true })
+			if !left || !ended || !stopped {
+				t.Fatalf("successor accepted: left=%v ended=%v stopped=%v", left, ended, stopped)
+			}
+		})
+	})
+	t.Run("lost accounting", func(t *testing.T) {
+		stopped := false
+		left, ended := settleWindowsFence(func() winJobCounts {
+			if stopped {
+				return winJobCounts{total: 2, ok: true}
+			}
+			return winJobCounts{}
+		}, func() bool { t.Fatal("inspected job after a failed query"); return true }, func() { stopped = true })
+		if !left || !ended || !stopped {
+			t.Fatalf("missing evidence accepted: left=%v ended=%v stopped=%v", left, ended, stopped)
+		}
+	})
+	t.Run("cancel while draining", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			r := ProcessResult{PID: 7, Code: -1}
+			r.settle(ctx.Err, func() (bool, bool) {
+				start := time.Now()
+				time.AfterFunc(5*time.Millisecond, cancel)
+				return settleWindowsFence(func() winJobCounts {
+					if time.Since(start) < 10*time.Millisecond {
+						return winJobCounts{total: 1, active: 1, ok: true}
+					}
+					return winJobCounts{total: 1, ok: true}
+				}, func() bool { return true }, func() { t.Fatal("stopped empty job") })
+			})
+			if !errors.Is(r.Err, context.Canceled) || !r.Ended || r.Left {
+				t.Fatalf("cancel during cleanup: %+v", r)
+			}
+		})
+	})
+	t.Run("job not adopted", func(t *testing.T) {
+		r := ProcessResult{PID: 7, Code: -1}
+		r.settle(t.Context().Err, func() (bool, bool) { return false, false })
+		_, _, verdict := classifyCheck(r, "", "true")
+		if r.Err == nil || r.Ended || r.Left || verdict != "unproven" {
+			t.Fatalf("unconfirmed cleanup: %+v verdict=%s", r, verdict)
+		}
+	})
 }

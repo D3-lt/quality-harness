@@ -56,6 +56,13 @@ export function ledgerPass(stateRoot, { file, seen, match, vetoRoot = stateRoot 
   return { latest, seq: latestSeq, count, byId }
 }
 
+// Both writers persist failed observations. A run with no trustworthy tree
+// cannot certify anything, and supersedes older passes of the same command,
+// including a pass that arrived between its preflight and its completion.
+function unobservedCheck(record) {
+  return record.git === true && (record.before?.ok === false || record.after?.ok === false)
+}
+
 /**
  * latestFastPass reads `fast-checks.jsonl`, which no reader of a full pass opens
  * (ADR-081): the LATEST fast record on this tree, for the fastCheck the project declares
@@ -67,7 +74,8 @@ export function ledgerPass(stateRoot, { file, seen, match, vetoRoot = stateRoot 
 export function latestFastPass(cwd, tree, root = cwd) {
   const command = fastCheckCommand(root)
   if (!command) return null
-  const pass = ledgerPass(cwd, { file: 'fast-checks.jsonl', seen: 'fastSeen', match: record => record?.after?.tree === tree && record.command === command, vetoRoot: root })
+  const pass = ledgerPass(cwd, { file: 'fast-checks.jsonl', seen: 'fastSeen',
+    match: record => (record.after?.tree === tree || unobservedCheck(record)) && record.command === command, vetoRoot: root })
   return pass ? { command: pass.latest.command, count: pass.count } : null
 }
 
@@ -144,7 +152,7 @@ export function passedAlready({ root, git, command, env = process.env, observeTr
     const sameTree = record?.after?.tree === now.tree
     const sameCode = !sameTree && prose.length > 0 && typeof now.codeTree === 'string' && record?.after?.codeTree === now.codeTree
       && Array.isArray(record?.prose) && record.prose.length === prose.length && record.prose.every((spec, at) => spec === prose[at])
-    return record?.command === command && (sameTree || sameCode)
+    return record?.command === command && (sameTree || sameCode || unobservedCheck(record))
   }
   const pass = ledgerPass(root, { file: 'checks.jsonl', seen: 'checksSeen', match })
   if (!pass) return null
@@ -170,6 +178,7 @@ export function checkEventName(record) {
   // AFTER the signal: `unproven` is read from a phrase, and a recorded SIGTERM is
   // an observation. "deadline exceeded" at exit 1 with a signal is a timeout.
   if (record?.verdict === 'unproven') return 'check.unproven'
+  if (record?.verdict === 'running') return 'check.unproven'
   // ⚠ GRADED ONLY ON THE TYPES qh-check WRITES. A row missing its exit was graded a failure,
   // and one whose `git` was the string "yes" a pass (js-spa-client D5, BACKLOG §319): a field
   // that is not what the writer puts there is a row nobody can read, which is could-not-look.
@@ -295,7 +304,13 @@ export function slowRunLineAfter(root, record) {
 function checkEventsFor(log, tree, carry = null) {
   if (typeof tree !== 'string' || !tree) return []
   const carried = carriedBy(carry)
-  return log.filter(entry => typeof entry.event === 'string' && entry.event.startsWith('check.') && (entry.after?.tree === tree || carried(entry)))
+  const events = []
+  for (const entry of log) {
+    if (typeof entry.event !== 'string' || !entry.event.startsWith('check.')) continue
+    if (entry.after?.tree === tree || carried(entry)) events.push(entry)
+    else if (entry.allTrees === true) events.push({ ...entry, event: 'check.unproven' })
+  }
+  return events
 }
 
 const sameList = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((spec, at) => spec === b[at])

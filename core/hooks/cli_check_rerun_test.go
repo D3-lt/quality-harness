@@ -77,8 +77,41 @@ func TestCheckCLIRerunWithoutObservation(t *testing.T) {
 			})
 			rows := checkRows(t, root, tc.ledger)
 			if len(rows) != 3 || !strict(rows[1].Get("retracts"), rows[0].Get("id")) || checkEventName(rows[1]) != "check.unproven" || checkEventName(rows[2]) != "check.failed" {
-				t.Errorf("wrong invalidation for unobserved tree: %d rows", len(rows))
+				t.Fatalf("wrong invalidation for unobserved tree: %d rows", len(rows))
 			}
+			// A passing runner can append between the failed runner's
+			// preflight and its completion. Replay that exact order without
+			// racing subprocesses or relying on wall-clock timing.
+			t.Run("pass during run", func(t *testing.T) {
+				t.Setenv("QUALITY_HARNESS_STATE_DIR", t.TempDir())
+				file := tc.ledger + ".jsonl"
+				for _, entry := range []*Obj{rows[0], rows[2]} {
+					if err := appendCommandRow(filepath.Join(stateDir(root), file), entry); err != nil {
+						t.Fatal(err)
+					}
+				}
+				now := observe(root)
+				if !isTrue(now.Get("ok")) || !strict(now.Get("tree"), dig(rows[0], "after", "tree")) {
+					t.Fatal("tree did not recover")
+				}
+				match := matchesCheck("test -s attempts", nil, now)
+				if pass, err := latestRecordedPass(filepath.Join(stateDir(root), file), match); err != nil || pass != nil {
+					t.Errorf("overlapping pass survived: %v %v", pass, err)
+				}
+				if tc.ledger == "checks" {
+					if got := importCheckRecords(root, "overlap"); !got.complete || got.imported != 2 {
+						t.Fatal(got)
+					}
+					log := readEvents(root, "overlap")
+					if latest := latestCheckFor(log, now.Get("tree"), nil); !strict(get(latest, "event"), "check.unproven") {
+						t.Errorf("unchecked tree certified: %s", stringify(latest))
+					}
+					counts := ledgerReport(root).checks
+					if counts.Get("count") != 2 || dig(counts, "byVerdict", "failed") != 1 {
+						t.Error(stringify(counts))
+					}
+				}
+			})
 			if tc.ledger == "checks" {
 				if got := importCheckRecords(root, "rerun"); !got.complete {
 					t.Fatal("could not import check ledger")
@@ -110,5 +143,43 @@ func TestCheckCLILedgerReportCountsOnlyRuns(t *testing.T) {
 	checks := ledgerReport(root).checks
 	if checks.Get("count") != 2 || stringify(checks.Get("byVerdict")) != `{"passed":2}` {
 		t.Fatal(stringify(checks))
+	}
+}
+
+// A broken link is different from a fresh repository. If its target returns,
+// no failed run may have left that target holding a reusable pass.
+func TestCheckCLIDanglingLedger(t *testing.T) {
+	for _, name := range []string{"ledger", "directory"} {
+		t.Run(name, func(t *testing.T) {
+			root := checkFixture(t, `{"check":"test -f marker && printf x >> attempts"}`)
+			checkRun(t, 0)
+			path := stateDir(root)
+			if name == "ledger" {
+				path = filepath.Join(path, "checks.jsonl")
+			}
+			parent := filepath.Join(t.TempDir(), "store")
+			if err := os.Mkdir(parent, 0700); err != nil {
+				t.Fatal(err)
+			}
+			target := filepath.Join(parent, "saved")
+			if err := os.Rename(path, target); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(target, path); err != nil {
+				t.Skipf("symlinks unavailable: %v", err)
+			}
+			if err := os.Rename(parent, parent+".offline"); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				if err := os.Rename(parent+".offline", parent); err != nil {
+					t.Error(err)
+				}
+			})
+			checkRun(t, 2, "--again")
+			if checkGet(t, "attempts") != "x" {
+				t.Fatal("ran with temporarily inaccessible evidence")
+			}
+		})
 	}
 }

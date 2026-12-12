@@ -228,11 +228,6 @@ func (c checkRunner) prepareCheck(before *Obj) (*Obj, error) {
 	if len(c.prose) > 0 {
 		row.Set("prose", c.prose)
 	}
-	// ADR-081 runs the check even if Git observation failed. In that case
-	// only a command-wide retraction can prevent an older pass reappearing.
-	if !isTrue(before.Get("ok")) {
-		row.Set("allTrees", true)
-	}
 	if err := appendCommandRow(path, row); err != nil {
 		return nil, fmt.Errorf("could not supersede the previous pass (%s)", errCode(err, err.Error()))
 	}

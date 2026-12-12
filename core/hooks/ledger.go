@@ -47,11 +47,34 @@ func ledgerPass(stateRoot, file, seen string, match func(*Obj) bool, vetoRoot st
 	return pass
 }
 
+// A broken link can hide a ledger that will reappear when its target
+// returns. Only a genuinely new path under a reachable directory is empty.
+func ledgerAbsent(file string, err error) bool {
+	if !errors.Is(err, fs.ErrNotExist) {
+		return false
+	}
+	for path := file; ; {
+		_, err := os.Lstat(path)
+		if !errors.Is(err, fs.ErrNotExist) {
+			if err != nil || path == file {
+				return false
+			}
+			dir, err := os.Stat(path)
+			return err == nil && dir.IsDir()
+		}
+		parent := filepath.Dir(path)
+		if parent == path {
+			return false
+		}
+		path = parent
+	}
+}
+
 // Invalidation only needs the ledger. Reuse additionally requires the
 // session veto above, including any writes that Git cannot observe.
 func latestRecordedPass(file string, match func(*Obj) bool) (*ledgerPassResult, error) {
 	text, err := os.ReadFile(file)
-	if errors.Is(err, fs.ErrNotExist) {
+	if ledgerAbsent(file, err) {
 		return nil, nil
 	}
 	if err != nil {
@@ -190,6 +213,13 @@ func passedAlready(root string, command string, prose []string) *passedAlreadyRe
 	return &passedAlreadyResult{id: pass.latest.Get("id"), now: now, ledgerPassResult: pass}
 }
 
+// Both the preflight retraction and the final record must veto reuse.
+// The final one supersedes a concurrent pass even when preflight saw none.
+// Use the observations themselves so this also covers maintainer records.
+func unobservedCheck(record any) bool {
+	return isTrue(get(record, "git")) && (strict(dig(record, "before", "ok"), false) || strict(dig(record, "after", "ok"), false))
+}
+
 func matchesCheck(command string, prose []string, now *Obj) func(*Obj) bool {
 	code, hasCode := now.Get("codeTree").(string)
 	observed := isTrue(now.Get("ok"))
@@ -197,9 +227,7 @@ func matchesCheck(command string, prose []string, now *Obj) func(*Obj) bool {
 		if !strict(get(r, "command"), command) {
 			return false
 		}
-		// Losing the tree identity invalidates older passes of this command
-		// on every tree. Only a nonpassing retraction may match this way.
-		if isTrue(r.Get("allTrees")) && strict(r.Get("verdict"), "unproven") {
+		if unobservedCheck(r) {
 			return true
 		}
 		if !observed {
@@ -274,9 +302,10 @@ type importResult struct {
 
 // importCheckRecords copies what qh-check wrote into the session log, and says whether the source was read whole.
 func importCheckRecords(cwd string, session any) importResult {
-	text, err := os.ReadFile(filepath.Join(stateDir(cwd), "checks.jsonl"))
+	file := filepath.Join(stateDir(cwd), "checks.jsonl")
+	text, err := os.ReadFile(file)
 	if err != nil {
-		return importResult{complete: errors.Is(err, fs.ErrNotExist)}
+		return importResult{complete: ledgerAbsent(file, err)}
 	}
 	seen := map[string]bool{}
 	for _, e := range readEvents(cwd, session).E {
@@ -318,7 +347,7 @@ func importCheckRecords(cwd string, session any) importResult {
 		if declared, ok := get(record, "prose").([]any); ok {
 			event.Set("prose", declared)
 		}
-		if isTrue(get(record, "allTrees")) && strict(event.Get("event"), "check.unproven") {
+		if unobservedCheck(record) {
 			event.Set("allTrees", true)
 		}
 		appendEvent(cwd, session, event)
@@ -446,11 +475,17 @@ func checkEventsFor(entries []any, tree any, c *carry) []any {
 	}
 	out := []any{}
 	for _, e := range entries {
+		if !isCheckEvent(e) {
+			continue
+		}
 		// ADR-120 T9: with a carry, the events of any tree with the same code tree under the same list belong to this tree too.
-		if isCheckEvent(e) && (strict(dig(e, "after", "tree"), t) ||
-			(strict(get(e, "event"), "check.unproven") && isTrue(get(e, "allTrees"))) ||
-			(c != nil && strict(dig(e, "after", "codeTree"), c.codeTree) && sameProse(get(e, "prose"), c.prose))) {
+		if strict(dig(e, "after", "tree"), t) ||
+			(c != nil && strict(dig(e, "after", "codeTree"), c.codeTree) && sameProse(get(e, "prose"), c.prose)) {
 			out = append(out, e)
+		} else if entry, ok := e.(*Obj); ok && isTrue(entry.Get("allTrees")) {
+			// Keep the actual result in the log. On a tree it couldn't identify,
+			// this run only tells us that older evidence no longer stands.
+			out = append(out, entry.Clone().Set("event", "check.unproven"))
 		}
 	}
 	return out

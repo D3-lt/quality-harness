@@ -331,3 +331,49 @@ test('the installed Go corpus probe binds both reader digests to the exact CI bi
   observation.probe.readers.moved = true
   assert.equal(attest(observation).at, null, 'changing the reader invalidates the run')
 })
+
+test('maintainer checks honor a native rerun that could not observe the tree', t => {
+  const home = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'qh rerun ')))
+  t.after(() => remove(home))
+  const cwd = path.join(home, 'adopter')
+  mkdirSync(cwd)
+  const native = sourceCore()
+  const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_PLUGIN_ROOT: plugin, QUALITY_HARNESS_WAIT: '0',
+    QUALITY_HARNESS_CHECK_AGAIN: '0', QUALITY_HARNESS_LEASE_DIR: path.join(home, 'leases'),
+    QUALITY_HARNESS_STATE_DIR: path.join(home, 'state'), GIT_CONFIG_GLOBAL: path.join(home, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1' }
+  cleanGitEnvironment(env)
+  const run = (exe, args, expected = 0, overrides = {}) => {
+    const r = spawnSync(exe, args, { cwd, env: { ...env, ...overrides }, encoding: 'utf8', windowsHide: true, timeout: 60_000 })
+    assert.equal(r.status, expected, [exe, ...args, r.error, r.stdout, r.stderr].join(' '))
+    return r
+  }
+  run('git', ['init', '-q'])
+  writeFileSync(path.join(cwd, '.gitignore'), 'ready\n')
+  const command = 'test -s ready && cat ready'
+  writeFileSync(path.join(cwd, '.quality-harness.json'), JSON.stringify({ check: command, fastCheck: command }))
+  run('git', ['add', '.'])
+  run('git', ['-c', 'user.name=QH', '-c', 'user.email=qh@example.invalid', 'commit', '-qm', 'tip'])
+  const tree = run('git', ['write-tree']).stdout.trim()
+  const ready = path.join(cwd, 'ready')
+  writeFileSync(ready, 'yes')
+  run(native, ['qh-check'])
+  run(native, ['qh-check', '--fast'])
+  const landing = [path.join(plugin, 'scripts', 'qh-check.mjs')]
+  const ledger = new URL('../plugin/scripts/check-ledger.mjs', import.meta.url)
+  const fast = ['--input-type=module', '-e',
+    `import { latestFastPass } from ${JSON.stringify(ledger.href)}; console.log(!!latestFastPass(process.cwd(), process.argv[1]))`, tree]
+  assert.match(run(process.execPath, landing).stderr, /already passed/)
+  assert.equal(run(process.execPath, fast).stdout.trim(), 'true')
+  writeFileSync(ready, 'command still running')
+  run(native, ['qh-check', '--fast'])
+  assert.equal(run(process.execPath, fast).stdout.trim(), 'false', 'a background check did not finish')
+  writeFileSync(ready, 'yes')
+  run(native, ['qh-check', '--fast'])
+  unlinkSync(ready)
+  const missing = path.join(home, 'missing')
+  const broken = { TMPDIR: missing, TEMP: missing, TMP: missing }
+  run(native, ['qh-check', '--again'], 1, broken)
+  run(native, ['qh-check', '--fast'], 1, broken)
+  assert.doesNotMatch(run(process.execPath, landing, 1).stderr, /already passed/)
+  assert.equal(run(process.execPath, fast).stdout.trim(), 'false')
+})

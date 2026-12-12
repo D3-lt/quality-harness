@@ -45,5 +45,6 @@ test('a blocked check output stream cannot hold a finished Windows job lease or 
 })
 
 test('native reruns cannot restore stale passes when observation or ledger access fails', { skip }, () => {
-  goTests(['TestCheckCLIReadOnlyRerun', 'TestCheckCLIRerunWithoutObservation', 'TestCheckCLILedgerReportCountsOnlyRuns'])
+  goTests(['TestCheckCLIReadOnlyRerun', 'TestCheckCLIRerunWithoutObservation', 'TestCheckCLIDanglingLedger',
+    'TestCheckCLILedgerReportCountsOnlyRuns'])
 })

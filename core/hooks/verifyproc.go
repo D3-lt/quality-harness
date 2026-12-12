@@ -213,6 +213,27 @@ func RunBounded(in Process) ProcessResult {
 	return result
 }
 
+// Wait can finish before Windows removes a terminated process from the job
+// counters. Only give accounting time to settle when the complete membership
+// check found no live process. Never turn forced cleanup into a passing run.
+func settleWindowsFence(empty, draining func() bool, stop func()) (left, ended bool) {
+	waitEmpty := func() bool {
+		deadline := time.Now().Add(winReapGrace)
+		for !empty() {
+			if !time.Now().Before(deadline) {
+				return false
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		return true
+	}
+	if empty() || draining() && waitEmpty() {
+		return false, true
+	}
+	stop()
+	return true, waitEmpty()
+}
+
 func stopFence(cmd *exec.Cmd, tree *winTree, signal os.Signal, grace time.Duration, done <-chan error) (err error, waitPending bool) {
 	if grace > 0 && forwardFenceSignal(cmd, signal) {
 		select {

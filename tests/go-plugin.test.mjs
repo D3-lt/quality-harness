@@ -31,7 +31,7 @@ test('the standard suite runs native CLI, gate, MCP and verification tests', { s
     'TestArchSymbolReachability', 'TestDebtMalformedAndBalancedTags', 'TestFailuresAndAdvice',
     'TestRetireCanonicalBytesAndFirstReplacement', 'TestPythonSelectors', 'TestSpecNeverRunsWithoutExecutionMode',
     'TestFlagLikePathCannotEnableAWrite', 'TestProposeRoutingClauses', 'TestStandaloneResolver', 'TestSyntax',
-    'TestPlanAndInverse', 'TestWorktreeCLI', 'TestExcerptKeepsTabLayoutAndEscapesControls',
+    'TestPlanAndInverse', 'TestWorktreeCLI', 'TestExcerptKeepsTabLayoutAndEscapesControls', 'TestForegroundReceipts',
   ]
   // The benchmark reads Unix rusage fields and builds only on these hosts.
   if (process.platform === 'linux' || process.platform === 'darwin') names.push('TestCorpusBenchmarkKeepsVerdicts')

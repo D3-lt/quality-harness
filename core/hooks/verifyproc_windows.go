@@ -3,7 +3,6 @@ package hooks
 import (
 	"os"
 	"os/exec"
-	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -46,20 +45,46 @@ func fenceJobEmpty(tree *winTree) bool {
 	return err == nil && info.Active == 0
 }
 
+// ActiveProcesses can still include a terminated process referenced by
+// another handle. A single active process might also be a real surviving
+// child, so inspect the job itself and poll each process without waiting.
+func fenceJobDraining(tree *winTree) bool {
+	// JOBOBJECT_BASIC_PROCESS_ID_LIST. An incomplete list cannot establish
+	// that the remaining entries are all terminated.
+	var list struct {
+		Assigned, Listed uint32
+		PIDs             [64]uintptr
+	}
+	err := windows.QueryInformationJobObject(windows.Handle(tree.job), windows.JobObjectBasicProcessIdList, uintptr(unsafe.Pointer(&list)), uint32(unsafe.Sizeof(list)), nil)
+	if err != nil || list.Listed != list.Assigned || list.Listed > uint32(len(list.PIDs)) {
+		return false
+	}
+	for _, pid := range list.PIDs[:list.Listed] {
+		process, err := windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(pid))
+		if err == windows.ERROR_INVALID_PARAMETER && pid != 0 {
+			// The PID vanished after the snapshot. A fresh zero count is
+			// still required before the caller can certify the result.
+			continue
+		}
+		if err != nil {
+			return false
+		}
+		state, err := windows.WaitForSingleObject(process, 0)
+		windows.CloseHandle(process)
+		if err != nil || state != windows.WAIT_OBJECT_0 {
+			return false
+		}
+	}
+	return true
+}
+
 func fenceSettle(cmd *exec.Cmd, tree *winTree) (left, ended bool) {
 	if tree == nil || !tree.held {
 		return false, false
 	}
-	if fenceJobEmpty(tree) {
-		return false, true
-	}
-	shkEndTree(cmd, tree)
-	deadline := time.Now().Add(time.Second)
-	for !fenceJobEmpty(tree) {
-		if time.Now().After(deadline) {
-			return true, false
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	return true, true
+	return settleWindowsFence(
+		func() bool { return fenceJobEmpty(tree) },
+		func() bool { return fenceJobDraining(tree) },
+		func() { shkEndTree(cmd, tree) },
+	)
 }

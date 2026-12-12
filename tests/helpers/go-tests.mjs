@@ -14,6 +14,7 @@ export function goTests(names, packages = ['./hooks/']) {
     cwd: coreDir, encoding: 'utf8', timeout: 600_000, windowsHide: true,
   })
   const said = `${ran.stdout}\n${ran.stderr}`
-  assert.equal(ran.status, 0, said.split('\n').slice(-40).join('\n'))
+  assert.ifError(ran.error)
+  assert.equal(ran.status, 0, said)
   for (const name of names) assert.match(said, new RegExp(`^--- PASS: ${name} \\(`, 'm'), `${name} did not pass\n${said}`)
 }

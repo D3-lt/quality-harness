@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -56,12 +57,12 @@ func TestRunBounded(t *testing.T) {
 	if result = RunBounded(probe); !result.TimedOut || !errors.Is(result.Err, context.DeadlineExceeded) {
 		t.Fatalf("missed timeout: %+v", result)
 	}
+	probe.Args = []string{"-c", "sleep 30 >/dev/null 2>&1 & echo done"}
+	probe.Timeout = 15 * time.Second
+	if result = RunBounded(probe); result.Code != 0 || !result.Left || !result.Ended {
+		t.Fatalf("leftover background work: %+v", result)
+	}
 	if runtime.GOOS != "windows" {
-		probe.Args = []string{"-c", "sleep 30 >/dev/null 2>&1 & echo done"}
-		probe.Timeout = 15 * time.Second
-		if result = RunBounded(probe); result.Code != 0 || !result.Left || !result.Ended {
-			t.Fatalf("leftover background work: %+v", result)
-		}
 		interrupt := make(interruptWhenReady, 1)
 		probe.Grace, probe.Interrupt, probe.Stdout = 2*time.Second, interrupt, interrupt
 		probe.Args = []string{"-c", "trap 'echo interrupted >&2; exit 130' INT; sleep 20 & echo ready; wait"}
@@ -167,5 +168,46 @@ func TestRunBoundedStalledOutput(t *testing.T) {
 		}
 	case <-time.After(4 * time.Second):
 		t.Fatal("command timeout waited indefinitely for the output sink")
+	}
+}
+
+func TestWindowsFenceSettlement(t *testing.T) {
+	for _, tc := range []struct {
+		name                                    string
+		draining, wantStop, wantLeft, wantEnded bool
+		emptyAfter                              time.Duration
+	}{
+		{"empty on return", false, false, false, true, 0},
+		{"waited processes still counted", true, false, false, true, 20 * time.Millisecond},
+		{"live child", false, true, true, true, 20 * time.Millisecond},
+		{"no proof of cleanup", false, true, true, false, -1},
+		{"accounting never settles", true, true, true, false, -1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				start := time.Now()
+				stops := 0
+				empty := func() bool {
+					return tc.emptyAfter >= 0 && time.Since(start) >= tc.emptyAfter
+				}
+				left, ended := settleWindowsFence(empty, func() bool {
+					if empty() {
+						t.Fatal("inspected an empty job")
+					}
+					return tc.draining
+				}, func() {
+					stops++
+					if !tc.draining && time.Since(start) != 0 {
+						t.Fatal("delayed termination of a live child")
+					}
+				})
+				if left != tc.wantLeft || ended != tc.wantEnded || (stops == 1) != tc.wantStop || stops > 1 {
+					t.Fatalf("left=%v ended=%v stops=%d", left, ended, stops)
+				}
+				if time.Since(start) > 2*time.Second+50*time.Millisecond {
+					t.Fatal("unbounded job cleanup")
+				}
+			})
+		})
 	}
 }

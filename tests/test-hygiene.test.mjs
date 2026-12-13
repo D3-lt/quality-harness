@@ -157,3 +157,40 @@ test('decision-corpus.mjs no longer holds walk, outsideRoot or GIT_LISTING_BUFFE
     assert.equal(eventLog.outsideRoot(root.toUpperCase(), path.join(root, 'a.txt')), !folds, 'case is folded where the filesystem folds it')
   } finally { rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) }
 })
+
+// ADR-130 preserves only locked historical bodies. These registrations are
+// skipped, so a new one must never substitute for a live test of a mechanism.
+const LOCKED_RETIRED = {
+  'tests/adr-108.test.mjs': 1,
+  'tests/baseline.test.mjs': 2,
+  'tests/branch-state-own-commit.test.mjs': 1,
+  'tests/carry-and-probe-fixes.test.mjs': 1,
+  'tests/commit-identity.test.mjs': 1,
+  'tests/fail-open.test.mjs': 12,
+  'tests/foreign-commit.test.mjs': 10,
+  'tests/foreign-relative.test.mjs': 4,
+  'tests/hook-goldens.test.mjs': 2,
+  'tests/lifecycle.test.mjs': 15,
+  'tests/observed-events.test.mjs': 14,
+  'tests/plugin-root.test.mjs': 2,
+  'tests/prose-pass.test.mjs': 4,
+  'tests/publish-command.test.mjs': 42,
+  'tests/publish-hook.test.mjs': 13,
+  'tests/publish-ledger-binding.test.mjs': 10,
+  'tests/qh-check-reads-the-ledger.test.mjs': 5,
+  'tests/qh-mcp-resources.test.mjs': 1,
+  'tests/r2-retired.test.mjs': 1,
+  'tests/refusals-hold.test.mjs': 1,
+  'tests/side-door-sweep.test.mjs': 1,
+  'tests/standing-facts.test.mjs': 1,
+  'tests/turn-end-declared.test.mjs': 9,
+  'tests/turn-end-delivery.test.mjs': 5,
+}
+
+test('only the locked history may carry an ADR-130 skip', () => {
+  const count = text => lines(text, /\bskip\s*:\s*['"`][^'"\x60]*ADR-130/).length
+  const files = listed().filter(file => /^tests\/[^/]+\.test\.mjs$/.test(file))
+  assert.deepEqual(sweep(files, read, count, LOCKED_RETIRED), [])
+  assert.deepEqual(sweep(['new'], () => "test('old', { skip" + ": 'ADR-130: retired' }, fn)", count, {}),
+    ['new: 1 site(s) outside the list'])
+})

@@ -1,6 +1,7 @@
 # ADR-105: A commit its declared fast check passed on is not named unchecked at turn end
 
 **Status:** Accepted
+**Current scope:** [ADR-111](ADR-111-the-turn-end-judges-against-a-baseline.md) changed the no-check advisory. [ADR-128](ADR-128-say-less-and-measure-what-is-heard.md) retired the unchecked-commits rule and its fast-check exemption.
 **Date:** 2026-10-16
 **Owner:** Zy
 **Spec:** None — no spec stage; the owner chose "Silent, via ADR" on 2026-10-16, asked why the Stop hook named four commits that `qh-check --fast --commit` had made ("since it is our own tool, we can fix that")

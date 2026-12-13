@@ -591,3 +591,30 @@ test('the authoring skills teach a batched form, and it stays runnable', () => {
   assert.match(execute, /chain a commit|commit[^.]{0,60}exit status|sails/i,
     'adr-execute must warn that chaining a commit onto a check hides a red gate')
 })
+
+test('installed skills share the retry policy and reference material without relying on maintainer docs', () => {
+  const skill = name => readFileSync(join(root, 'skills', name, 'SKILL.md'), 'utf8')
+  const policy = skill('quality-policy')
+  assert.match(policy, /^## Retry limits$/m)
+  for (const name of ['work', 'adr-execute', 'execution', 'review']) {
+    const text = skill(name)
+    assert.match(text, /quality-policy\/SKILL\.md#retry-limits/, name)
+    assert.doesNotMatch(text, /(?:[34]|two|three|four) (?:loops?|rounds?|times per task|evidence-backed attempts)\b/i, name)
+  }
+  for (const name of skills) {
+    const text = skill(name)
+    assert.doesNotMatch(text, /BACKLOG(?:\.md)?\s+§|python3\s+\S*adr-verify\b|\bfrom a personal skills directory/i, name)
+    for (const [, target] of text.matchAll(/\]\(((?:\.\.\/|\.\/)?[^\s():#]+\.md)(?:#[^)]+)?\)/g)) {
+      if (!target.includes('references/') && !target.endsWith('/SKILL.md')) continue
+      assert.ok(existsSync(join(root, 'skills', name, target)), name + ' points to a missing reference ' + target)
+    }
+  }
+  for (const name of ['adr-write', 'adr-execute', 'adr-retire', 'spec-write']) {
+    assert.match(skill(name), /quality-policy\/SKILL\.md#class-audit/, name)
+  }
+  for (const name of ['codex-advise', 'codex-review']) {
+    assert.match(skill(name), /quality-policy\/SKILL\.md#codex-effort/, name)
+  }
+  assert.match(skill('adr-execute'), /references\/project-settings\.md/)
+  assert.doesNotMatch(skill('adr-execute'), /"strictFrom":|"fenceTimeout":/)
+})

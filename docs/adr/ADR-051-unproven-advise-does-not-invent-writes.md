@@ -1,6 +1,7 @@
 # ADR-051: Unproven Advise does not invent writes
 
 **Status:** Accepted
+**Current scope:** [ADR-060](ADR-060-advisories-react-to-observed-events.md) changed how the advisory obtains paths from Git and tool events.
 **Date:** 2026-09-12
 **Owner:** zy
 **Spec:** `docs/specs/2026-09-12-unproven-advise-does-not-invent-writes.md`

@@ -5,10 +5,7 @@ description: Execute an active Accepted ADR task-by-task, and record the tool-wr
 
 # ADR Execute
 
-**Resolving `${CLAUDE_PLUGIN_ROOT}`.** Paths below use it. If it reaches you as
-literal text rather than a directory, this skill was loaded under its bare name
-from a personal skills directory — which is not a plugin, so the placeholder is
-never substituted there. Run `qh-root` and use what it prints in place of it.
+**Resolving `${CLAUDE_PLUGIN_ROOT}`.** If the placeholder is literal, use the path from `qh-root`.
 
 Implement an accepted ADR task-by-task. Use the harness's built-in todo/task tracking (TodoWrite where available, otherwise TaskCreate/TaskUpdate) instead of writing heavy markdown artifacts to disk. Keep execution lean and direct; the executable gates (`adr-lint`, `spec-verify`, task acceptance commands) carry the rigor.
 
@@ -33,44 +30,10 @@ make; making it silently is not.
   A path under an archive whose `README.md` says `Lifecycle: Frozen historical ADR records` is
   historical evidence, never an executable plan. If new implementation is required, write a new
   active ADR that links the archived decision.
-**Adopting these gates on a corpus that predates them.** A repository whose records were written
-before this harness will light up on every one of them, and a gate that fails on day one over
-history nobody is changing is a gate people turn off. Put `{"strictFrom": "ADR-0012"}` in
-`.quality-harness.json` at the repository root and records numbered below the cutoff report their
-content findings as advice instead of blocking — the shape of history is allowed to be imperfect.
-The evidence chain is never demoted: a task marked `done` still needs a tool-written exit-0
-Verification Log entry whatever its number, because that is the claim the corpus exists to make.
-The verdict line says `[strictFrom] …` whenever it is in effect, so a demoted PASS is never
-mistaken for a clean one.
 
-**A fence that legitimately takes longer than half an hour.** The same file takes
-`{"fenceTimeout": 3600}`, in seconds. Without it, a fence that runs past the thirty-minute default
-records `UNPROVEN` unless whatever launched the gate exported `QUALITY_HARNESS_FENCE_TIMEOUT`.
-
-The environment variable still wins where both are set: it is a per-RUN override and the suite's own
-seam, while the file is your project's standing answer. ⚠ A value that is not a positive number of
-seconds is REFUSED and said on stderr rather than honoured — a typo must never silently disable the
-bound, because that restores the hang it exists to catch.
-
-**A fence that takes an hour: run it once, in the background.** `adr-verify <task.md> --background` starts the
-fence detached and returns at once, naming the run and a log file. The run is bounded by `fenceTimeout` and writes
-its Verification Log row, and its receipt, when it ends, so evidence that took an hour is never run by hand and
-then again by the tool. The session is told by the log, not by the call: arm a `Monitor` on the log file for the
-line `BACKGROUND run <id> ended: exit N`, which comes after the row is written. Read the row before relying on it.
-A fence that exits 0 on a tree whose HEAD or tracked files moved while it ran is written `UNPROVEN`, as a failure;
-a fence past its timeout is written `TIMED OUT`, exit 124; a second `--background` on the same task is refused
-with the running id. Do not edit tracked files while it runs: that is what moves the tree. It combines with
-`--steps` and `--cwd` and with nothing else.
-
-**Naming your project's check.** The same file takes `{"check": "<command>"}`, and it answers before
-every rung that would otherwise infer one from a manifest. Declare it when the inferred command is
-wrong or cannot discriminate — a suite that needs a container, a runner whose bare invocation is red
-on a clean tree, a monorepo where the root manifest is not the thing to run. A command that is red
-without your change carries no information about your change, so a project that knows its own answer
-should say it here rather than let the tool guess. Anything that is not a non-empty string is
-ignored and the inferred rungs still answer. Write it in POSIX shell syntax: `qh-check` runs it with
-`/bin/sh` on POSIX and with Git Bash on Windows (`CLAUDE_CODE_GIT_BASH_PATH` names one explicitly),
-never with cmd.exe. A Windows machine with no bash gets "could not start" and exit 127, not a verdict.
+For inherited records, a long-running fence or a custom check, read
+[project settings](references/project-settings.md). For background verification, wait
+for the completion line in the log and inspect the row before using the result.
 
 - READY lane, once, after the record is corrected to how it really works: run `adr-lint <adr.md>` and paste the run. It mechanically checks template conformance,
   shell-command acceptance, TDD step 1, README↔task-file consistency, and spec coverage. A finding
@@ -172,7 +135,7 @@ into the middle of a sequence:
 ```bash
 T=docs/adr/<record>/tasks/<task>.md
 # ...make the edit set for this task in one plan, then:
-"$CLAUDE_PLUGIN_ROOT/bin/adr-verify" "$T"
+adr-verify "$T"
 ```
 
 When several tasks in a wave are ready to record at once, name them all in one call:
@@ -185,8 +148,7 @@ Run the project's required check at the scope the change needs. `qh-check` is an
 runner that records its observation for status and reports; hooks never require it (ADR-130).
 `adr-verify` already runs the task's Acceptance fence, so avoid running that fence twice.
 
-No test runs while coding, except the one red run. Run the touched packages and the root rules once at task end
-(the budget in `quality-policy`).
+Follow the [test budget](../quality-policy/SKILL.md#test-budget).
 
 ⚠ **Chaining is for what does not need a decision between steps.** The check and the evidence run
 belong together — `adr-verify` runs the fence itself and records what it observed, so nothing is
@@ -306,7 +268,7 @@ you then read the result. Both spellings have put a red tree on `main`.
    own run always**: it is taken on a different tree, before the code exists, so no later
    invocation can have observed it. A fence run is its command AND the bytes it ran against.
 
-   Iterate until it exits 0, counting runs per test name: red, green, final. A fourth run of one name stops and says why. For human-observed acceptance, record
+   Follow the [retry limits](../quality-policy/SKILL.md#retry-limits). For human-observed acceptance, record
    the sign-off with `adr-verify <task.md> --human "<who observed what>"`. Word the note as a
    verdict (`observed`, `approved`, `signed off`), because `adr-next` reads it:
    - A negator directly before an affirmative (`not approved`, `has not yet been approved`) is a
@@ -367,21 +329,9 @@ When dispatching a subagent, the prompt must enforce:
 
 ## Audit the class, not the instance
 
-A fix that lands is one member of a set, and the Verification Log proves only the
-member. Run this sweep when a defect class occurs a second time (twice is a class); record it before that task is done:
-
-1. **Name the class the fix belongs to** — the property that made this code
-   wrong, stated so it can be searched for.
-2. **Enumerate the siblings with a command**, not from memory. If the fix was
-   "this regex crossed a newline", grep every regex in the file. If it was "this
-   early exit skipped recovery", find every early exit.
-3. **Put the sweep in the task's evidence**: the command, and what it returned.
-   A sweep that found nothing is worth recording; a sweep nobody ran is not the
-   same thing and must not read like one.
-
-Siblings you leave for later are new tasks, named in the record. They are not
-noticing-and-moving-on, which is how the same defect gets fixed four times as if
-it were new.
+When a defect recurs, use the [class audit](../quality-policy/SKILL.md#class-audit).
+Enumerate sibling sites with a command. Record the sweep in the task evidence before
+completion. File new tasks for the siblings you leave for later.
 
 ## Ordering Rules
 
@@ -406,9 +356,9 @@ Behavior depends on task count:
   Re-run `adr-verify` on a clean tree and re-record; never edit the log.
   Note that `adr-verify` dirties the tree by writing its own entry, so verifying several tasks in
   one pass marks all but the first dirty — commit between runs if the sha matters.
-- If validation fails, read the error, fix the code, and rerun. A test name runs at most 3 times per task (red, green, final); a 4th run stops and says why. Max 3 loops per task.
-- If a task lacks files, proof, tests, invariants, risks, or stop condition, stop before editing and ask for a better plan.
-- If a task remains blocked or ambiguous after 3 loops, stop, leave its Todo in progress, and ask the user for help.
+- If validation fails, read the error and fix its cause within the [retry limits](../quality-policy/SKILL.md#retry-limits).
+- If files, proof, tests or a critical constraint are unclear, stop before editing. Leave the task
+  in progress and request the missing decision.
 
 ## Pause / Continuation Gate
 

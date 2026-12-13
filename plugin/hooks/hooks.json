@@ -12,7 +12,7 @@
               "hook",
               "SessionStart"
             ],
-            "timeout": 30
+            "timeout": 50
           },
           {
             "type": "command",
@@ -155,17 +155,8 @@
               "${CLAUDE_PLUGIN_ROOT}/scripts/qh-hook.sh",
               "bridge",
               "shell-hook",
-              "facts-gate-dispatch.sh"
-            ],
-            "timeout": 120
-          },
-          {
-            "type": "command",
-            "command": "sh",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/qh-hook.sh",
-              "bridge",
-              "shell-hook",
+              "--edit",
+              "facts-gate-dispatch.sh",
               "post-edit-check.sh"
             ],
             "timeout": 120

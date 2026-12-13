@@ -151,6 +151,7 @@ type dcCorpusReader struct {
 	siblings map[string]dcSiblingTasks
 	tasks    map[string][]string
 	shared   map[string]*dcSharedTasks
+	textOnly bool // The explicit index cannot attribute paths from a binary task.
 }
 
 func newDcCorpusReader() *dcCorpusReader {
@@ -160,6 +161,14 @@ func newDcCorpusReader() *dcCorpusReader {
 		tasks:    map[string][]string{},
 		shared:   map[string]*dcSharedTasks{},
 	}
+}
+
+func (r *dcCorpusReader) taskText(file string) (string, error) {
+	body, err := r.text(file)
+	if r.textOnly && strings.ContainsRune(body, 0) {
+		return "", errors.New("task contains a NUL byte")
+	}
+	return body, err
 }
 
 // --- The content screen (screenAdmits, lineStream) ----------------------------
@@ -673,7 +682,7 @@ func (r *dcCorpusReader) sharedTasks(directory string) *dcSharedTasks {
 	tasks := &dcSharedTasks{byNumber: map[int][]string{}}
 	r.shared[directory] = tasks
 	for _, file := range r.taskPaths(directory) {
-		body, err := r.text(file)
+		body, err := r.taskText(file)
 		if err != nil {
 			tasks.unread = append(tasks.unread, file)
 			continue
@@ -855,6 +864,10 @@ func dcQueryCorpus(root string, tracked []string) *dcCorpus {
 }
 
 func dcReadCorpus(root string, tracked []string, screenBudget, recordBudget int, platform string, raw *dcRawTexts) *dcCorpus {
+	return newDcCorpusReader().readCorpus(root, tracked, screenBudget, recordBudget, platform, raw)
+}
+
+func (reader *dcCorpusReader) readCorpus(root string, tracked []string, screenBudget, recordBudget int, platform string, raw *dcRawTexts) *dcCorpus {
 	c := &dcCorpus{tracked: &dcPathSet{files: tracked}, raw: raw, look: "ok"}
 	if tracked == nil {
 		c.look = "UNPROVEN"
@@ -864,7 +877,6 @@ func dcReadCorpus(root string, tracked []string, screenBudget, recordBudget int,
 		c.unreadable = append(c.unreadable, entry)
 		c.look = "PARTIAL"
 	}
-	reader := newDcCorpusReader()
 	reader.raw = raw
 	// Index only catalog spellings. Every record walks its ancestors, which otherwise rescan the whole listing.
 	readmes := map[string][]string{}
@@ -942,7 +954,7 @@ func dcReadCorpus(root string, tracked []string, screenBudget, recordBudget int,
 			if standing.unproven != "" {
 				governs := append([]string{}, paths...)
 				for _, task := range entry.taskFiles {
-					if taskText, err := reader.text(task); err == nil {
+					if taskText, err := reader.taskText(task); err == nil {
 						governs = append(governs, dcAffectedFiles(taskText)...)
 					}
 				}
@@ -963,7 +975,7 @@ func dcReadCorpus(root string, tracked []string, screenBudget, recordBudget int,
 		claimed := shared.claims(reader, number, id, recordsPerDirectory[filepath.Dir(file)] == 1)
 		owned = append(owned, claimed...)
 		for _, task := range owned {
-			body, err := reader.text(task)
+			body, err := reader.taskText(task)
 			if err != nil {
 				// Only the directory can establish ownership for an unreadable task.
 				unreadTasks = append(unreadTasks, task)

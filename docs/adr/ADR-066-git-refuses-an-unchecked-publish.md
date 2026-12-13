@@ -1,7 +1,7 @@
 # ADR-066: Git commit tracking after ADR-130 retired the refusing hooks
 
 **Status:** Accepted
-**Current scope:** [ADR-130](ADR-130-checks-are-optional-tools.md) amended “Git itself refuses an unchecked publish, and a plain invocation is left to it”. Git events formerly used for refusal are silent. New hook exports retain post-commit tracking. The original decision and its execution history follow.
+**Current scope:** [ADR-130](ADR-130-checks-are-optional-tools.md) amended “Git itself refuses an unchecked publish, and a plain invocation is left to it”. Git events formerly used for refusal are silent. New hook exports retain post-commit tracking. The original decision and its execution history follow. For the retired text checks and their tests, see [ADR-067](ADR-067-the-publish-classifier-reads-the-command-as-the-shell-splits-it.md), [ADR-086](ADR-086-a-fresh-repository-commit-is-not-refused.md), [ADR-088](ADR-088-evidence-is-read-against-its-writer.md) and [ADR-090](ADR-090-a-quoted-message-is-data.md).
 **Date:** 2026-09-26
 **Owner:** Zy
 **Spec:** None — no spec stage; ADR-061's open follow-up and BACKLOG §301

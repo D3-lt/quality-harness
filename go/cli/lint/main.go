@@ -35,6 +35,10 @@ func Main(args []string) int {
 
 // Single also lets edit hooks run a single check with both streams captured.
 func Single(args []string, stdout, stderr io.Writer) int {
+	return single(args, stdout, stderr).Code
+}
+
+func single(args []string, stdout, stderr io.Writer) command {
 	env := corpus.Real{}
 	sh := newShared(env)
 	ix := openIndexed(env, [][]string{args})
@@ -49,9 +53,9 @@ func Single(args []string, stdout, stderr io.Writer) int {
 	out, errText := split(cmd)
 	fmt.Fprint(stdout, out)
 	fmt.Fprint(stderr, errText)
-	code := finish(sh, &cmd, stdout)
+	cmd.Code = finish(sh, &cmd, stdout)
 	ix.save()
-	return code
+	return cmd
 }
 
 // split returns the record's stdout and stderr text. A single run keeps the two apart, as Python does.

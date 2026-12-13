@@ -6,6 +6,7 @@
       "tests": [
         "tests/qh-check-timeout.test.mjs"
       ],
+      "only": "^(?:the bound is the number of seconds asked for, and a value that is not a positive number is the default hour|a check that outlives its bound is stopped and recorded as having no verdict)$",
       "from": "return Math.max(1, Math.min(MAX_TIMER_MS, Math.floor(ms)))",
       "to": "return CHECK_TIMEOUT_SECONDS * 1_000"
     },
@@ -15,6 +16,7 @@
       "tests": [
         "tests/qh-check-timeout.test.mjs"
       ],
+      "only": "^(?:the bound is the number of seconds asked for, and a value that is not a positive number is the default hour)$",
       "from": "seconds > 0 ?",
       "to": "seconds >= 0 ?"
     },
@@ -24,6 +26,7 @@
       "tests": [
         "tests/qh-check-timeout.test.mjs"
       ],
+      "only": "^(?:a check that outlives its bound is stopped and recorded as having no verdict)$",
       "from": "const timer = setTimeout(() => forward('SIGTERM'), timeoutMs)",
       "to": "const timer = setTimeout(() => {}, timeoutMs)"
     },
@@ -33,6 +36,7 @@
       "tests": [
         "tests/observed-events.test.mjs"
       ],
+      "only": "^(?:a check event is written by qh-check|a check a signal ended records no verdict, and says so)$",
       "from": "process.on('SIGTERM', forward)",
       "to": "void forward"
     },
@@ -42,6 +46,7 @@
       "tests": [
         "tests/qh-check-timeout.test.mjs"
       ],
+      "only": "^(?:on Windows the whole tree is taken, because killing the shell leaves the check holding the pipes)$",
       "from": "['/pid', String(pid), '/T', '/F']",
       "to": "['/pid', String(pid), '/F']"
     },
@@ -51,6 +56,7 @@
       "tests": [
         "tests/qh-check-timeout.test.mjs"
       ],
+      "only": "^(?:on Windows the whole tree is taken, because killing the shell leaves the check holding the pipes)$",
       "from": "return !killed.error && killed.status === 0",
       "to": "return true"
     }

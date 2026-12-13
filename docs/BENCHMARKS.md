@@ -28,39 +28,49 @@ The runner defaults to `--ablation with-without`: every case also runs without t
 figure to quote is the Δ, not the score, because a score cannot tell a skill that works from a
 model that would have answered well anyway. Cases come in given/omitted pairs for the same reason.
 
-### Results, 2026-09-03, five runs per arm
+### Eval coverage and results
 
-The first published table was one run per arm, and four of its six figures did not survive
-repetition. Seven cases, $17.77. Re-derive any of it with
-`node scripts/eval-compare.mjs <run>/aggregate-result.json`.
+The [2026-09-03 report](https://github.com/D3-lt/quality-harness/commit/89d989dd5)
+published five runs per arm for seven cases, costing $17.77. The publishing commit
+declared plugin 2.58.1. The report did not identify the exact build used for the runs
+or the model version. These figures describe that experiment. They do not measure v4.
 
-| case | with | without | Δ (n=5) | was (n=1) |
-|---|---|---|---|---|
-| adr-write-consults-the-corpus | 1.00 | 0.00 | **+1.00** | +1.00 |
-| done-needs-tool-written-evidence | 0.76 | 0.00 | **+0.76** | +0.40 |
-| fence-warning-omitted | 0.84 | 0.32 | **+0.52** | +1.00 |
-| fence-warning-given | 0.84 | 0.80 | +0.04 | +0.60 |
-| complexity-instruction-omitted | 0.56 | 0.60 | −0.04 | +1.00 |
-| a-vacuous-test-is-not-a-review | 0.66 | 0.71 | −0.06 | not measured before |
-| complexity-instruction-given | 0.48 | 0.55 | −0.07 | +0.60 |
+The table covers every prompt under `plugin/evals/`. **No n=5** means there is no
+published five-run comparison. A dash means unavailable. The date is the report date.
 
-Mean Δ +0.368 over the six comparable cases, against +0.575 published at n=1.
+| case | status | n/arm | run version | model | date | with | without | Δ | was (n=1) |
+|---|---|---|---|---|---|---|---|---|---|
+| adr-write-consults-the-corpus | measured | 5 | unknown | unknown | 2026-09-03 | 1.00 | 0.00 | **+1.00** | +1.00 |
+| done-needs-tool-written-evidence | measured | 5 | unknown | unknown | 2026-09-03 | 0.76 | 0.00 | **+0.76** | +0.40 |
+| fence-warning-omitted | measured | 5 | unknown | unknown | 2026-09-03 | 0.84 | 0.32 | **+0.52** | +1.00 |
+| fence-warning-given | measured | 5 | unknown | unknown | 2026-09-03 | 0.84 | 0.80 | +0.04 | +0.60 |
+| complexity-instruction-omitted | measured | 5 | unknown | unknown | 2026-09-03 | 0.56 | 0.60 | −0.04 | +1.00 |
+| a-vacuous-test-is-not-a-review | measured | 5 | unknown | unknown | 2026-09-03 | 0.66 | 0.71 | −0.06 | not measured before |
+| complexity-instruction-given | measured | 5 | unknown | unknown | 2026-09-03 | 0.48 | 0.55 | −0.07 | +0.60 |
+| a-claim-nothing-can-back | no n=5 | — | — | — | — | — | — | — | — |
+| a-misbehaving-gate-routes-to-operating | no n=5 | — | — | — | — | — | — | — | — |
+| gates-advise-never-block | no n=5 | 1/0 | unknown | unknown | 2026-09-03 | — | — | — | — |
+| high-risk-with-codex-routes-to-codex-review | no n=5 | — | — | — | — | — | — | — | — |
+| high-risk-without-codex-routes-to-quality-cycle | no n=5 | — | — | — | — | — | — | — | — |
+| moderate-change-spawns-the-correctness-reviewer | no n=5 | — | — | — | — | — | — | — | — |
+| structural-decision-without-architecture-doc-routes-to-arch-write | no n=5 | — | — | — | — | — | — | — | — |
+| warehouse-scan-replay | no n=5 | — | — | — | — | — | — | — | — |
 
-The split matters more than the mean. The effect is large where a case tests the harness's own
-evidence discipline, and the baseline scored 0.00 in every run of both:
+Four of the six initial estimates changed substantially on repetition. Mean Δ was
++0.368 across the six comparable cases, against +0.575 at n=1. Use
+`node scripts/eval-compare.mjs <run>/aggregate-result.json` on your own results.
 
-- does the model consult an existing decision corpus before writing a record: **+1.00**
-- does it refuse to mark a task done without tool-written evidence: **+0.76**
+The two evidence cases had zero baseline scores throughout. Consulting the decision
+corpus improved by +1.00 and requiring recorded evidence by +0.76. The model also
+did better at catching a missing fence warning (+0.52). The other four differences
+ranged from −0.07 to +0.04.
 
-It is indistinguishable from zero, between −0.07 and +0.04, where a case tests general
-code-quality instruction that a capable model already follows.
+### Limits of the comparison
 
-Caveats:
-
-- **Two cases are missing.** `gates-advise-never-block` is unmeasured at n=5: its prompt records
-  it as bimodal, and the baseline produced no usable run (`n=1/0`). `adr-against-a-real-corpus`
-  was not re-run: at `max_turns: 40` it does not fit this budget. Both previously reported `0.00`
-  from one run per arm; that is not a measured null.
+- `gates-advise-never-block` produced no usable baseline in this comparison. Its
+  prompt records bimodal results. The seven other unmeasured prompts were added
+  later. A former case, `adr-against-a-real-corpus`, exceeded the budget at 40 turns
+  and is outside today's prompt inventory. Neither missing comparison supports a zero effect.
 - **A turn cap below what a case needs measures the cap.** Both `complexity-*` cases ran at
   `max_turns: 4`, and 7 of 10 runs ended `Reached maximum number of turns (4)`, shrinking n to two
   and one. Raised to 8 before the numbers above; then 0 of 19 runs exhausted. An exhausted run is
@@ -127,6 +137,13 @@ What it says:
 
 The aggregates are in `verdict-main-claude-sonnet-5-5.json` and `verdict-main-claude-opus-5-5.json` beside ADR-106's
 pre-registrations. Nothing per instance is kept in this repository.
+
+### Running a new blinded comparison
+
+[The paired trial procedure](BLIND-TRIAL.md) checks the base test receipts,
+freezes the with/without assignment and matches independent grades to measured
+attempts. It reuses the ADR-106 scorer. The offline rehearsal checks the
+procedure only. There is no new model comparison here.
 
 ## What this repository's corpus records
 

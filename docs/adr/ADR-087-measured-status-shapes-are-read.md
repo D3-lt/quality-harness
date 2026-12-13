@@ -1,6 +1,7 @@
 # ADR-087: Read the Status shapes measured in public corpora, and name the numbered files left unread
 
 **Status:** Accepted
+**Current scope:** [ADR-092](ADR-092-one-definition-of-a-record.md) widened the unread-file rule to numbered candidates.
 **Date:** 2026-10-06
 **Owner:** Zy
 **Spec:** docs/specs/2026-10-06-corpus-shapes-our-readers-misread.md

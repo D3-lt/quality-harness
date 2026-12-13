@@ -58,18 +58,18 @@ propose a stage nobody asked for.)
 It reads, decides nothing, and exits 0 whatever it finds. Run it whenever you have
 lost the thread.
 
-### 2. Ask an agent to do real work
+### 2. Record a project check
 
-```text
-/quality-harness:work
+Review the `check` command in your repository's `.quality-harness.json`.
+If the project has a trusted check, ask the agent to run it and show the result.
+
+```bash
+qh-check
 ```
 
-Once, in your main session, for anything substantive. It classifies the work and
-routes it — a bug goes straight to execution, a durable decision goes through a
-record first. You do not have to know which; that is its job.
-
-**That is hour one.** If you stop here you already have the main benefit: a `done`
-that is backed by a recorded run instead of a sentence.
+If you have no project check yet, try the [tutorial](TUTORIALS.md) to record
+a task's acceptance run. The [full profile](CORE-PROFILE.md#full-profile)
+also offers `/quality-harness:work` to guide an agent through the process.
 
 ---
 
@@ -161,7 +161,7 @@ sit and watch.
 | `adr-debt`, `adr-retire` | your corpus is big enough to have forgotten things in it |
 | Workflows, `consensus`, `review-ring` | never, unless a specific situation calls for it |
 
-None of these are prerequisites. They are for problems you may not have.
+Skills and workflows in this table require the [full profile](CORE-PROFILE.md#full-profile).
 
 ---
 
@@ -180,14 +180,12 @@ as `not-recognised` and judges nothing in it — that is ADR-038's decision, not
 a new decision to `/quality-harness:adr-write` rather than expecting the old corpus to be judged.
 
 **Will it slow my agent down?**
-It takes more turns — measured at 2.33× on the README's ablation. But turns are
-not a bill: in one profiled real session **99.2% of input tokens were cache
-reads**, which are billed far below fresh input, because a long session re-reads a
-prompt it already paid for. The README has both numbers and the caveats on each.
+The extra work depends on the profile. See [hook timings](CORE-PROFILE.md#measured-hook-cost)
+and the [historical evaluations](BENCHMARKS.md). Those evaluations predate the core default.
 
 **Can I use it without an AI agent?**
-Yes. Every gate in `bin/` is a plain `python3` or `node` program with a meaningful
-exit code. They run from a Makefile or a CI job with no model involved.
+Yes. Use the installed Go launchers in a Makefile or CI job.
+`qh ci --help` lists the checks with common exit codes.
 
 **What if I disagree with a gate?**
 Say so in the record and carry on — nothing blocks except the sanctioned refusals above. If a gate is wrong often
@@ -203,7 +201,7 @@ decisions that are costly to reverse.
 ## When something goes wrong
 
 **A gate is not found.** The plugin's `bin/` is added to your `PATH` while it is
-enabled. Run `qh-root` to see where it is installed. Note that a bare gate name
+enabled. Run `qh qh-root` to see where it is installed. Note that a bare gate name
 can resolve to an *installed* version rather than a working copy, which matters
 only if you are developing the plugin itself.
 

@@ -10,10 +10,7 @@ description: >-
 
 # Codex Review
 
-**Resolving `${CLAUDE_PLUGIN_ROOT}`.** Paths below use it. If it reaches you as
-literal text rather than a directory, this skill was loaded under its bare name
-from a personal skills directory — which is not a plugin, so the placeholder is
-never substituted there. Run `qh-root` and use what it prints in place of it.
+**Resolving `${CLAUDE_PLUGIN_ROOT}`.** If the placeholder is literal, use the path from `qh-root`.
 
 Prefer the minimum sufficient solution. Do not demand speculative abstractions, configuration,
 fallbacks, future scope, or cleanup unrelated to a material finding.
@@ -92,22 +89,7 @@ rubric. If repository sources conflict, surface the conflict instead of silently
 
 ## Select effort
 
-An explicit caller choice wins if it is one of these four. Otherwise choose the lowest tier that
-honestly fits, state it before running, and pass it explicitly:
-
-| Effort | Use when |
-|---|---|
-| `high` | Bounded/local change, concrete plan, small commit, or routine correctness review. |
-| `xhigh` | Cross-module behavior, public contracts, auth, money/data integrity, concurrency, security-sensitive code, migrations, or several coupled failure modes. |
-| `max` | The broadest single-session review: several coupled subsystems, or an xhigh review that needs more depth without delegation. |
-| `ultra` | Broad high-impact system review, irreversible architecture/data work, incident analysis, or an explicitly exhaustive pass where automatic delegation materially helps. |
-
-Do not promote merely because the user says “review thoroughly”; route on actual breadth, risk, and
-ambiguity. Do not accept another effort string; the launcher refuses one. On a new or upgraded Codex installation,
-verify that the model's entry in the bundled catalog exposes the chosen level with `"<absolute-codex>" debug models --bundled`.
-If the level is unavailable, fail clearly instead of substituting another model or effort.
-Effort follows the lane: `high` for a small READY change, `xhigh` or above only for an irreversible or
-cross-module choice, none in a PoC or a HOTFIX.
+Apply [Codex effort](../quality-policy/SKILL.md#codex-effort). Judge breadth, risk and ambiguity from the target.
 
 ## Establish execution evidence
 

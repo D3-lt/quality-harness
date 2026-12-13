@@ -1,6 +1,7 @@
 # ADR-030: Give the delegation machinery a socket, and test the plugin as installed
 
 **Status:** Accepted
+**Current scope:** [ADR-057](ADR-057-every-shipped-element-has-a-named-route.md) corrected the evidence for how a skill reaches a named agent.
 **Date:** 2026-09-04
 **Owner:** zy
 **Spec:** None — no spec stage

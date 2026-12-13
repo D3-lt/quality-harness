@@ -114,8 +114,8 @@ For a gate, a check, a test selector, a reader, or a cached verdict. Take the gu
 requester's own words (the request, the record, the issue), not from the diff. Build and run
 neighbour inputs that keep the answer green while a guarantee is broken: a deletion for an addition, a
 rename, a partial or mixed change, another tree, a stale cache, an input that prints the success
-words. Each green-while-broken input is a finding with the command that reproduces it. At most two
-rounds (attack, fix, attack again); what remains goes to the backlog with its evidence.
+words. Record each counterexample with the command that reproduces it. Apply the
+[retry limits](../quality-policy/SKILL.md#retry-limits) when checking the repair.
 
 ## Test Review Standard
 

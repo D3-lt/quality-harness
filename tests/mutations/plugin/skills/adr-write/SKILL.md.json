@@ -16,8 +16,8 @@
       "tests": [
         "tests/skill-contract.test.mjs"
       ],
-      "from": "Members you deliberately leave out are part of the decision: name them and say",
-      "to": "Members are",
+      "from": "Explain which members you deliberately leave out of the decision and why.",
+      "to": "Skip the rest.",
       "only": "^(?:the record skills audit the class, not the instance)$"
     },
     {
@@ -26,8 +26,8 @@
       "tests": [
         "tests/skill-contract.test.mjs"
       ],
-      "from": "**Resolving `${CLAUDE_PLUGIN_ROOT}`.** Paths below use it.",
-      "to": "Paths below use it.",
+      "from": "**Resolving `${CLAUDE_PLUGIN_ROOT}`.**",
+      "to": "**Plugin root.**",
       "only": "^(?:a skill that names the plugin root says how to resolve it without one)$"
     }
   ]

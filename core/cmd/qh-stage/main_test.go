@@ -14,10 +14,11 @@ func TestStageRejectsIncompleteOrAmbiguousTrees(t *testing.T) {
 		var buf bytes.Buffer
 		w := tar.NewWriter(&buf)
 		for _, name := range names {
-			if err := w.WriteHeader(&tar.Header{Name: name, Mode: 0644, Typeflag: tar.TypeReg, Size: 2}); err != nil {
+			data := `{"name":"quality-harness","version":"4.0.0"}`
+			if err := w.WriteHeader(&tar.Header{Name: name, Mode: 0644, Typeflag: tar.TypeReg, Size: int64(len(data))}); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := io.WriteString(w, "{}"); err != nil {
+			if _, err := io.WriteString(w, data); err != nil {
 				t.Fatal(err)
 			}
 		}

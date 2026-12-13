@@ -1,6 +1,7 @@
 # ADR-057: Every shipped element has a named route
 
 **Status:** Accepted
+**Current scope:** [ADR-062](ADR-062-a-review-is-a-host-result.md) changed how the review workflow invokes Codex.
 **Date:** 2026-09-16
 **Owner:** zy
 **Spec:** None — no spec stage. The behaviour was chosen with the owner on 2026-09-16 from a usage measurement and a reference-graph sweep, both summarised in Context; no requirement is undecided.

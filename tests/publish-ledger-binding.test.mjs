@@ -2,6 +2,7 @@
 // every hook appends to stood in for the one file `qh-check` writes, so one appended line cleared
 // ADR-061's refusal (BACKLOG §295 item 9). Every case runs the real hook in a repository this file
 // made (CLAUDE.md §9); each "must still refuse" row has its "still passes" twin (CLAUDE.md §16).
+import { setSuiteEnv } from './helpers/environment.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
@@ -27,7 +28,7 @@ const hookScript = path.join(repoRoot, 'plugin', 'scripts', 'publish-hook.mjs')
 const qhCheck = path.join(repoRoot, 'plugin', 'bin', 'qh-check')
 // Set by the test, never inherited from the product's default (CLAUDE.md §7): its direct `lifecycle.observe` calls
 // and the hooks it spawns read this variable, and a loaded Windows runner outran the 5 s default (ADR-094 CI).
-process.env.QUALITY_HARNESS_OBSERVE_BUDGET_MS = '60000'
+setSuiteEnv('QUALITY_HARNESS_OBSERVE_BUDGET_MS', '60000')
 const testTmp = realpathSync.native(mkdtempSync(path.join(
   process.platform === 'darwin' ? '/private/tmp' : os.tmpdir(), 'qh-ledger-binding-')))
 after(() => { try { remove(testTmp) } catch { /* the assertions already ran */ } })
@@ -35,7 +36,7 @@ after(() => { try { remove(testTmp) } catch { /* the assertions already ran */ }
 // A suite run from an armed session inherits its hook through GIT_CONFIG_*; every git here starts
 // from none, as tests/publish-hook.test.mjs does.
 for (const key of Object.keys(process.env)) {
-  if (/^GIT_CONFIG_(?:COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)$/.test(key)) delete process.env[key]
+  if (/^GIT_CONFIG_(?:COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)$/.test(key)) setSuiteEnv(key, undefined)
 }
 const GIT_IDENTITY = {
   GIT_AUTHOR_NAME: 'qh', GIT_AUTHOR_EMAIL: 'qh@example.invalid',

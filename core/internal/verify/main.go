@@ -35,14 +35,16 @@ Usage: adr-verify <task.md> [--cwd DIR] [--steps S1,S3]
        adr-verify <task.md> --relock [--replace-hashes] [--cwd DIR]
        adr-verify --restore [--cwd DIR]
        adr-verify --sweep <corpus-dir> [--timeout <seconds>] [--json]
+       adr-verify --reproduce <repository-relative-task.md>
 
 Runs the bash, sh or shell fence under ## Acceptance using Bash in --cwd,
 the task's git root, or its directory. Appends the exit, command, digest,
 elapsed milliseconds and any test lock to ## Verification Log. A zero exit
 that scored NO tests is recorded and returned as exit 1. --steps records the
 ordered step IDs exercised. --human signs off a human-observed check.
---background starts one detached run and prints its id and log path.
-An unproven working tree invalidates a background pass. A timeout records 124.
+--background returns 0 when a detached run starts. Check its log for the result.
+An unproven working tree invalidates a background pass. A background timeout
+records 124. A foreground timeout returns 2 without writing evidence.
 
 --mutant checks a passing baseline, applies one literal edit and runs the same
 fence again. --mutant-plan applies several edits as one mutant. The verdict
@@ -55,7 +57,15 @@ to put back. --restore recovers an interrupted in-place run from its journal.
 --break-invariants also tries the plan's declared invariant breaks.
 --relock snapshots existing tests without rerunning the fence. Changing an
 existing test hash requires --replace-hashes.
---sweep replays the corpus's current claims without writing evidence.`
+--sweep replays the corpus's current claims without writing evidence. Exit 1
+can mean a failed claim, no checks or incomplete reads. Inspect --json for
+the separate counts. For multiple tasks the first nonzero status wins.
+
+--reproduce runs a single committed exit-0 claim from the root of a clean,
+disposable Git checkout. Only use trusted code. The Bash fence has your
+permissions. The verifier writes one JSON report and leaves logs and receipts
+alone. It checks the current commit without authenticating a historical row.
+Exit 0 reproduced, 1 failed, 2 usage, 4 unproven.`
 
 type options map[string]string
 
@@ -102,6 +112,12 @@ func (v *run) main(args []string) int {
 	if slices.Contains(args, "--help") || slices.Contains(args, "-h") {
 		fmt.Fprintln(v.out, usage)
 		return 0
+	}
+	if len(args) > 0 && args[0] == "--reproduce" {
+		if len(args) != 2 || args[1] == "" || strings.HasPrefix(args[1], "-") {
+			return v.fail("--reproduce requires exactly one repository-relative task path")
+		}
+		return v.reproduce(args[1])
 	}
 	opts := options{}
 	v.opts = opts

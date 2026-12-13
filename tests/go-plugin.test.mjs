@@ -29,15 +29,24 @@ test('the standard suite runs native CLI, gate, MCP and verification tests', { s
     'TestReviewCLIValidation', 'TestStatusCLICacheSeparatesCheckouts', 'TestStatusCLIReadings',
     'TestWorkNextSingleReadPerObservation', 'TestDecisionCorpusQueryBudget', 'TestWorkNextAcceptedOwnership', 'TestHistoryChunks',
     'TestArchSymbolReachability', 'TestDebtMalformedAndBalancedTags', 'TestFailuresAndAdvice',
+    'TestDebtReceiptIndexMatchesNumberPattern', 'TestDebtReceiptIndexScopeAndContainment',
     'TestRetireCanonicalBytesAndFirstReplacement', 'TestPythonSelectors', 'TestSpecNeverRunsWithoutExecutionMode',
     'TestCheckCLICommitJobOwnership', 'TestSpecOverrideRequiresNamedEvidence',
     'TestFlagLikePathCannotEnableAWrite', 'TestProposeRoutingClauses', 'TestStandaloneResolver', 'TestSyntax',
     'TestPlanAndInverse', 'TestWorktreeCLI', 'TestExcerptKeepsTabLayoutAndEscapesControls', 'TestForegroundReceipts',
+    'TestCoreProfile', 'TestCoreProfileGuards', 'TestGateExitHelp', 'TestGateExitCases', 'TestEditHooksBOM', 'TestDebtArchiveLinkAliases',
+    'TestDecisionStatusReadings', 'TestDecisionStatusFrontmatterFences', 'TestDecisionStatusPreservesNames',
+    'TestContextAudit', 'TestContextAuditUncertain', 'TestContextAuditDeclarationBoundaries', 'TestContextIndex',
+    'TestContextIndexScale', 'TestContextAuditIgnoresComments', 'TestContextAuditLooseList', 'TestContextAuditNeedsCatalogTable',
+    'TestContextIndexUnreadableTask', 'TestContextReportsFromSubdirectory', 'TestReproduceCommittedClaim',
+    'TestReproduceRefusesUncommittedOrStaleInput', 'TestReproduceRequiresCompleteRun', 'TestReproduceRequiresAnActualRun',
+    'TestReproduceRefusesInvalidClaims', 'TestReproduceSeparatesOutputStreams', 'TestNodeEmptyScore',
+    'TestGateCI', 'TestCheckCI', 'TestCheckCIUsage', 'TestCIRecordGates', 'TestCISpecEvidence',
   ]
   // The benchmark reads Unix rusage fields and builds only on these hosts.
   if (process.platform === 'linux' || process.platform === 'darwin') names.push('TestCorpusBenchmarkKeepsVerdicts')
-  // The collector fixture uses an executable POSIX shell stub for the project toolchain.
-  if (process.platform !== 'win32') names.push('TestSpecCollectorAndRunner')
+  // POSIX toolchain stub and SIGTERM to one process.
+  if (process.platform !== 'win32') names.push('TestSpecCollectorAndRunner', 'TestEditHooksInterrupted')
   goTests(names, ['./cmd/...', './hooks/', './internal/...'])
 })
 
@@ -196,7 +205,13 @@ test('the installed plugin runs its launchers, hooks, gate and MCP server offlin
   const target = path.join(home, 'local copy')
   const tools = pathForInstall(home)
   const opts = { encoding: 'utf8', windowsHide: true, timeout: 180_000 }
-  const install = () => spawnSync(testBash(), ['go/install.sh', '--plugin', target], {
+  const conflict = spawnSync(testBash(), [path.join(path.dirname(plugin), 'go', 'install.sh').replaceAll('\\', '/'), '--core', '--full'], {
+    ...opts, cwd: home,
+  })
+  assert.equal(conflict.status, 2, conflict.stderr)
+  assert.match(conflict.stderr, /usage:/)
+  assert.ok(!existsSync(path.join(home, '--full')))
+  const install = () => spawnSync(testBash(), ['go/install.sh', '--full', target], {
     ...opts, cwd: path.dirname(plugin), env: { ...process.env, PATH: tools, CGO_ENABLED: '0' },
   })
   const build = install()

@@ -6,6 +6,7 @@
       "tests": [
         "tests/hook-cost.test.mjs"
       ],
+      "only": "^(?:hook-cost lists every child a hook starts, with its arguments and the time inside it|hook-cost flags the same program with the same arguments in the same directory as a repeat, and two different argument lists as none)$",
       "from": "['spawnSync', 'execFileSync']",
       "to": "['spawnSync']"
     }

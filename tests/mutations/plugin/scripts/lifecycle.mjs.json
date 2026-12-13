@@ -6,6 +6,7 @@
       "tests": [
         "tests/qh-launcher.test.mjs"
       ],
+      "only": "^(?:the hook registry selects Go, whose verified launcher preserves reviewer refusal and rejects tampering)$",
       "from": ": ['hook', 'legacy']",
       "to": ": ['reviewer-guard']"
     }

@@ -5,9 +5,10 @@ two lines do not say: what you need, how to check it worked, what it adds to a s
 routes for machines that are not a Claude Code terminal. Updating is a separate page —
 [UPDATE.md](UPDATE.md) — because the things that go wrong on update are different things.
 
-This guide covers the Go bundle built by this checkout. If your marketplace
-version predates the native CLI, [build a local plugin](#developing-the-plugin-itself)
-to try these commands.
+The [core profile](CORE-PROFILE.md) is the default in version 5. Its quick check
+is `qh work-next`. Skills, session briefings and automatic post-edit checks
+require the [full profile](CORE-PROFILE.md#full-profile). If you are updating
+an existing installation, [check your command paths](UPDATE.md#upgrading-from-version-4).
 
 ## What you need
 
@@ -64,7 +65,7 @@ Four commands, each answering a different question. Run them rather than trustin
 ```bash
 claude plugin list                             # installed, version, scope, enabled
 adr-lint --version                             # which copy a bare gate name reaches — path included
-qh-root                                        # active installation
+qh qh-root                                     # active installation
 qh qh-doctor                                   # installed commands, version and drift
 ```
 
@@ -85,9 +86,9 @@ carried went stale (the hook-event count was three short within a month).
 
 ## What it adds to a session
 
-- **Skills**, namespaced: `/quality-harness:work`, `/quality-harness:adr-write`, and the rest. The
-  namespace is deliberate; it says which copy answered.
-- **Agents**, namespaced `qh-`, so they cannot shadow a role you or your host defines.
+- **Full profile only.** Skills such as `/quality-harness:work` and
+  `/quality-harness:adr-write`, agents, workflows and automatic briefings.
+  Core runs only the two write guards before tool use.
 - **Hooks** run while the plugin is enabled. `plugin/hooks/hooks.json` lists the registered events.
   Project checks are optional. Run `qh-check` to record a check or `qh-check --commit` to commit after it passes.
   The hooks enforce these guards:
@@ -102,12 +103,11 @@ carried went stale (the hook-event count was three short within a month).
     qh=$(qh statusline <<< "$input" 2>/dev/null)
     [ -n "$qh" ] && printf '%s\n' "$qh"
 
-- **`bin/` on the Bash tool's `PATH`** while the plugin is enabled — Claude Code does this for any
-  plugin that ships a `bin/` directory. So `adr-lint`, `adr-verify`, `qh-root` and the other gates
-  resolve by bare name inside a session. Outside a session they do not, unless you create
-  forwarders (below).
-- **No MCP server, LSP server or settings** are declared by the manifest. `qh-mcp` exists for
-  clients you register it with yourself; see "Claude Desktop" below.
+- **`bin/` on the Bash tool's `PATH`** while the plugin is enabled. Both profiles
+  supply `qh`, `adr-lint`, `adr-verify`, `adr-next` and `qh-check`. Use `qh <gate>`
+  for other commands. The full profile also supplies separate launchers for them.
+- **No MCP server, LSP server or settings** are declared by the manifest. Register
+  `qh qh-mcp` with the clients you use. See [MCP setup](mcp.md).
 
 If a distribution channel strips `bin/`, the command launchers will be missing.
 Use the full archive or a local build. With the rest of the bundle intact you can
@@ -123,7 +123,7 @@ Install the Quality Harness plugin and show me what it added.
 
 1. Run: /plugin marketplace add D3-lt/quality-harness
 2. Run: /plugin install quality-harness@quality-harness
-3. Restart when prompted, then run `qh-root` and list the gates in its bin/ directory.
+3. Restart when prompted, then run `qh qh-root` and list the gates in its bin/ directory.
 4. Tell me which lifecycle stage my repository is at by running
    `qh work-next`. It reads the corpus and reports the next stage.
 5. Summarise in three lines: what got installed, what it will do the next time I
@@ -154,10 +154,8 @@ changed between two reports of one corpus, and `--attest <label> <report.json>` 
 counts-only attestation (taken from `corpus-report` and marked `countsFrom` when `work-next` did not
 answer).
 
-`/quality-harness:corpus-chaos` is the protocol around that command — for the session that runs it
-over a corpus it does not own and for the one that asked: what to run, what to read beyond the
-summary, what to check before pasting, and why a permission refusal on the runner's side is an
-answer rather than an obstacle.
+The full profile’s `/quality-harness:corpus-chaos` skill describes how to probe
+a corpus with its owner's permission, inspect the output and share a report.
 
 Its Chaos section goes further: on a scratch copy of the corpus, never the repository itself,
 it applies hostile names, encodings, binary, time, corrupted ledgers, aborts and locks drawn
@@ -183,7 +181,7 @@ on disk if you use pinned commands.
 
 ## Claude Desktop, and any other MCP client
 
-The installed `bin/qh-mcp` serves read-only tools over stdio. It can lint a record,
+Run `bin/qh qh-mcp` to serve read-only tools over stdio. It can lint a record,
 show readiness, query the decision graph and describe the session context. It
 does not run Acceptance commands or write verification evidence. Use `tools/list`
 to discover the tools. [mcp.md](mcp.md) covers registration and a local probe.
@@ -191,8 +189,8 @@ to discover the tools. [mcp.md](mcp.md) covers registration and a local probe.
 Two facts that belong here rather than there:
 
 - **Use an absolute path to the installed launcher.** A cache path pins a version.
-  If you build from a checkout, use the generated `bin/qh-mcp` in the output
-  directory. [UPDATE.md](UPDATE.md) covers switching versions.
+  If you build from a checkout, use the generated `bin/qh` in the output
+  directory with `qh-mcp` as its argument. [UPDATE.md](UPDATE.md) covers switching versions.
 - **From Desktop you can be told what is wrong; you cannot record that you fixed it.** The evidence
   half of the lifecycle — `adr-verify` — needs a shell (ADR-012 rules it out over MCP; whether a
   digest-confirmed run may lift that is an open owner decision, 2026-09-23). The same limit applies
@@ -204,7 +202,7 @@ Codex CLI can call the reading gates over MCP. Register the server, then ask whi
 ready within an active, Accepted decision. [Codex CLI setup](mcp.md#codex-cli)
 
 For a different-lineage review from Claude Code, install and authenticate Codex CLI.
-The `/quality-harness:codex-review` and `:codex-advise` skills invoke it directly.
+The full profile’s `codex-review` and `codex-advise` skills invoke it directly.
 
 ## No AI at all: CI and Makefiles
 
@@ -234,13 +232,34 @@ adr-lint docs/adr/ADR-001-skills-are-never-linked.md                         # i
 
 An error returns a non-zero exit code. Advice alone leaves the check passing.
 
+Use `qh ci <gate> ...` when the job needs to distinguish findings from a
+check that could not run. Direct commands keep their historical status
+codes. Run `qh ci --help` for the supported modes.
+
+| Exit | CI meaning |
+| --- | --- |
+| 0 | Pass or advice only |
+| 1 | Finding or completed check failed |
+| 2 | Invalid arguments or unsupported mode |
+| 3 | Unproven evidence or no work |
+| 4 | Input unavailable or check could not run to completion |
+
+For example, `qh ci adr-lint docs/adr/ADR-001-skills-are-never-linked.md`
+checks one record. `qh ci qh-check` runs the declared project check.
+`qh ci adr-verify --reproduce TASK` requires a reviewed, clean checkout.
+See [reproducing changed tasks](REPRODUCE.md#review-a-push-in-trusted-ci)
+before enabling it. Check the process status even if a report was written.
+A launcher failure can precede any gate result.
+
 ## Developing the plugin itself
 
 Use a Git checkout, the Go toolchain specified in `core/go.mod` and a new output
 directory. The default destination is `core/bin/plugin`.
+Use `--plugin` for the version default, `--core` for evidence commands and
+write guards, or `--full` for the complete workflow described here.
 
 ```bash
-bash go/install.sh --plugin ./core/bin/plugin
+bash go/install.sh --full ./core/bin/plugin
 ./core/bin/plugin/bin/adr-lint --version
 claude --plugin-dir ./core/bin/plugin
 ```

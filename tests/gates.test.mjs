@@ -353,6 +353,28 @@ test('adr-lint recognizes async Python test bodies', () => {
   expectExit(run('python3', ['-c', probe, join(bin, 'adr-lint')]), 0, 'async Python test body')
 })
 
+test('spec-verify ignores an absolute binding in a sibling project', t => {
+  // Put a real marker outside the root so removing the boundary gives a wrong
+  // answer immediately, without walking indefinitely at the filesystem root.
+  const box = mkdtempSync(join(os.tmpdir(), 'qh-stack-'))
+  t.after(() => remove(box))
+  for (const dir of ['owner', 'sibling']) {
+    mkdirSync(join(box, dir))
+    writeFileSync(join(box, dir, 'go.mod'), 'module example.test/' + dir + '\n')
+  }
+  const probe = [
+    'import runpy, sys',
+    'from pathlib import Path',
+    'stack = runpy.run_path(sys.argv[1])["path_stack"]',
+    'owner = Path.cwd() / "owner"',
+    'print(stack(owner, owner / "ok_test.go") == ("go", owner))',
+    'print(stack(owner, Path.cwd() / "sibling" / "outside_test.go") is None)',
+  ].join('\n')
+  const result = run('python3', ['-c', probe, join(bin, 'spec-verify')], box)
+  expectExit(result, 0, 'local and sibling bindings')
+  assert.deepEqual(result.stdout.trim().split(/\r?\n/), ['True', 'True'])
+})
+
 test('adr-verify resolves Git Bash on Windows, never either bash.exe decoy', () => {
   // Windows has up to three bash.exe on PATH, and a bare subprocess.run(["bash"])
   // picks C:\Windows\System32\bash.exe — a launcher into the default WSL distro.

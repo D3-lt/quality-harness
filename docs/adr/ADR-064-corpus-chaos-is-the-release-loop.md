@@ -1,6 +1,7 @@
 # ADR-064: Corpus chaos is the release loop
 
 **Status:** Accepted
+**Current scope:** [ADR-089](ADR-089-the-probe-says-what-it-did-not-compare.md) clarified partial comparisons. [ADR-131](ADR-131-native-reader-identity-and-measured-cost.md) expanded the reader fingerprint. [ADR-138](ADR-138-ci-runs-the-outside-run.md) moved the outside run to CI.
 **Date:** 2026-09-24
 **Owner:** zy
 **Spec:** None — no spec stage. On 2026-09-24 the owner chose to make corpus chaos the main verification loop, to cap review rounds on heuristic readers at one per behaviour change, to record this strategy as a record and execute it, and to add fixture corpora for the shapes found in the wild.

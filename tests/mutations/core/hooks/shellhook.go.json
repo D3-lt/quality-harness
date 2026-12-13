@@ -104,6 +104,7 @@
       "label": "The native shell deadline consumes the host cleanup margin",
       "file": "core/hooks/shellhook.go",
       "tests": ["tests/native-hooks.test.mjs"],
+      "only": "^(?:native bridge deadlines leave room for CLI cleanup inside the host timeout)$",
       "from": "const shkDefaultTimeoutMs = 110_000",
       "to": "const shkDefaultTimeoutMs = 120_000"
     }

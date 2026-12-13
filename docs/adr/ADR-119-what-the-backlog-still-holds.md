@@ -1,6 +1,7 @@
 # ADR-119: What the backlog still holds after the 2026-10-20 re-check
 
 **Status:** Accepted
+**Current scope:** [ADR-120](ADR-120-nothing-left-out.md) changed how the final verdict in a sign-off is read.
 **Date:** 2026-10-20
 **Owner:** Zy
 **Spec:** None — no spec stage; the owner's approved plan of 2026-10-20 over the open backlog, re-checked read-only at 14bc3430

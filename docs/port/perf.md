@@ -87,6 +87,23 @@ QH_BENCH_BIN="$scratch/plugin/bin/qh" QH_BENCH_RECORDS=500 \
 GOMAXPROCS=2 go test -C core -p 1 ./hooks -run '^$' -bench '^BenchmarkDailyLedger$' -benchmem -benchtime=800ms -count=3
 ```
 
+### Core profile on a synthetic 272-record corpus
+
+A local rehearsal of the next major default on the same host used the
+[core profile](../CORE-PROFILE.md), 816 tasks, three workers and the
+same fresh-process benchmark. The fixture used a test manifest. It is
+independent of the external reviewer's corpus.
+
+| Command | First (s) | Median of three repeats (s) |
+|---|---:|---:|
+| `adr-next docs/adr --all --json` | 0.161 | 0.149 |
+| `work-next --json` | 0.289 | 0.270 |
+| `adr-lint --batch` | 0.694 | 0.092 |
+| `corpus-probe --json` | 1.501 | 0.910 |
+
+To repeat on this checkout, use `--core` in the install command above and set
+`QH_BENCH_RECORDS=272`, `GOMAXPROCS=3` and `ADR_LINT_WORKERS=3`.
+
 ### Checks on a repository with history
 
 A clean checkout of `8ecdb9808` supplied 137 top-level ADRs and 413 task
@@ -133,3 +150,26 @@ read can establish that a write logged during a ledger outage preceded the
 new check. Ordinary reuse still requires the existing ordering evidence.
 The reuse lookup still builds the full ledger index. Its allocations remain
 the largest cost in this benchmark.
+
+### Deferred work and archived receipts
+
+On the same pre-archive checkout of `c6e389f305` (137 active decisions,
+336 deferred rows), `adr-debt docs/adr` repeatedly read the backlog and the
+archives it links to. Receipt lookup accounted for 93% of sampled CPU and
+99% of allocated bytes. The reader now indexes each destination once per
+invocation, reuses direct archive lookups and drops the index on return.
+
+| One profiled scan | Wall time | Bytes allocated | Allocations |
+|---|---:|---:|---:|
+| Before | 51.478 s | 4,380,563,392 | 458,473 |
+| After | 0.557 s | 42,845,568 | 141,880 |
+
+These are single iterations on macOS arm64, Apple M5, Go 1.27.4,
+`GOMAXPROCS=3`. Both reports matched after normalizing checkout paths.
+Use this smaller repeatable benchmark to isolate receipt lookup for 128
+sources and 100 links to one archive. It excludes the rest of the scan.
+
+```bash
+GOMAXPROCS=3 go test -C core -p 1 ./internal/gates -run '^$' \
+  -bench '^BenchmarkDebtBacklogReceipts$' -benchmem -benchtime=3x
+```

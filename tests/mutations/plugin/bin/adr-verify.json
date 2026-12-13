@@ -4,6 +4,7 @@
       "label": "ADR-109 T2: a survivor of --inverse is said as survived",
       "file": "plugin/bin/adr-verify",
       "tests": ["tests/inverse-plan.test.mjs"],
+      "only": "^(?:a landed plan's inverses are run one at a time, a survivor is named by its address, and the tree is restored|a hunk's place in today's file moves by the lines the hunks above it added or deleted)$",
       "from": "        words = {\"killed\": \"killed\", \"survived\": \"survived\", \"inconclusive\": \"inconclusive\"}",
       "to": "        words = {\"killed\": \"killed\", \"survived\": \"killed\", \"inconclusive\": \"inconclusive\"}"
     },
@@ -11,6 +12,7 @@
       "label": "ADR-109 T2: any survivor makes --inverse exit 1",
       "file": "plugin/bin/adr-verify",
       "tests": ["tests/inverse-plan.test.mjs"],
+      "only": "^(?:a landed plan's inverses are run one at a time, a survivor is named by its address, and the tree is restored|a hunk's place in today's file moves by the lines the hunks above it added or deleted|an invariant whose named sites reverse with the fence green is unguarded, one naming nothing the plan touched is unread|a deletion that never landed is refused, and deletions that met are put back as one hunk)$",
       "from": "        survived |= verdict == \"survived\"",
       "to": "        survived |= False"
     },
@@ -18,6 +20,7 @@
       "label": "ADR-109 T2: a child's verdict is the row it printed, never its exit alone",
       "file": "plugin/bin/adr-verify",
       "tests": ["tests/inverse-plan.test.mjs"],
+      "only": "^(?:a child that reaches no verdict is never one: a failed clean fence, a fence past its time, an emptied file)$",
       "from": "    found = VERDICT_ROW.findall(output)",
       "to": "    found = [{0: \"killed\", 1: \"survived\"}.get(child.returncode, \"inconclusive\")]"
     },
@@ -25,6 +28,7 @@
       "label": "ADR-109 T2: a deletion is landed only where its neighbours are what the plan leaves",
       "file": "plugin/bin/adr-verify",
       "tests": ["tests/inverse-plan.test.mjs"],
+      "only": "^(?:a deletion that never landed is refused, and deletions that met are put back as one hunk)$",
       "from": "            elif now[max(at - 1, 0):at + len(body) + 1] != expected[max(at - 1, 0):at + len(body) + 1]:",
       "to": "            elif False:"
     },
@@ -32,6 +36,7 @@
       "label": "ADR-109 T2: restorations at one insertion point are one hunk",
       "file": "plugin/bin/adr-verify",
       "tests": ["tests/inverse-plan.test.mjs"],
+      "only": "^(?:a deletion that never landed is refused, and deletions that met are put back as one hunk)$",
       "from": "        joined.setdefault(header, []).extend(lines)",
       "to": "        joined[f\"{header} \" * (len(joined) + 1)] = lines"
     },
@@ -39,6 +44,7 @@
       "label": "ADR-109 T2: a file the plan emptied is not run, and said why",
       "file": "plugin/bin/adr-verify",
       "tests": ["tests/inverse-plan.test.mjs"],
+      "only": "^(?:a child that reaches no verdict is never one: a failed clean fence, a fence past its time, an emptied file)$",
       "from": "    if not now:\n        return None",
       "to": "    if False:\n        return None"
     },
@@ -46,6 +52,7 @@
       "label": "ADR-109 T2: a plan whose body is not at its address is not run",
       "file": "plugin/bin/adr-verify",
       "tests": ["tests/inverse-plan.test.mjs"],
+      "only": "^(?:a hunk's place in today's file moves by the lines the hunks above it added or deleted)$",
       "from": "            elif body and now[at:at + len(body)] != body:",
       "to": "            elif False:"
     },
@@ -53,6 +60,7 @@
       "label": "ADR-109 T2: a hunk whose lines at --before are already its body has not landed there",
       "file": "plugin/bin/adr-verify",
       "tests": ["tests/inverse-plan.test.mjs"],
+      "only": "^(?:a plan landed in a commit is read against the ref --before names, and one whose every hunk is seen exits 0)$",
       "from": "            if body == original:",
       "to": "            if False:"
     },
@@ -60,6 +68,7 @@
       "label": "ADR-109 T2: a hunk's place moves by the hunks above it",
       "file": "plugin/bin/adr-verify",
       "tests": ["tests/inverse-plan.test.mjs"],
+      "only": "^(?:a hunk's place in today's file moves by the lines the hunks above it added or deleted|a deletion that never landed is refused, and deletions that met are put back as one hunk)$",
       "from": "            shift += len(body) - (end - start)",
       "to": "            shift += 0"
     },
@@ -67,6 +76,7 @@
       "label": "ADR-109 T2: --before names the ref the original lines are read from",
       "file": "plugin/bin/adr-verify",
       "tests": ["tests/inverse-plan.test.mjs"],
+      "only": "^(?:a plan landed in a commit is read against the ref --before names, and one whose every hunk is seen exits 0)$",
       "from": "                             before or \"HEAD\", invariants=",
       "to": "                             \"HEAD\", invariants="
     },
@@ -74,6 +84,7 @@
       "label": "ADR-109 T2: an invariant naming nothing the plan touched is unread, never run",
       "file": "plugin/bin/adr-verify",
       "tests": ["tests/inverse-plan.test.mjs"],
+      "only": "^(?:an invariant whose named sites reverse with the fence green is unguarded, one naming nothing the plan touched is unread)$",
       "from": "        if not reached:",
       "to": "        if False:"
     },
@@ -81,6 +92,7 @@
       "label": "ADR-109 T2: an invariant reaches a hunk through a name in its lines",
       "file": "plugin/bin/adr-verify",
       "tests": ["tests/inverse-plan.test.mjs"],
+      "only": "^(?:an invariant whose named sites reverse with the fence green is unguarded, one naming nothing the plan touched is unread|a deletion that never landed is refused, and deletions that met are put back as one hunk)$",
       "from": "path.endswith(\"/\" + name) or any(name in line for line in lines)",
       "to": "path.endswith(\"/\" + name)"
     },
@@ -248,6 +260,7 @@
       "tests": [
         "tests/evidence-chain.test.mjs"
       ],
+      "only": "^(?:an acceptance that exits 0 having scored nothing is recorded as a failure|an empty python unittest run is not evidence)$",
       "from": "    empty = code == 0 and scored_nothing(output)",
       "to": "    empty = False"
     },
@@ -267,6 +280,7 @@
       "tests": [
         "tests/evidence-chain.test.mjs"
       ],
+      "only": "^(?:adr-lint accepts the entry adr-verify wrote, as it wrote it|editing the Acceptance fence invalidates the evidence already written)$",
       "from": "    entry = (f\"- {today} · {sha} · exit {code} · `{first}` · \"\n             f\"acceptance-sha256:{digest} · ms:{elapsed_ms}\")",
       "to": "    entry = (f\"- {today} · {sha} · exit {code} · `{first}` · \"\n             f\"acceptance-sha:{digest} · ms:{elapsed_ms}\")"
     },
@@ -286,6 +300,7 @@
       "tests": [
         "tests/evidence-chain.test.mjs"
       ],
+      "only": "^(?:a failing acceptance is recorded as failing, with the output that failed|an acceptance that exits 0 having scored nothing is recorded as a failure)$",
       "from": "        block += \"\\n\" + excerpt_fence(failure_tail(stdout_text, stderr_text))",
       "to": "        pass"
     },
@@ -905,6 +920,7 @@
       "tests": [
         "tests/evidence-chain.test.mjs"
       ],
+      "only": "^(?:an empty python unittest run is not evidence)$",
       "from": "    r\"^Ran 0 tests\",               # python unittest / django test",
       "to": "    r\"^Ran 0 tests-NEVER-MATCHES\","
     },
@@ -1304,6 +1320,7 @@
       "tests": [
         "tests/corpus-matrix.test.mjs"
       ],
+      "only": "^(?:corpus go-module: every reader answers as reviewed, through a symlink)$",
       "from": "acceptance-sha256:(?P<digest>[0-9a-f]{64})(?: · [^\\n]*)?\\s*$\", re.M)",
       "to": "acceptance-sha256:(?P<digest>[0-9a-f]{64})\\s*$\", re.M)"
     },

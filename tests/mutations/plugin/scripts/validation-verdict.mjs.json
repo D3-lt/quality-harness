@@ -6,6 +6,7 @@
       "tests": [
         "tests/validation-verdict.test.mjs"
       ],
+      "only": "^(?:a green `go test \\./\\.\\.\\.` with one testless package is `passed`; all testless is `no-work`|a wrapper around go test or cargo test is read by the runner's own summary, not by the command \\(qh-core, 2026-10-27\\))$",
       "from": "  if (text.split('\\n').some(line => /^ok\\s+\\S+\\s+(?:\\d+(?:\\.\\d+)?s|\\(cached\\))(?:\\s|$)/.test(line) && !line.includes('[no tests to run]'))) return false",
       "to": "  if (false) return false"
     },
@@ -15,6 +16,7 @@
       "tests": [
         "tests/validation-verdict.test.mjs"
       ],
+      "only": "^(?:a green `go test \\./\\.\\.\\.` with one testless package is `passed`; all testless is `no-work`|a wrapper around go test or cargo test is read by the runner's own summary, not by the command \\(qh-core, 2026-10-27\\))$",
       "from": "(?:\\s|$)/.test(line) && !line.includes('[no tests to run]'))) return false",
       "to": "(?:\\s|$)/.test(line))) return false"
     },
@@ -24,6 +26,7 @@
       "tests": [
         "tests/validation-verdict.test.mjs"
       ],
+      "only": "^(?:a wrapper around go test or cargo test is read by the runner's own summary, not by the command \\(qh-core, 2026-10-27\\))$",
       "from": "  if (/^test result: ok\\. [1-9]\\d* passed; \\d+ failed\\b/m.test(text)) return false",
       "to": "  if (/test result: ok\\. [1-9]\\d* passed; \\d+ failed\\b/m.test(text)) return false"
     },
@@ -33,6 +36,7 @@
       "tests": [
         "tests/validation-verdict.test.mjs"
       ],
+      "only": "^(?:a wrapper around go test or cargo test is read by the runner's own summary, not by the command \\(qh-core, 2026-10-27\\))$",
       "from": "  if (/^test result: ok\\. [1-9]\\d* passed; \\d+ failed\\b/m.test(text)) return false",
       "to": "  if (false) return false"
     },
@@ -42,6 +46,7 @@
       "tests": [
         "tests/validation-verdict.test.mjs"
       ],
+      "only": "^(?:a check that could not start is `unstarted` by its EXIT CODE; by words alone it is `unproven`)$",
       "from": "  if (NEVER_STARTED_EXITS.has(exitCode)) return 'unstarted'",
       "to": "  if (false) return 'unstarted'"
     },
@@ -51,6 +56,7 @@
       "tests": [
         "tests/validation-verdict.test.mjs"
       ],
+      "only": "^(?:a timeout and a plain failure keep their own names)$",
       "from": "  if (exitCode === 124) return 'timeout'",
       "to": "  if (false) return 'timeout'"
     },
@@ -60,6 +66,7 @@
       "tests": [
         "tests/validation-verdict.test.mjs"
       ],
+      "only": "^(?:a suite that ran and failed is `failed`, whatever its assertions happen to say|a check that could not start is `unstarted` by its EXIT CODE; by words alone it is `unproven`|a timeout and a plain failure keep their own names)$",
       "from": "  if (NEVER_STARTED_EXITS.has(exitCode)) return 'unstarted'\n  if (exitCode === 124) return 'timeout'\n  if (saidLittle(text) && (NEVER_STARTED.test(text) || KILLED_ON_TIME.test(text))) return 'unproven'\n  if (result.is_error === true || result.interrupted === true) return 'failed'\n  if (exitCode !== null && exitCode !== 0) return 'failed'",
       "to": "  if (result.is_error === true || result.interrupted === true) return 'failed'\n  if (exitCode !== null && exitCode !== 0) return 'failed'\n  if (NEVER_STARTED_EXITS.has(exitCode)) return 'unstarted'\n  if (exitCode === 124) return 'timeout'\n  if (saidLittle(text) && (NEVER_STARTED.test(text) || KILLED_ON_TIME.test(text))) return 'unproven'"
     },
@@ -69,6 +76,7 @@
       "tests": [
         "tests/validation-verdict.test.mjs"
       ],
+      "only": "^(?:a check that could not start is `unstarted` by its EXIT CODE; by words alone it is `unproven`)$",
       "from": "  'the system cannot find the file specified', 'the system cannot find the path specified',",
       "to": ""
     },
@@ -78,6 +86,7 @@
       "tests": [
         "tests/validation-verdict.test.mjs"
       ],
+      "only": "^(?:a check that could not start is `unstarted` by its EXIT CODE; by words alone it is `unproven`)$",
       "from": "const NEVER_STARTED_EXITS = new Set([126, 127, 9009])",
       "to": "const NEVER_STARTED_EXITS = new Set([126, 127])"
     },
@@ -87,6 +96,7 @@
       "tests": [
         "tests/validation-verdict.test.mjs"
       ],
+      "only": "^(?:an explicit zero is a pass even when the output quotes an error)$",
       "from": "  if (exitCode === 0) {\n    return (anyCommand || testCommand(command)) && reportsZeroTestWork(text, command) ? 'no-work' : 'passed'\n  }",
       "to": ""
     },
@@ -96,6 +106,7 @@
       "tests": [
         "tests/validation-verdict.test.mjs"
       ],
+      "only": "^(?:a suite that ran and failed is `failed`, whatever its assertions happen to say)$",
       "from": "  if (saidLittle(text) && (NEVER_STARTED.test(text)",
       "to": "  if ((NEVER_STARTED.test(text)"
     },
@@ -105,6 +116,7 @@
       "tests": [
         "tests/validation-verdict.test.mjs"
       ],
+      "only": "^(?:a check that could not start is `unstarted` by its EXIT CODE; by words alone it is `unproven`)$",
       "from": "  'could not open input file',",
       "to": "  'qh-no-such-phrase',"
     },
@@ -114,6 +126,7 @@
       "tests": [
         "tests/validation-verdict.test.mjs"
       ],
+      "only": "^(?:a suite that ran and failed is `failed`, whatever its assertions happen to say|a check that could not start is `unstarted` by its EXIT CODE; by words alone it is `unproven`)$",
       "from": "KILLED_ON_TIME.test(text))) return 'unproven'",
       "to": "KILLED_ON_TIME.test(text))) return 'unstarted'"
     },
@@ -123,6 +136,7 @@
       "tests": [
         "tests/validation-verdict.test.mjs"
       ],
+      "only": "^(?:the same Go shapes under `go test -json` \\(real event lines\\) read the same)$",
       "from": "      if (!line.startsWith('{')) return false",
       "to": "      if (!line.startsWith('{')) return false\n      return false"
     },
@@ -132,6 +146,7 @@
       "tests": [
         "tests/validation-verdict.test.mjs"
       ],
+      "only": "^(?:the same Go shapes under `go test -json` \\(real event lines\\) read the same)$",
       "from": "      return output !== undefined && /^ok\\s/.test(output) && output.endsWith('\\\\n') && !output.includes('[no tests to run]')",
       "to": "      return output !== undefined && /^ok\\s/.test(output) && !output.includes('[no tests to run]')"
     }

@@ -1,6 +1,7 @@
 # ADR-001: Never install a personal copy of an artifact the plugin already serves by name
 
 **Status:** Accepted
+**Current scope:** [ADR-004](ADR-004-templates-are-not-linked.md) dropped template links. [ADR-124](ADR-124-skills-for-every-host.md) added the explicit `--link --agents` exception.
 **Date:** 2026-08-27
 **Owner:** zy
 **Spec:** None — no spec stage

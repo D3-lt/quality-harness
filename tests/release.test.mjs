@@ -82,6 +82,14 @@ test('a wait past its deadline exits 3 and names what it waited for', () => {
   assert.ok(!dispatched(w.calls) && !tagged(w.calls))
 })
 
+test('release stops before sleeping when the poll budget is exhausted', () => {
+  const w = world({ origin: 'b'.repeat(40), runs: [[{ ...landPush(), status: 'in_progress' }]] })
+  const code = w.run({ waitMaxMinutes: 0, sleep: () => assert.fail('polled beyond the deadline') })
+  assert.equal(code, 3)
+  assert.match(w.said.join('\n'), /waited 0 min for .*release run/)
+  assert.ok(!tagged(w.calls))
+})
+
 test('a red check or a dead-code finding stops the release before any push', () => {
   for (const overrides of [{ check: 1 }, { deadCode: 1 }, { deadCode: 3 }]) {
     const w = world({ origin: 'b'.repeat(40), ...overrides })

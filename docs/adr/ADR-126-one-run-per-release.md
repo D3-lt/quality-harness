@@ -1,6 +1,7 @@
 # ADR-126: A release is one landing and one CI run, and a test sets every budget it depends on
 
 **Status:** Accepted
+**Current scope:** [ADR-146](ADR-146-a-pin-landing-is-not-re-mutated.md) exempted pin landings from mutation runs. [ADR-147](ADR-147-a-landing-no-release-can-rest-on-is-not-mutated.md) extended the rule to already released versions.
 **Date:** 2026-10-22
 **Owner:** Zy
 **Spec:** None — no spec stage; the owner's instruction of 2026-10-22, "review this whole CI from the grounds up", then "GO, and redesign CI as proposed"

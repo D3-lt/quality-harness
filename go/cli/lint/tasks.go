@@ -47,7 +47,7 @@ func (sh *shared) forTasks(count int, run func(int)) {
 
 // tasksBranch is `if tasks_dir:` (adr-lint 7210-7319). Each task file is one concurrent check (a Fork of the
 // collector, merged in task order); the checks that read all of them run after.
-func (sh *shared) tasksBranch(in tasksIn) (withdrawn []report.Withdrawn, covers []string) {
+func (sh *shared) tasksBranch(in tasksIn) (withdrawn []report.Withdrawn, covers []string, taskReadError string) {
 	sink, errs := in.sink, in.errs
 	tasksDir := in.tasksDir
 	var files []string
@@ -90,10 +90,15 @@ func (sh *shared) tasksBranch(in tasksIn) (withdrawn []report.Withdrawn, covers 
 		var nested []string
 		if ls, err := sink.ListDir(corpus.ListDirIn{Path: tasksDir}); err == nil {
 			for _, e := range ls.Entries {
-				if e.IsDir && anyNonReadme(sink, pyJoin(tasksDir, e.Name)) {
+				if !e.IsDir {
+					continue
+				}
+				if found, _ := anyNonReadme(sink, pyJoin(tasksDir, e.Name)); found {
 					nested = append(nested, e.Name)
 				}
 			}
+		} else {
+			taskReadError = readFailure(sink, tasksDir, err)
 		}
 		if len(nested) > 0 {
 			var names []string
@@ -226,7 +231,7 @@ func (sh *shared) tasksBranch(in tasksIn) (withdrawn []report.Withdrawn, covers 
 	addChecks(errs, c.Blocking, c.Advice)
 	t := checks.CheckContractTable(checks.ContractIn{Name: in.adrName, Text: in.adrText, Stems: stems})
 	addChecks(errs, t.Blocking, t.Advice)
-	return withdrawn, covers
+	return withdrawn, covers, taskReadError
 }
 
 // gateDir is the directory the gate's own scripts live in (plugin/bin): where `Enforced-by` finds a gate.

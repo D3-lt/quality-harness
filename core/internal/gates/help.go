@@ -1,10 +1,7 @@
 package gates
 
-const versionHelp = "`--version` prints this gate's name, the version read from the manifest beside\n" +
-	"IT, and that root. Ask the gate whose output you are questioning rather than a\n" +
-	"resolver: `qh-root` and `qh-doctor` answer which copy is newest on the machine,\n" +
-	"which on a box carrying both PATH mechanisms can be a different install from the\n" +
-	"one that just ran (ADR-031).\n"
+const versionHelp = "--version prints this gate's name, version and plugin root.\n"
+
 const rubric = "Evidence and Clarity — judge the record against these, and say which fail and why.\n" +
 	"Nothing here blocks; a finding is a thing to fix or to justify in the record itself.\n" +
 	"\n" +
@@ -38,8 +35,6 @@ var usage = map[string]string{
 	"postmortem-verify": "postmortem-verify — validate a postmortem against the /postmortem schema.\n" +
 		"\n" +
 		"Usage: postmortem-verify FILE.md [FILE.md ...]\n" +
-		"Exit: 0 all valid · 1 violations (a malformed doc silently poisons the fine-tuning corpus) ·\n" +
-		"      2 could not run — a named path could not be read, so nothing was checked.\n" +
 		"\n" +
 		versionHelp,
 	"adr-judge": "adr-judge — Evidence and Clarity, the two things a schema cannot see.\n" +
@@ -49,11 +44,8 @@ var usage = map[string]string{
 		"will a future reader know what was decided? Those are the axes adr-kit\n" +
 		"(rvdbreemen/adr-kit, MIT) judges with a model. This judges them with rules.\n" +
 		"\n" +
-		"ADVISORY, ALWAYS. Every finding is printed and the exit code is 0 whatever it\n" +
-		"finds, because a heuristic about prose is not the kind of thing that should stop\n" +
-		"work — and because a model verdict must never enter this corpus's evidence\n" +
-		"chain, which is the whole reason its `done` claims are worth more than an\n" +
-		"opinion. The only non-zero exit is a broken invocation.\n" +
+		"All findings are advisory. A heuristic about prose cannot establish whether\n" +
+		"the work is done. A broken invocation or an unreadable record is an error.\n" +
 		"\n" +
 		"`--rubric` prints the questions instead of answering them. That is the model\n" +
 		"half, deliberately: the agent reading this IS a model, so it can judge the\n" +
@@ -64,9 +56,7 @@ var usage = map[string]string{
 		"  adr-judge <adr.md>\n" +
 		"  adr-judge --rubric\n" +
 		"\n" +
-		versionHelp +
-		"\n" +
-		"Exit: 0 always, whatever it finds — see above · 2 = usage, a broken invocation, or a named path that exists but could not be read.\n",
+		versionHelp,
 	"arch-lint": "arch-lint — executable gate for per-repo architecture docs (bundled architecture template).\n" +
 		"\n" +
 		"Usage: arch-lint <architecture.md>\n" +
@@ -91,10 +81,6 @@ var usage = map[string]string{
 		"             in the repo ('! grep PAT missing-path' inverts exit 2 into a permanent\n" +
 		"             pass). A check whose path doesn't exist yet is tagged (deferred: <pointer>).\n" +
 		"\n" +
-		"Exit: 0 pass · 1 failures found · 2 could not run:\n" +
-		"      a named path that exists but could not be read,\n" +
-		"or a directory the repository walk could not list (ADR-092 Decision 10)\n" +
-		"\n" +
 		versionHelp,
 	"adr-debt": "adr-debt — surface deferred scope + open follow-ups across an ADR corpus.\n" +
 		"\n" +
@@ -115,12 +101,6 @@ var usage = map[string]string{
 		"Pointers that look like a file path or an ADR id must resolve (relative to the\n" +
 		"file, the scanned dir, or the git root); prose/URL/F-n pointers are listed as-is.\n" +
 		"\n" +
-		"Exit: 0 = report printed, every path/ADR pointer resolves\n" +
-		"      1 = malformed pointer (deferred with nothing after the colon) or\n" +
-		"          a path/ADR pointer that resolves to nothing\n" +
-		"      2 = could not run: a named path that exists but could not be read\n" +
-		"          or is not a regular file, or a directory a walk could not list (ADR-092 Decision 10).\n" +
-		"\n" +
 		"The loop: run this at /adr-write time. Every reported item is either pulled\n" +
 		"into the new ADR's Context, re-deferred with a fresh pointer, or classified as\n" +
 		"`(permanent: boundary: <reason>)` / `(permanent: fact: <claim>; citation: <typed receipt>)`.\n" +
@@ -135,13 +115,9 @@ var usage = map[string]string{
 		"  adr-retire-check --adopt <active-root> <archive-root>\n" +
 		"\n" +
 		"The archive README supplies **Active corpus:** as a path relative to the archive.\n" +
-		"Exit 0 means the hybrid active/archive contract is internally consistent.\n" +
+		"With --adopt, MIGRATION-REQUIRED identifies issues to resolve before adoption.\n" +
 		"\n" +
-		versionHelp +
-		"\n" +
-		"Exit: 0 the contract holds · 1 it does not · 2 could not run:\n" +
-		"      a named path could not be read, a corpus file is not a regular text file,\n" +
-		"      or a directory could not be listed (ADR-092 Decision 10).\n",
+		versionHelp,
 	"spec-verify": specUsage + "\n" +
 		"spec-verify — executable gate for facts-first specs (bundled spec template).\n" +
 		"\n" +
@@ -155,9 +131,8 @@ var usage = map[string]string{
 		"                 --collect asks the detected stack's collector instead.\n" +
 		"  --implemented  + run every @implemented test; any failure fails the gate.\n" +
 		"\n" +
-		"Exit codes: 0 pass · 1 structural failure · 2 bound test missing · 3 @implemented test failing\n" +
-		"            4 could not run — a bound test could not be started or a named path could not be read.\n" +
-		"            Nothing was observed, so nothing is claimed — never a finding's code.\n" +
+		"Within a spec, findings take priority over UNRUN checks. A partial result\n" +
+		"means some checks could not run. Across specs, the highest code wins.\n" +
 		"\n" +
 		versionHelp +
 		"\n" +

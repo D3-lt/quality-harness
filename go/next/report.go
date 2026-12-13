@@ -1,6 +1,7 @@
 package next
 
 import (
+	"bytes"
 	_ "embed"
 	"encoding/json"
 	"fmt"
@@ -15,7 +16,7 @@ import (
 // The two entries of adr-next (main 1735-1883, report_corpus 1574-1659, answer_batch 1891-1957, entry 1960-1969).
 
 //go:embed doc.txt
-var doc string // the module docstring of plugin/bin/adr-next, byte for byte
+var doc string
 
 // MainIn is one run of adr-next: its arguments (sys.argv[1:]), the outside, standard input (read by --batch only),
 // the running binary's path for --version, and who takes the inputs of a lock answer kept in adr.index (nil: nobody).
@@ -41,11 +42,11 @@ func Main(in MainIn) MainOut {
 		}
 		return batch(in)
 	}
-	return query(in, in.Args, nil)
+	return query(in, in.Args, nil, false)
 }
 
 // query is one main() in a process of its own: sys.exit inside it ends it with that code.
-func query(in MainIn, args []string, scan *queryScan) (out MainOut) {
+func query(in MainIn, args []string, scan *queryScan, ci bool) (out MainOut) {
 	r := newRun(in.Env, in.Exe)
 	r.adopt = in.Adopter
 	r.scan = scan
@@ -58,7 +59,7 @@ func query(in MainIn, args []string, scan *queryScan) (out MainOut) {
 			out = MainOut{Stdout: r.out.String(), Stderr: r.err.String(), Code: e.code}
 		}
 	}()
-	code := r.main(args)
+	code := r.main(args, ci)
 	return MainOut{Stdout: r.out.String(), Stderr: r.err.String(), Code: code}
 }
 
@@ -72,7 +73,7 @@ func contains(list []string, s string) bool {
 }
 
 // main is main().
-func (r *run) main(argv []string) int {
+func (r *run) main(argv []string, ci bool) int {
 	if contains(argv, "--version") {
 		r.print(recordfs.GateIdentity(recordfs.GateIdentityIn{Env: r.env, Tool: "adr-next", Exe: r.exe}).Text)
 		return 0
@@ -99,11 +100,32 @@ func (r *run) main(argv []string) int {
 		return 1
 	}
 	target := pyPath(args[0])
-	tasksDir := r.resolveTasksDir(target)
+	// An explicit record can resolve by filename alone. CI must also know
+	// that it can read that input, even if no tasks directory is found.
+	if ci && r.isFile(target) {
+		data, err := r.env.ReadFile(corpus.ReadFileIn{Path: target})
+		if err != nil {
+			r.eprint(fmt.Sprintf("[adr-next] could not run: %s — %s", r.homeShown(target), osReason(err)))
+			return 4
+		}
+		if bytes.IndexByte(data.Data, 0) >= 0 {
+			r.eprint("[adr-next] could not run: " + r.homeShown(target) + " holds a NUL byte, so it is not text")
+			return 4
+		}
+	}
+	tasksDir, err := r.resolveTasksDir(target)
+	if ci && err != nil {
+		r.eprint(fmt.Sprintf("[adr-next] could not run: %s — %s", r.homeShown(pyParent(target)), osReason(err)))
+		return 4
+	}
 	if tasksDir == "" {
 		if !r.exists(target) {
 			r.eprint("adr-next: no such file or directory: " + r.homeShown(args[0]))
 			return 1
+		}
+		if ci && !r.isFile(target) {
+			r.eprint("[adr-next] could not run: " + r.homeShown(target) + " is not a regular file")
+			return 4
 		}
 		said := fmt.Sprintf("adr-next: %s owns no tasks directory, so there is nothing to sequence. A record's tasks live in `tasks/` beside it, or in `<record>/tasks/`.", r.homeShown(args[0]))
 		if flags["--json"] {
@@ -112,16 +134,22 @@ func (r *run) main(argv []string) int {
 			return 3
 		}
 		r.print(said)
+		if ci {
+			return 3
+		}
 		return 0
 	}
 	set := r.load(tasksDir)
 	if set.len() == 0 && tasksDir == target {
 		if records, unreadable := r.corpusRecords(target); len(records) > 0 || len(unreadable) > 0 {
-			return r.reportCorpus(records, unreadable, flags)
+			return r.reportCorpus(records, unreadable, flags, ci)
 		}
 	}
 	if set.len() == 0 {
 		r.eprint("adr-next: no task files in " + tasksDir)
+		if ci {
+			return 3
+		}
 		return 1
 	}
 	own := r.owningRecord(tasksDir, "")
@@ -141,6 +169,9 @@ func (r *run) main(argv []string) int {
 	verdict := 3
 	if len(b.ready) > 0 {
 		verdict = 0
+	}
+	if ci && r.unreadableTasks(b) {
+		verdict = 4
 	}
 	if flags["--json"] {
 		var because any
@@ -187,7 +218,7 @@ func (r *run) main(argv []string) int {
 		for _, inf := range b.blocked {
 			r.eprint(fmt.Sprintf("  %s waits on %s", inf.ID, strings.Join(inf.BlockedBy, ", ")))
 		}
-		return 3
+		return verdict
 	}
 	inf := b.ready[0]
 	arg := shlexQuote(inf.Path)
@@ -209,7 +240,7 @@ func (r *run) main(argv []string) int {
 		}
 		r.print("  also ready: " + strings.Join(ids, ", "))
 	}
-	return 0
+	return verdict
 }
 
 func statusValue(o owner) any {
@@ -247,7 +278,7 @@ func humanProofNote(inf Info) string {
 }
 
 // reportCorpus is report_corpus: the answer for a whole corpus, grouped by record.
-func (r *run) reportCorpus(records []corpusRecord, unreadable []unreadableRecord, flags map[string]bool) int {
+func (r *run) reportCorpus(records []corpusRecord, unreadable []unreadableRecord, flags map[string]bool, ci bool) int {
 	type answer struct {
 		name string
 		b    buckets
@@ -255,9 +286,13 @@ func (r *run) reportCorpus(records []corpusRecord, unreadable []unreadableRecord
 	var answers []answer
 	var recordsJSON object
 	anyReady := false
+	incomplete := len(unreadable) > 0
 	for _, rec := range records {
 		name := pyName(rec.dir)
 		b := r.classify(rec.set, r.corpusDir(rec.tasksDir))
+		if ci && r.unreadableTasks(b) {
+			incomplete = true
+		}
 		own := r.owningRecord(rec.tasksDir, rec.dir)
 		undecided := recordUndecided(own.status, own.hasStatus)
 		answers = append(answers, answer{name, b})
@@ -276,7 +311,9 @@ func (r *run) reportCorpus(records []corpusRecord, unreadable []unreadableRecord
 		r.eprint(fmt.Sprintf("adr-next: COULD NOT READ %s (%s) — it is not counted as holding nothing, because this tool did not look inside it.", u.name, u.why))
 	}
 	verdict := 3
-	if anyReady {
+	if ci && incomplete {
+		verdict = 4
+	} else if anyReady {
 		verdict = 0
 	} else if len(unreadable) > 0 {
 		verdict = 1
@@ -372,5 +409,5 @@ func batchQuery(in MainIn, dir string, scan *queryScan) (said MainOut, ok bool) 
 			ok = false
 		}
 	}()
-	return query(in, []string{dir, "--json"}, scan), true
+	return query(in, []string{dir, "--json"}, scan, false), true
 }

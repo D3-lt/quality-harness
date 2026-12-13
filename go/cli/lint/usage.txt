@@ -2,6 +2,7 @@ adr-lint — executable gate for ADRs + task files (quality-harness templates).
 
 Usage: adr-lint ADR.md [TASKS_DIR]
        adr-lint --lock-drift ADR.md TASKS_DIR REPO_RELATIVE_TEST
+       adr-lint --batch LIST
 
 TASKS_DIR defaults to a `tasks/` directory next to the ADR (or `<adr-stem>/tasks/`).
 Without a tasks dir, only ADR-level checks run (inline-task ADRs).
@@ -11,10 +12,9 @@ Checks:
            Spec: header present; if it names a file, the file must exist ·
            Out of Scope entries carry a disposition: (permanent: boundary: <reason>),
            (permanent: fact: <claim>; citation: <typed receipt>), or (deferred: <pointer>)
-  Tasks  : runnable fence under ## Acceptance — ```bash, ```sh or ```shell, the one
-           opener `record.acceptance_fence` every gate reads (or explicit human-observed
-           sentence) · no `## ` heading repeated (a second ## Acceptance blocks; any other
-           repeat advises) ·
+  Tasks  : runnable bash, sh or shell fence under ## Acceptance (or an explicit
+           human-observed sentence) · a second ## Acceptance blocks, other repeated
+           level-two headings advise ·
            required sections · Affected Files ≥1 row · Ordered Steps step 1 mentions a test ·
            Depends-on/Covers/Produces/Consumes headers present · Depends-on targets exist ·
            every Proof map: v1 step resolves to a Tests row or exact non-test proof ·
@@ -36,15 +36,8 @@ Checks:
            whose displayed command matches (human-observed tasks: a human-observed entry)
   Covers : union of task Covers ⊇ spec's @spec/@implemented fact + scenario IDs
 
-Exit: 0 pass · 1 failures found — an unknown flag, no record named, or a missing file ·
-      2 could not run — plugin/lib/record.py not beside this gate's bin/ (a gate copied
-      on its own; ADR-045), a named path that exists but could not be read, or a file that never claimed to be a record (not-recognised).
-      2 is NOT a finding about the record: nothing was checked.
-      3 UNPROVEN — nothing blocks, but something the verdict rests on could not be read (a
-      record whose Status no reader can read), so it is not a pass either (BACKLOG §350 C8).
-
-`--version` prints this gate's name, the version read from the manifest beside
-IT, and that root. Ask the gate whose output you are questioning rather than a
-resolver: `qh-root` and `qh-doctor` answer which copy is newest on the machine,
-which on a box carrying both PATH mechanisms can be a different install from the
-one that just ran (ADR-031).
+A blocked record reports FAIL even if some checks could not finish. With no
+blockers, incomplete evidence gives UNPROVEN. An unreadable or unrecognised
+record and invalid --lock-drift arguments return 2.
+--batch reads one ADR path per line and returns the highest exit code.
+--version prints this gate's name, version and plugin root.

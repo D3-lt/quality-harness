@@ -5,10 +5,7 @@ description: Create a proposed, executable decision record for a durable technic
 
 # ADR Write
 
-**Resolving `${CLAUDE_PLUGIN_ROOT}`.** Paths below use it. If it reaches you as
-literal text rather than a directory, this skill was loaded under its bare name
-from a personal skills directory — which is not a plugin, so the placeholder is
-never substituted there. Run `qh-root` and use what it prints in place of it.
+**Resolving `${CLAUDE_PLUGIN_ROOT}`.** If the placeholder is literal, use the path from `qh-root`.
 
 Create a short ADR that is reviewable first and executable later. Templates are source of truth; do not restate them from memory.
 Order of a new mechanism: record + task DRAFT -> PoC -> correct the record to how it really works -> lint ->
@@ -54,23 +51,9 @@ already accepted.
 
 ## Audit the class, not the instance
 
-The change in front of you is one member of a set. A record that names only that
-member leaves every sibling ungoverned, and ungoverned is invisible — nothing
-reports the twelve call sites the decision was about but never mentioned.
-
-Before writing `Governs:`, do three things and put the result in the record:
-
-1. **Name the class in one sentence.** What property makes something a member?
-   "Every gate that spawns a subprocess", not "adr-lint".
-2. **Enumerate it with a command, not from memory.** A `grep`, a `glob`, a
-   `adr-context` run — something the next reader can re-run and get the same set.
-3. **Record the command and the count.** A `Governs:` of nine paths that came
-   from a repeatable query is a claim someone can check. Nine paths that came
-   from recall is a guess with a colon after it.
-
-Members you deliberately leave out are part of the decision: name them and say
-why. Silence reads as "there were none", and that is the failure this exists to
-stop.
+Before writing `Governs:`, use the [class audit](../quality-policy/SKILL.md#class-audit).
+Enumerate affected paths with a command such as `adr-context` and record the count.
+Explain which members you deliberately leave out of the decision and why.
 
 ## Required Inputs
 

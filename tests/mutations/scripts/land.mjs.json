@@ -36,6 +36,7 @@
       "label": "ADR-118: a landing starts only on a clean working tree",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land starts only on a clean working tree, and a dry run answers on any)$",
       "from": "  if (porcelain && !dryRun) {",
       "to": "  if (false) {"
     },
@@ -43,6 +44,7 @@
       "label": "ADR-118 T1: a forge that could not be read pushes nothing",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land pushes nothing when the forge cannot be read or requires a check no job declares)$",
       "from": "  if (forge.state !== 'protected' && forge.state !== 'unprotected') {",
       "to": "  if (false) {"
     },
@@ -50,6 +52,7 @@
       "label": "ADR-118 T1: a required check no job declares pushes nothing",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land pushes nothing when the forge cannot be read or requires a check no job declares)$",
       "from": "    if (never.length) {",
       "to": "    if (false) {"
     },
@@ -57,6 +60,7 @@
       "label": "ADR-118 T1: a required check that did not succeed stops the landing",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land pushes main only after every required check passed at the sha on land/<sha>|land picks the newest check-run of the required app for each context, over every page|land deletes the land branches of earlier shas it contains, and no other)$",
       "from": "      if (stopped.length) {",
       "to": "      if (false) {"
     },
@@ -64,6 +68,7 @@
       "label": "ADR-118 T1: main is pushed only once every required check passed",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land pushes main only after every required check passed at the sha on land/<sha>|land says an unprotected main and pushes it directly, and a wait past its deadline exits 3|land picks the newest check-run of the required app for each context, over every page)$",
       "from": "      if (!waiting.length) break",
       "to": "      break"
     },
@@ -71,6 +76,7 @@
       "label": "ADR-118 T1: skipped and neutral stop a landing",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land picks the newest check-run of the required app for each context, over every page)$",
       "from": "['success', 'pending', 'missing', 'unread']",
       "to": "['success', 'pending', 'missing', 'unread', 'skipped', 'neutral']"
     },
@@ -78,6 +84,7 @@
       "label": "ADR-118 T1: only the required app's check-runs count",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land picks the newest check-run of the required app for each context, over every page)$",
       "from": "(integration == null || run?.app?.id === integration)",
       "to": "true"
     },
@@ -85,6 +92,7 @@
       "label": "ADR-118 T1: the newest check-run of a context decides",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land picks the newest check-run of the required app for each context, over every page)$",
       "from": "!best || newer(run, best) ? run : best",
       "to": "!best ? run : best"
     },
@@ -92,6 +100,7 @@
       "label": "ADR-118 T1: every page of check-runs is read",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land picks the newest check-run of the required app for each context, over every page)$",
       "from": "pages.flatMap(page => page.check_runs)",
       "to": "pages[0].check_runs"
     },
@@ -99,6 +108,7 @@
       "label": "ADR-118 T1: a landing starts only on the main branch",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land refuses off main or when main moved, and requires the forge's main to be the sha after the push)$",
       "from": "  if (text('git', ['symbolic-ref', '--short', 'HEAD']) !== 'main' || !onMain()) {",
       "to": "  if (!onMain()) {"
     },
@@ -106,6 +116,7 @@
       "label": "ADR-118 T1: local main is the sha again before main is pushed",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land refuses off main or when main moved, and requires the forge's main to be the sha after the push)$",
       "from": "  if (!onMain()) { log(`land: local main moved",
       "to": "  if (false) { log(`land: local main moved"
     },
@@ -113,6 +124,7 @@
       "label": "ADR-118 T1: the forge's main is read back as the sha",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land refuses off main or when main moved, and requires the forge's main to be the sha after the push)$",
       "from": "  if (remote !== sha) {",
       "to": "  if (false) {"
     },
@@ -120,6 +132,7 @@
       "label": "ADR-118 T1: a dry run pushes nothing",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land pushes nothing when the forge cannot be read or requires a check no job declares|land --dry-run passes only when main carries exactly the committed ruleset|land --dry-run checks the release tag ruleset against the forge|land --dry-run reads the ruleset for a sha already on main|land runs the pre-merge gate against origin/main before any push, and a red gate pushes nothing)$",
       "from": "  if (dryRun) {",
       "to": "  if (false) {"
     },
@@ -127,6 +140,7 @@
       "label": "ADR-100 T3, ADR-118 T1: a sha already on main is not pushed again",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs", "tests/release.test.mjs"],
+      "only": "^(?:land says an unprotected main and pushes it directly, and a wait past its deadline exits 3|release resumes from what it observes and repeats no step whose result is already there)$",
       "from": "  if (ran('git', ['merge-base', '--is-ancestor', sha, 'origin/main']).status === 0 && !dryRun) {",
       "to": "  if (false) {"
     },
@@ -134,6 +148,7 @@
       "label": "ADR-118 T2: a dry run on an unprotected main fails",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land --dry-run passes only when main carries exactly the committed ruleset|land --dry-run reads the ruleset for a sha already on main)$",
       "from": "    if (!required.length) { log(`land: main requires no check",
       "to": "    if (false) { log(`land: main requires no check"
     },
@@ -141,6 +156,7 @@
       "label": "ADR-118 T2: a dry run fails on any difference from the committed ruleset",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land --dry-run passes only when main carries exactly the committed ruleset|land --dry-run checks the release tag ruleset against the forge)$",
       "from": "    if (differs.length) {",
       "to": "    if (false) {"
     },
@@ -156,6 +172,7 @@
       "label": "ADR-118 T2: the ruleset's top-level fields are compared, bypass actors included",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land --dry-run passes only when main carries exactly the committed ruleset|land --dry-run checks the release tag ruleset against the forge)$",
       "from": "['name', 'target', 'enforcement', 'conditions', 'bypass_actors']",
       "to": "['name']"
     },
@@ -163,6 +180,7 @@
       "label": "ADR-118 T2: the required checks are compared with their apps",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land --dry-run passes only when main carries exactly the committed ruleset)$",
       "from": "`${check.context}@${check.integration_id ?? 'any'}`",
       "to": "`${check.context}`"
     },
@@ -170,6 +188,7 @@
       "label": "ADR-118 T2: a rule on one side only is a difference",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land --dry-run passes only when main carries exactly the committed ruleset|land --dry-run checks the release tag ruleset against the forge)$",
       "from": "    if (!mine.has(type) || !theirs.has(type)) {",
       "to": "    if (!mine.has(type) && !theirs.has(type)) {"
     },
@@ -177,6 +196,7 @@
       "label": "ADR-118 T2: exactly one ruleset of the committed name",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land --dry-run passes only when main carries exactly the committed ruleset)$",
       "from": "    if (named.length !== 1) {",
       "to": "    if (named.length > 1) {"
     },
@@ -184,6 +204,7 @@
       "label": "ADR-118 T2: a dry run reads the forge for a sha already on main (Codex review of 477e8c1a)",
       "file": "scripts/land.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:land --dry-run reads the ruleset for a sha already on main)$",
       "from": ".status === 0 && !dryRun) {",
       "to": ".status === 0) {"
     },

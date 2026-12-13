@@ -69,6 +69,9 @@ func RunContextCLI(args []string) int {
 		return 0
 	}
 	asJSON := slices.Contains(args, "--json")
+	if slices.Contains(args, "--index") || slices.Contains(args, "--audit") {
+		return contextReportCLI(root, args, asJSON)
+	}
 	result := decisions{Governing: []decisionSummary{}, Graveyard: []decisionSummary{}}
 	var targets []string
 	base := canonical(root)

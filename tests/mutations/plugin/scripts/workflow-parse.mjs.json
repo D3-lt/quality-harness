@@ -16,6 +16,7 @@
       "tests": [
         "tests/workflow-parse.test.mjs"
       ],
+      "only": "^(?:the required `export const meta` header is required, and only it is stripped)$",
       "from": "  if (!META_HEADER.test(source)) {",
       "to": "  if (false) {"
     },
@@ -46,6 +47,7 @@
       "tests": [
         "tests/workflow-parse.test.mjs"
       ],
+      "only": "^(?:the required `export const meta` header is required, and only it is stripped)$",
       "from": "const META_HEADER = /^\\s*(?:(?:\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)\\s*)*export (?=const meta\\s*=)/",
       "to": "const META_HEADER = /^(?:(?:\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)\\s*)*export (?=const meta\\b)/"
     },

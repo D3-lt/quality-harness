@@ -228,44 +228,6 @@ test('--fast with no fastCheck declared is said, and runs nothing', () => {
 
 // The Codex round on ADR-081's code: each finding gets its regression, through the boundary it reported.
 
-test('a git command that runs other commands is not a commit, whatever it names', { skip: 'ADR-130: compulsory check policy retired' }, () => {
-  const fixture = repository({ check: FULL, fastCheck: FAST })
-  try {
-    changed(fixture)
-    fastPassed(fixture)
-    for (const command of [
-      "git -c alias.x='!git push' x",
-      "git rebase --exec 'git commit -m y; git push' HEAD~1",
-      'git --exec-path=/tmp commit -m x',
-      'GIT_EDITOR=true git commit -m x',
-    ]) assert.equal(decision(hook(fixture, command, 'ledger-nested')), 'deny', command)
-    assert.notEqual(decision(hook(fixture, 'git -C . commit -m x', 'ledger-nested-control')), 'deny', 'git -C is still a commit')
-  } finally { done(fixture) }
-})
-
-test('a commit fed by an expanding here-document is refused, and a quoted one is told', { skip: 'ADR-130: compulsory check policy retired' }, () => {
-  const fixture = repository({ check: FULL, fastCheck: FAST })
-  try {
-    changed(fixture)
-    fastPassed(fixture)
-    assert.equal(decision(hook(fixture, 'git commit -F - <<EOF\n$(git push)\nEOF', 'ledger-heredoc')), 'deny', 'its body runs a push')
-    assert.notEqual(decision(hook(fixture, "git commit -F - <<'EOF'\nplain\nEOF", 'ledger-heredoc-quoted')), 'deny', 'a quoted body is data')
-  } finally { done(fixture) }
-})
-
-// Since ADR-090 T2 the lexer reads an unquoted body's `$(…)` as a substitution, so the case above is
-// refused before the here-document guard is reached, and that guard's mutant went GREEN (the
-// dispatched campaign at df11e2e). The guard still refuses ANY unquoted body, including one that names
-// nothing the lexer would flag: this pins it.
-test('a commit fed by an unquoted here-document is refused even when its body names nothing to expand', { skip: 'ADR-130: compulsory check policy retired' }, () => {
-  const fixture = repository({ check: FULL, fastCheck: FAST })
-  try {
-    changed(fixture)
-    fastPassed(fixture)
-    assert.equal(decision(hook(fixture, 'git commit -F - <<EOF\nplain\nEOF', 'ledger-heredoc-plain')), 'deny', 'an unquoted body is not proven data')
-  } finally { done(fixture) }
-})
-
 test('a write the ledger counts after the pass is seen, even when the clock went back', () => {
   const fixture = repository()
   try {
@@ -294,98 +256,10 @@ test('a sessions directory that cannot be listed runs the check', { skip: (proce
   }
 })
 
-test('a row that is not a record proves nothing, in either ledger', { skip: 'ADR-130: compulsory check policy retired' }, () => {
-  const fixture = repository()
-  try {
-    check(fixture)
-    appendFileSync(join(state(fixture), 'checks.jsonl'), '{}\n')
-    check(fixture)
-    assert.equal(runs(fixture).length, 2, 'the skip reads the ledger as the importer does')
-  } finally { done(fixture) }
-  const fast = repository({ check: FULL, fastCheck: FAST })
-  try {
-    changed(fast)
-    fastPassed(fast)
-    appendFileSync(join(state(fast), 'fast-checks.jsonl'), '{}\n')
-    assert.equal(decision(hook(fast, 'git commit -m x', 'ledger-row')), 'deny', 'nor does the fast ledger')
-  } finally { done(fast) }
-})
-
 // BACKLOG §343: the fast exemption, read beside what the commit records and what git cannot see.
 const post = (fixture, session, file) => spawnSync(process.execPath, [lifecycle], {
   cwd: fixture.dir, env: fixture.env, encoding: 'utf8', timeout: 60_000, windowsHide: true,
   input: JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Write', tool_input: { file_path: resolve(fixture.dir, file) }, session_id: session, cwd: fixture.dir }),
-})
-
-test('a commit told through on a fast pass says when the staged index is not the tree it checked', { skip: 'ADR-130: compulsory check policy retired' }, () => {
-  const fixture = repository({ check: FULL, fastCheck: FAST })
-  try {
-    changed(fixture)
-    fastPassed(fixture)
-    const partial = hook(fixture, 'git commit -m x', 'ledger-index-partial')
-    assert.notEqual(decision(partial), 'deny', partial.stdout)
-    assert.match(partial.stdout, /staged index is not the tree the fast check ran on/)
-    spawnSync('git', ['-C', fixture.dir, 'add', '-A'], { timeout: 10_000, windowsHide: true })
-    const whole = hook(fixture, 'git commit -m x', 'ledger-index-whole')
-    assert.notEqual(decision(whole), 'deny', whole.stdout)
-    assert.match(whole.stdout, /full check has not passed/)
-    assert.doesNotMatch(whole.stdout, /staged index/, 'a commit of the checked tree is not warned')
-  } finally { done(fixture) }
-})
-
-test('a write git cannot see, after a fast pass, takes the commit back to the full check', { skip: 'ADR-130: compulsory check policy retired' }, () => {
-  const fixture = repository({ check: FULL, fastCheck: FAST })
-  const session = 'ledger-fast-unseen'
-  try {
-    writeFileSync(join(fixture.dir, '.gitignore'), 'ignored.bin\n')
-    changed(fixture)
-    fastPassed(fixture)
-    assert.notEqual(decision(hook(fixture, 'git commit -m x', session)), 'deny', 'told before the write')
-    writeFileSync(join(fixture.dir, 'ignored.bin'), 'written after the fast check\n')
-    post(fixture, session, 'ignored.bin')
-    const logged = jsonl(join(state(fixture), 'sessions', `${session}.jsonl`)).find(entry => entry.event === 'file.written')
-    assert.equal(logged?.fastSeen, 1, 'the write carries the fast ledger count it was made after')
-    assert.equal(decision(hook(fixture, 'git commit -m x', session)), 'deny', 'a tree hash cannot speak for a write it cannot see')
-    fastPassed(fixture)
-    assert.notEqual(decision(hook(fixture, 'git commit -m x', session)), 'deny', 'a later fast pass covers it')
-  } finally { done(fixture) }
-})
-
-test('a write the fast ledger counts after its pass is seen, even when the clock went back', { skip: 'ADR-130: compulsory check policy retired' }, () => {
-  const written = fastSeen => JSON.stringify({ at: '2000-01-01T00:00:00.000Z', event: 'file.written', observable: false, path: 'ignored.bin', fastSeen })
-  for (const [fastSeen, expected] of [[1, 'deny'], [0, null]]) {
-    const fixture = repository({ check: FULL, fastCheck: FAST })
-    try {
-      changed(fixture)
-      fastPassed(fixture)
-      mkdirSync(join(state(fixture), 'sessions'), { recursive: true })
-      appendFileSync(join(state(fixture), 'sessions', 'ledger-fast-clock.jsonl'), `${written(fastSeen)}\n`)
-      const run = hook(fixture, 'git commit -m x', 'ledger-fast-clock-commit')
-      assert.equal(decision(run), expected, `fastSeen ${fastSeen}: ${run.stdout}`)
-    } finally { done(fixture) }
-  }
-})
-
-// The review of §343's first fix: a veto over every write git cannot see refused a commit after a
-// scratchpad note, which a full pass never did. Only a write inside the repository counts.
-test('a write outside the repository vetoes neither a fast-path commit nor the full skip', { skip: 'ADR-130: compulsory check policy retired' }, () => {
-  const fixture = repository({ check: FULL, fastCheck: FAST })
-  const outside = join(fixture.top, 'scratch.txt')
-  try {
-    changed(fixture)
-    fastPassed(fixture)
-    writeFileSync(outside, 'a note the check never reads\n')
-    post(fixture, 'ledger-outside-self', outside)
-    const logged = jsonl(join(state(fixture), 'sessions', 'ledger-outside-self.jsonl')).find(entry => entry.event === 'file.written')
-    assert.equal(logged?.observable, false, 'the write is one git cannot see')
-    const commit = hook(fixture, 'git commit -F msg.txt', 'ledger-outside-self')
-    assert.notEqual(decision(commit), 'deny', commit.stdout)
-    assert.match(commit.stdout, /full check has not passed/)
-    assert.equal(check(fixture).status, 0)
-    post(fixture, 'ledger-outside-peer', outside)
-    assert.match(check(fixture).stderr, /already passed on this tree/, "a peer's write outside the tree does not undo the skip")
-    assert.deepEqual(runs(fixture), ['fast', 'full'])
-  } finally { done(fixture) }
 })
 
 // The owner, 2026-10-02: a skip was invisible — it wrote nothing, so ADR-081's follow-up could not
@@ -421,36 +295,6 @@ test('a skip whose ledger cannot be written is said, and still skips', () => {
     assert.match(skipped.stderr, /the skip could not be recorded/)
     assert.equal(runs(fixture).length, 1, 'the check did not run again')
   } finally { done(fixture) }
-})
-
-// ADR-088 Follow-ups: qh-check ends every record with a newline, so a last line without one was
-// not written whole even when it parses. Both readers of a pass here read it as the importer does.
-test('an unterminated last line proves nothing, in either ledger', { skip: 'ADR-130: compulsory check policy retired' }, () => {
-  for (const cut of [true, false]) {
-    const fixture = repository()
-    try {
-      assert.equal(check(fixture).status, 0)
-      const file = join(state(fixture), 'checks.jsonl')
-      const text = readFileSync(file, 'utf8')
-      assert.ok(text.endsWith('}\n'), text)
-      // A passing record cut right after its closing brace: it parses, and it was not written whole.
-      if (cut) writeFileSync(file, text.slice(0, -1))
-      assert.equal(check(fixture).status, 0)
-      assert.equal(runs(fixture).length, cut ? 2 : 1, cut ? 'a pass cut after its brace was skipped on' : 'the twin: a whole pass is skipped on')
-    } finally { done(fixture) }
-    const fast = repository({ check: FULL, fastCheck: FAST })
-    try {
-      changed(fast)
-      fastPassed(fast)
-      const file = join(state(fast), 'fast-checks.jsonl')
-      const text = readFileSync(file, 'utf8')
-      assert.ok(text.endsWith('}\n'), text)
-      if (cut) writeFileSync(file, text.slice(0, -1))
-      const run = hook(fast, 'git commit -m x', `ledger-fast-cut-${cut}`)
-      if (cut) assert.equal(decision(run), 'deny', `a fast pass cut after its brace exempted the commit: ${run.stdout}`)
-      else assert.notEqual(decision(run), 'deny', `the twin: a whole fast pass is told, not refused: ${run.stdout}`)
-    } finally { done(fast) }
-  }
 })
 
 // ADR-088 Follow-ups: a write stamps how many records each ledger held, numbered as the importer

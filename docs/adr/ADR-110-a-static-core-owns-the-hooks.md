@@ -1,6 +1,7 @@
 # ADR-110: A static core owns the hooks, and the lifecycle is opt-in
 
 **Status:** Accepted
+**Current scope:** [ADR-111](ADR-111-the-turn-end-judges-against-a-baseline.md) deferred the cutover. [ADR-113](ADR-113-the-go-core-takes-the-rules-and-side-doors-are-enumerated.md) later lifted the freeze on Go changes.
 **Date:** 2026-10-17
 **Owner:** Zy
 **Spec:** None — no spec stage; the owner, 2026-10-17, on the benchmark peer's restructure point 6 ("a small always-on core for one-shot fixes, with the ADR/spec lifecycle opt-in"): "worth further exploring … i do prefer golang or even better rust", then "go"

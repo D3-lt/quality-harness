@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
@@ -244,4 +244,24 @@ test('an unfinished run that did not run out of turns is not called a ceiling', 
   const [cut] = verdicts(observations(resultFiles(root)))
   assert.match(cut.notes.join(' | '), /1 of 3 recorded run\(s\) reached no answer and are excluded/,
     'no "(n ran out of turns)" clause when none did')
+})
+
+test('the published coverage table accounts for every shipped eval prompt exactly once', () => {
+  const cases = readdirSync(join(repoRoot, 'plugin/evals'), { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && existsSync(join(entry.parentPath, entry.name, 'prompt.md')))
+    .map(entry => entry.name).sort()
+  const rows = readFileSync(join(repoRoot, 'docs/BENCHMARKS.md'), 'utf8').split('\n')
+    .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()))
+    .filter(([, status]) => status === 'measured' || status === 'no n=5')
+  assert.ok(cases.length > 0)
+  assert.deepEqual(rows.map(([name]) => name).sort(), cases)
+  for (const [name, status, n, version, model, date, withPlugin, without, delta] of rows) {
+    if (status === 'measured') {
+      assert.equal(n, '5', name)
+      assert.ok(version && model && /^\d{4}-\d{2}-\d{2}$/.test(date), name)
+      assert.ok([withPlugin, without, delta].every(value => /\d/.test(value)), name)
+    } else {
+      assert.deepEqual([withPlugin, without, delta], ['—', '—', '—'], name)
+    }
+  }
 })

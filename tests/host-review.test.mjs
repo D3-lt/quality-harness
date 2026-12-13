@@ -1,11 +1,12 @@
 // ADR-062: a host returns the review schema, or unavailable. No second model paraphrases it.
+import { setSuiteEnv } from './helpers/environment.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { CODEX_MODEL, CODEX_MODEL_ENV, PI_UNMEASURED, hostReview, reviewFromOutput } from '../plugin/scripts/host-review.mjs'
 
 // A developer's own override must not decide what these tests see.
-delete process.env[CODEX_MODEL_ENV]
+setSuiteEnv(CODEX_MODEL_ENV, undefined)
 
 const finding = {
   file: 'a.js', problem: 'p', impact: 'i', evidence: 'a.js:1', minimal_fix: 'f', severity: 'blocking',

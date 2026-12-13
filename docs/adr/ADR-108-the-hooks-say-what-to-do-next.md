@@ -1,6 +1,7 @@
 # ADR-108: The hooks say what to do next, the mrw way
 
 **Status:** Accepted
+**Current scope:** [ADR-111](ADR-111-the-turn-end-judges-against-a-baseline.md) changed the opening message after a failed check.
 **Date:** 2026-10-17
 **Owner:** Zy
 **Spec:** None — no spec stage; the owner, 2026-10-17, asked where else the mrw idiom applies and said "take em, by force!" to the three hook-text sites below and the two adr-verify changes that ship without a record

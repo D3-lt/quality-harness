@@ -6,6 +6,7 @@
       "tests": [
         "tests/plugin-bundle.test.mjs"
       ],
+      "only": "^(?:the bundle contains exactly the committed plugin and all verified native targets with executable modes|bundle source bytes and modes ignore checkout line endings and tar umask)$",
       "from": "at + ':plugin'",
       "to": "'HEAD:plugin'"
     },
@@ -15,6 +16,7 @@
       "tests": [
         "tests/plugin-bundle.test.mjs"
       ],
+      "only": "^(?:the bundle contains exactly the committed plugin and all verified native targets with executable modes)$",
       "from": "  releaseAssetFiles(assets, { at, run })",
       "to": "  // native artifact verification removed"
     },
@@ -22,6 +24,7 @@
       "label": "ADR-132: packaging inherits checkout line endings",
       "file": "scripts/build-plugin.mjs",
       "tests": ["tests/plugin-bundle.test.mjs"],
+      "only": "^(?:bundle source bytes and modes ignore checkout line endings and tar umask)$",
       "from": "'-c', 'core.autocrlf=false', ",
       "to": ""
     },
@@ -29,6 +32,7 @@
       "label": "ADR-132: packaging inherits local tar permissions",
       "file": "scripts/build-plugin.mjs",
       "tests": ["tests/plugin-bundle.test.mjs"],
+      "only": "^(?:bundle source bytes and modes ignore checkout line endings and tar umask)$",
       "from": "'-c', 'tar.umask=0022', ",
       "to": ""
     }

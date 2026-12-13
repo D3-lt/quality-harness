@@ -107,28 +107,8 @@ func markdownFenceState(line string, active fenceState) (fenceState, bool) {
 
 // withoutHTMLComments is the visible part of one line plus the multiline comment state.
 func withoutHTMLComments(line string, active bool) (string, bool) {
-	var visible strings.Builder
-	offset := 0
-	for offset < len(line) {
-		if active {
-			c := strings.Index(line[offset:], "-->")
-			if c < 0 {
-				return visible.String(), true
-			}
-			active = false
-			offset += c + 3
-			continue
-		}
-		o := strings.Index(line[offset:], "<!--")
-		if o < 0 {
-			visible.WriteString(line[offset:])
-			break
-		}
-		visible.WriteString(line[offset : offset+o])
-		active = true
-		offset += o + 4
-	}
-	return visible.String(), active
+	part := grammar.WithoutHTMLComments(grammar.HTMLCommentIn{Line: line, Active: active})
+	return part.Visible, part.Active
 }
 
 // markdownTableCells is markdown_table_cells(line, backslash_parity=parity).

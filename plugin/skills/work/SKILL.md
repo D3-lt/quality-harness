@@ -5,10 +5,7 @@ description: Main-session coordinator for substantive development goals. Use whe
 
 # Work
 
-**Resolving `${CLAUDE_PLUGIN_ROOT}`.** Paths below use it. If it reaches you as
-literal text rather than a directory, this skill was loaded under its bare name
-from a personal skills directory — which is not a plugin, so the placeholder is
-never substituted there. Run `qh-root` and use what it prints in place of it.
+**Resolving `${CLAUDE_PLUGIN_ROOT}`.** If the placeholder is literal, use the path from `qh-root`.
 
 You are the main coordinator, not middleware that every child repeats. Classify once, freeze the
 goal and non-goals, then run only the stages justified by uncertainty and risk. Apply the installed
@@ -78,9 +75,7 @@ new mechanism. Ceremony grows with the lane, not with the change:
   "ready for gate": the branch goes to the landing step. "Done" is written only after the gate row.
 - **H (HOTFIX):** never held behind a record, review or the full suite; the follow-up is due the same day.
 
-The test budget (red once, no test runs while coding, commit per small step, a test name at most three
-runs, full suite once at the gate) is written once in `quality-harness:quality-policy`; apply it, do not
-restate it.
+Use the [test budget](../quality-policy/SKILL.md#test-budget) for every routed stage.
 
 **Classification is the decision, not a proposal.** Having classified, invoke the routed skill in
 the same turn. Do not present the classification for approval, and do not wait to be told the next
@@ -115,8 +110,8 @@ release) and the only landing writer.
 
 ## 3. Evidence before verdicts
 
-Each agent proves only its own change: the touched packages once, plus the repository-wide root rules, plus one mutant when non-test code changed. The coordinator—not the reviewer—runs that command after the final edit; the full suite, race and browser tests run once, at the gate (Landing). Capture an immutable object:
-final edit. Capture an immutable object:
+Each agent proves its own change. The coordinator runs the check after the final edit.
+Capture the observed evidence in an immutable object.
 
 ```text
 status: executed | unavailable
@@ -134,9 +129,9 @@ Before releasing a change to Quality Harness's corpus readers, use `/quality-har
 for the outside run. Have a peer on another platform run the readers over a corpus this repository
 does not own and return their output verbatim.
 For an explicit until-clean request, invoke `/quality-harness:review-ring` with this evidence. The workflow may make
-one minimal fix and then returns `revalidation-required`. Revalidate once with the touched packages
-and follow the returned `next` instruction to review the repair. Report any remaining material
-finding to the coordinator with its evidence.
+one minimal fix and then returns `revalidation-required`. Follow the
+[retry limits](../quality-policy/SKILL.md#retry-limits) and the returned `next` instruction.
+Report any remaining material finding to the coordinator with its evidence.
 
 ## 4. Delegation contract
 
@@ -169,9 +164,9 @@ Only these decisions inherently require the user:
 3. Merge, push, deploy, migration execution, or another externally consequential action not already
    authorized.
 
-Stop earlier for a missing business choice, authorization boundary, critical invariant, or the same
-failed stage after three evidence-backed attempts. Do not manufacture a spec/ADR gate for a bounded
-change.
+Stop for a missing business choice, authorization boundary or critical invariant. Use the
+[retry limits](../quality-policy/SKILL.md#retry-limits) when a stage fails.
+A bounded change needs no extra spec or ADR gate.
 
 Reversible (a branch, a door, a generation, a backup) goes without a question per step. A delete, a
 production write outside an agreed plan, or anything a user will feel waits for a human's word.

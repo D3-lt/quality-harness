@@ -5,10 +5,7 @@ description: Discover and write verifiable requirements before design or impleme
 
 # Spec Write
 
-**Resolving `${CLAUDE_PLUGIN_ROOT}`.** Paths below use it. If it reaches you as
-literal text rather than a directory, this skill was loaded under its bare name
-from a personal skills directory — which is not a plugin, so the placeholder is
-never substituted there. Run `qh-root` and use what it prints in place of it.
+**Resolving `${CLAUDE_PLUGIN_ROOT}`.** If the placeholder is literal, use the path from `qh-root`.
 
 Turn a fuzzy idea into a decision-ready, machine-verifiable spec: grill mints **facts** (falsifiable
 assertions bound to tests), not paragraphs. The most expensive failure is building the wrong thing
@@ -31,22 +28,9 @@ spec/ADR.
 
 ## Audit the class, not the instance
 
-A requirement discovered from one example is a rule about a class of inputs. A
-scenario written for the example passes for the example and says nothing about
-its siblings — which is exactly how a spec ships green and the bug reappears
-under a different name.
-
-For each Fact, before writing scenarios:
-
-1. **State the class the Fact governs.** "Any path the gate cannot read", not
-   "a missing file".
-2. **Enumerate the members** — the boundary values, the error shapes, the
-   platforms — with a query or a list, not from memory.
-3. **Write the scenario against the class**, and name the members it covers.
-   Where one member behaves differently, that is a second Fact, not a footnote.
-
-A Fact whose class you cannot state is not yet a requirement; it is one
-observation, and it should say so rather than pretending to generality.
+For each Fact apply the [class audit](../quality-policy/SKILL.md#class-audit).
+Enumerate boundary values, error shapes and platforms with a query. Name the members
+each scenario covers. Different behaviour requires a second Fact.
 
 ## The Fact lifecycle
 

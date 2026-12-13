@@ -296,6 +296,7 @@
       "tests": [
         "tests/one-ledger-reader.test.mjs"
       ],
+      "only": "^(?:both ledger files answer every row of the shared table the same|passedAlready and latestFastPass answer what ledgerPass answers)$",
       "from": "  if (lines.pop().trim()) return null\n  let latest = null",
       "to": "  lines.pop()\n  let latest = null"
     },
@@ -365,6 +366,7 @@
       "tests": [
         "tests/prose-pass.test.mjs"
       ],
+      "only": "^(?:the status line reads a pass carried to a prose-only tree, and not to one with other code)$",
       "from": "entry.after?.codeTree === carry.codeTree && ",
       "to": ""
     },

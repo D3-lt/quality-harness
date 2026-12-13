@@ -66,6 +66,7 @@
       "tests": [
         "tests/eval-fixture.test.mjs"
       ],
+      "only": "^(?:an unknown option is named, and --list asks nothing about a corpus)$",
       "from": "  const here = pluginRoot ?? path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'plugin')",
       "to": "  const here = pluginRoot ?? path.dirname(path.dirname(fileURLToPath(import.meta.url)))"
     }

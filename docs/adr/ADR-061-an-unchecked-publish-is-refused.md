@@ -1,7 +1,7 @@
 # ADR-061: Check evidence when publishing (ADR-130 retired automatic refusal)
 
 **Status:** Accepted
-**Current scope:** [ADR-130](ADR-130-checks-are-optional-tools.md) amended “An unchecked publish is refused”. The plugin allows an unchecked commit or push. Explicit checks still report what ran. The original decision and its execution history follow.
+**Current scope:** [ADR-130](ADR-130-checks-are-optional-tools.md) amended “An unchecked publish is refused”. The plugin allows an unchecked commit or push. Explicit checks still report what ran. The original decision and its execution history follow. Earlier changes to the retired publish rules appear in [ADR-066](ADR-066-git-refuses-an-unchecked-publish.md), [ADR-081](ADR-081-qh-check-reads-its-own-ledger.md), [ADR-086](ADR-086-a-fresh-repository-commit-is-not-refused.md), [ADR-088](ADR-088-evidence-is-read-against-its-writer.md) and [ADR-104](ADR-104-a-literal-path-commit-elsewhere.md).
 **Date:** 2026-09-22
 **Owner:** zy
 **Spec:** None — no spec stage. The owner chose, on 2026-09-22, to close the fail-open holes and to refuse an unchecked publish rather than only warn.

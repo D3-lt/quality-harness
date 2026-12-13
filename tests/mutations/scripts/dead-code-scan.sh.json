@@ -16,6 +16,7 @@
       "tests": [
         "tests/scan-overlay.test.mjs"
       ],
+      "only": "^(?:the dead-code scan presents staged additions and deletions to its scanners)$",
       "from": "  git ls-files -z --cached --others --exclude-standard |",
       "to": "  git archive HEAD | tar -xf - -C \"$scratch\"\n  git ls-files -z -m --others --exclude-standard |"
     }

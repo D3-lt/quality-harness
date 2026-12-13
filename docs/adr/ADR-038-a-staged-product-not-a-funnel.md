@@ -1,6 +1,7 @@
 # ADR-038: A staged product, not a funnel
 
 **Status:** Accepted
+**Current scope:** [ADR-053](ADR-053-a-false-advisory-is-not-a-finding.md) removed the PostToolUse notice for ordinary writes outside the harness.
 **Date:** 2026-09-09
 **Owner:** zy
 **Spec:** `docs/specs/2026-09-09-a-staged-product-not-a-funnel.md`

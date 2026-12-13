@@ -1,6 +1,7 @@
 // ADR-098 T1: every Codex run the plugin starts is built by one function, with stdin closed, killed at one budget, and
 // pinned to one model, and both Codex skills launch through it. Each property is asserted on the mechanism (the options a
 // run is handed, the argv it is given), and each check is shown failing on a dirty input (CLAUDE.md §4).
+import { setSuiteEnv } from './helpers/environment.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -12,7 +13,7 @@ import { CODEX_MODEL, CODEX_MODEL_ENV, CODEX_TIMEOUT_MS, MODEL_NAME, REVIEWS_FIL
 import { cloneStateDir } from '../plugin/scripts/event-log.mjs'
 
 // A developer's own override must not decide what these tests see.
-delete process.env[CODEX_MODEL_ENV]
+setSuiteEnv(CODEX_MODEL_ENV, undefined)
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const scratch = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'qh-codex-launch-')))

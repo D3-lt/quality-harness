@@ -1,6 +1,7 @@
 # ADR-016: A mutant earns its verdict
 
 **Status:** Accepted
+**Current scope:** [ADR-085](ADR-085-a-build-diagnostic-in-an-assertion-is-a-kill.md) distinguishes runner failures from diagnostics quoted inside a failed assertion.
 **Date:** 2026-08-31
 **Owner:** zy
 **Spec:** None — no spec stage

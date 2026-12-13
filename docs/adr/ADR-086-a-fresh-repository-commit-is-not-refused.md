@@ -1,6 +1,7 @@
 # ADR-086: A commit into a repository the command creates is not this checkout's publish
 
 **Status:** Accepted
+**Current scope:** [ADR-090](ADR-090-a-quoted-message-is-data.md) masked quoted commit messages. [ADR-093](ADR-093-a-literal-variable-directory-is-left-to-git.md) allowed literal directory variables. [ADR-104](ADR-104-a-literal-path-commit-elsewhere.md) covered absolute paths to other checkouts.
 **Date:** 2026-10-06
 **Owner:** Zy
 **Spec:** None — no spec stage; the owner asked on 2026-10-06 for the scratch-repository false refusal (docs/BACKLOG.md, ADR-074's leftovers, "A candidate false refusal in the publish hook") to be exempted

@@ -1,6 +1,7 @@
 # ADR-035: A confident claim is checked against what ran, and every verdict is counted
 
 **Status:** Accepted
+**Current scope:** [ADR-060](ADR-060-advisories-react-to-observed-events.md) changed the claim ledger format. [ADR-096](ADR-096-turn-end-findings-reach-the-agent.md) corrected who sees the Stop message.
 **Date:** 2026-09-04
 **Owner:** zy
 **Spec:** None — no spec stage; the requirement is the measured finding in `docs/research/2026-08-28-verification-is-the-bottleneck.md` §2 and §11

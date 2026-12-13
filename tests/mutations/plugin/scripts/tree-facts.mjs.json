@@ -8,7 +8,7 @@
       ],
       "from": "  return Number.isSafeInteger(configured) && configured > 0 ? configured : OBSERVE_BUDGET_MS",
       "to": "  return OBSERVE_BUDGET_MS",
-      "only": "budget is read|could not be observed"
+      "only": "^(?:observe\\(\\)'s budget is read from the environment, and nonsense keeps the default)$"
     },
     {
       "label": "BACKLOG §319 H: a start that could not look is a baseline",
@@ -46,6 +46,7 @@
       "tests": [
         "tests/identity-memo.test.mjs"
       ],
+      "only": "^(?:the memo is per directory: two directories in one process are two answers|no question about the tree is memoised: a status asked twice around a write sees the write)$",
       "from": "if (identityAnswers.has(key)) return identityAnswers.get(key)",
       "to": "if (false) return identityAnswers.get(key)"
     },
@@ -55,6 +56,7 @@
       "tests": [
         "tests/identity-memo.test.mjs"
       ],
+      "only": "^(?:the memo is per directory: two directories in one process are two answers|a link repointed at another repository between two asks is another directory, not the old answer|a path git is given that does not resolve is asked about, never answered from a directory it was spelled near)$",
       "from": "const key = `${resolved}\\0${args.join('\\0')}`",
       "to": "const key = `${args.join('\\0')}`"
     },
@@ -64,6 +66,7 @@
       "tests": [
         "tests/identity-memo.test.mjs"
       ],
+      "only": "^(?:no question about the tree is memoised: a status asked twice around a write sees the write)$",
       "from": "const tree = git(['write-tree'], env).out",
       "to": "const tree = identity(['write-tree']).out"
     },
@@ -73,6 +76,7 @@
       "tests": [
         "tests/identity-memo.test.mjs"
       ],
+      "only": "^(?:a link repointed at another repository between two asks is another directory, not the old answer)$",
       "from": "const key = `${resolved}\\0${args.join('\\0')}`",
       "to": "const key = `${String(directory)}\\0${args.join('\\0')}`"
     },

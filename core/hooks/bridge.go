@@ -12,10 +12,17 @@ func RunBridge(tool string, args []string) int {
 	case "branch-state":
 		return RunBranchState(args, os.Stdin, os.Stdout)
 	case "shell-hook":
-		if len(args) > 1 && args[0] == shkFactsGate && args[1] == "--batch" {
-			return runArtifactBatch(os.Stdin, os.Stdout, os.Stderr, len(args) > 2 && args[2] == "--landing")
+		// A source checkout may still have the previous release. Its
+		// single-script bridge rejects --edit instead of silently running
+		// only the first of two gate names.
+		if len(args) == 3 && args[0] == "--edit" && args[1] == shkFactsGate && args[2] == "post-edit-check.sh" {
+			return runEditHooks(os.Stdin, os.Stdout, os.Stderr)
 		}
-		if shkNative(args) {
+		if len(args) > 1 && args[0] == shkFactsGate && args[1] == "--batch" &&
+			(len(args) == 2 || len(args) == 3 && args[2] == "--landing") {
+			return runArtifactBatch(os.Stdin, os.Stdout, os.Stderr, len(args) == 3)
+		}
+		if shkNative(args) && len(args) == 1 {
 			return RunShellHookNative(args[0], os.Stdin, os.Stdout, os.Stderr)
 		}
 		name := "<missing>"

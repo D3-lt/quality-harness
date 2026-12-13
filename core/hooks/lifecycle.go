@@ -609,6 +609,20 @@ func (h *hookRun) handle() {
 
 // Run is `qh hook <event>`: the payload on stdin, the answer on stdout and stderr, exit 0 whatever it found.
 func Run(stdin io.Reader, stdout, stderr io.Writer) int {
+	return runHook(stdin, stdout, stderr, (*hookRun).handle)
+}
+
+// RunGuards is the core profile's one PreToolUse registration. It shares the
+// full hook's input and output contracts, without starting a session log.
+func RunGuards(stdin io.Reader, stdout, stderr io.Writer) int {
+	return runHook(stdin, stdout, stderr, func(h *hookRun) {
+		if h.event == "PreToolUse" {
+			h.preToolGuard(false)
+		}
+	})
+}
+
+func runHook(stdin io.Reader, stdout, stderr io.Writer, handle func(*hookRun)) int {
 	rememberStatus()
 	started := time.Now()
 	raw, _ := io.ReadAll(stdin)
@@ -640,7 +654,7 @@ func Run(stdin io.Reader, stdout, stderr io.Writer) int {
 			}
 		}
 	}()
-	h.handle()
+	handle(h)
 	return 0
 }
 

@@ -278,6 +278,7 @@
       "tests": [
         "tests/archive-not-in-flight.test.mjs"
       ],
+      "only": "^(?:a retired record governs only if the archive catalog says it still does|a catalog that does not establish a record's effect leaves it UNPROVEN, never governing)$",
       "from": "    const status = archived?.unproven ? `frozen, effect UNPROVEN — ${archived.unproven}` : retired ? effect : recordStatus(text)",
       "to": "    const status = archived?.unproven ? `frozen, effect UNPROVEN — ${archived.unproven}` : recordStatus(text)"
     },
@@ -287,6 +288,7 @@
       "tests": [
         "tests/archive-not-in-flight.test.mjs"
       ],
+      "only": "^(?:a catalog that does not establish a record's effect leaves it UNPROVEN, never governing)$",
       "from": "  if (effects.length === 0) return { unproven: 'its archive catalog has no row that links to it' }",
       "to": "  if (effects.length === 0) return null"
     },
@@ -296,6 +298,7 @@
       "tests": [
         "tests/archive-not-in-flight.test.mjs"
       ],
+      "only": "^(?:a catalog that does not establish a record's effect leaves it UNPROVEN, never governing)$",
       "from": "  if (effects.length > 1) return { unproven: 'its archive catalog lists it more than once' }",
       "to": "  if (false) return { unproven: '' }"
     },
@@ -305,6 +308,7 @@
       "tests": [
         "tests/archive-not-in-flight.test.mjs"
       ],
+      "only": "^(?:a catalog that does not establish a record's effect leaves it UNPROVEN, never governing)$",
       "from": "const ARCHIVE_EFFECT = /^(?:governing|withdrawn|superseded by \\S.*)$/i",
       "to": "const ARCHIVE_EFFECT = /./"
     },
@@ -314,6 +318,7 @@
       "tests": [
         "tests/archive-not-in-flight.test.mjs"
       ],
+      "only": "^(?:a retired record governs only if the archive catalog says it still does|a catalog that does not establish a record's effect leaves it UNPROVEN, never governing|an UNPROVEN record is named where its paths are edited, and PARTIAL hides nothing else|work-next does not offer a record in the frozen archive for retirement|archive discovery bounds work on unrelated tracked files as records are added)$",
       "from": "    let rows = null\n    const readme = listedReadme(directory,\n      readmes.get(directory) ?? [],",
       "to": "    let rows = null\n    const readme = listedReadme(directory,\n      readmes.get(directory) ?? ['README.md'],"
     },
@@ -333,6 +338,7 @@
       "tests": [
         "tests/archive-not-in-flight.test.mjs"
       ],
+      "only": "^(?:a retired record governs only if the archive catalog says it still does|a catalog that does not establish a record's effect leaves it UNPROVEN, never governing)$",
       "from": "            const target = path.resolve(directory, ...href.split('/'))",
       "to": "            const target = file"
     },
@@ -342,6 +348,7 @@
       "tests": [
         "tests/archive-not-in-flight.test.mjs"
       ],
+      "only": "^(?:a catalog that does not establish a record's effect leaves it UNPROVEN, never governing)$",
       "from": "    if (line[index] === '\\\\' && line[index + 1] === '|') { cell += '|'; index += 1 }",
       "to": "    if (false) { cell += '|'; index += 1 }"
     },
@@ -361,6 +368,7 @@
       "tests": [
         "tests/archive-not-in-flight.test.mjs"
       ],
+      "only": "^(?:a catalog that does not establish a record's effect leaves it UNPROVEN, never governing)$",
       "from": "            const href = link[1].split('#')[0]",
       "to": "            const href = link[1]"
     },
@@ -370,6 +378,7 @@
       "tests": [
         "tests/archive-not-in-flight.test.mjs"
       ],
+      "only": "^(?:a catalog that does not establish a record's effect leaves it UNPROVEN, never governing|which README a directory's archive marker is read from: every cell of the table|an UNPROVEN record is named where its paths are edited, and PARTIAL hides nothing else)$",
       "from": ".includes(ARCHIVE_LIFECYCLE_LINE) ? README_UNKNOWN : null } catch",
       "to": ".includes(ARCHIVE_LIFECYCLE_LINE) ? null : null } catch"
     },
@@ -379,6 +388,7 @@
       "tests": [
         "tests/archive-not-in-flight.test.mjs"
       ],
+      "only": "^(?:a catalog that does not establish a record's effect leaves it UNPROVEN, never governing)$",
       "from": "            if (!/^(?:\\.\\.?\\/)*[A-Za-z0-9._-]+(?:\\/[A-Za-z0-9._-]+)*$/.test(href)) continue",
       "to": "            if (!href) continue"
     },
@@ -398,6 +408,7 @@
       "tests": [
         "tests/archive-not-in-flight.test.mjs"
       ],
+      "only": "^(?:a catalog that does not establish a record's effect leaves it UNPROVEN, never governing|which README a directory's archive marker is read from: every cell of the table)$",
       "from": "return read(path.join(directory, spellings[0])).split(/\\r?\\n/).includes(ARCHIVE_LIFECYCLE_LINE) ? README_UNKNOWN",
       "to": "return read(path.join(directory, spellings[0])).length >= 0 ? README_UNKNOWN"
     },
@@ -407,6 +418,7 @@
       "tests": [
         "tests/archive-not-in-flight.test.mjs"
       ],
+      "only": "^(?:which README a directory's archive marker is read from: every cell of the table)$",
       "from": "  if (spellings.length > 1) return README_UNKNOWN",
       "to": "  void 0"
     },
@@ -446,6 +458,7 @@
       "tests": [
         "tests/archive-not-in-flight.test.mjs"
       ],
+      "only": "^(?:which README a directory's archive marker is read from: every cell of the table)$",
       "from": "  if (spellings.length > 1) return README_UNKNOWN\n  if (spellings[0] === 'README.md') return path.join(directory, 'README.md')",
       "to": "  if (spellings.includes('README.md')) return path.join(directory, 'README.md')\n  if (spellings.length > 1) return README_UNKNOWN"
     },

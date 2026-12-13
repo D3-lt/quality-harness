@@ -1,6 +1,7 @@
 # ADR-023: Reuse a mutation verdict only when nothing it rests on has changed
 
 **Status:** Accepted
+**Current scope:** [ADR-146](ADR-146-a-pin-landing-is-not-re-mutated.md) exempts a marketplace pin landing from a second mutation run.
 **Date:** 2026-09-02
 **Owner:** zy
 **Spec:** None — no spec stage

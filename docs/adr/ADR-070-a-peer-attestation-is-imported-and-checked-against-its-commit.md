@@ -1,6 +1,7 @@
 # ADR-070: A peer's attestation is imported, and checked against its commit
 
 **Status:** Accepted
+**Current scope:** [ADR-089](ADR-089-the-probe-says-what-it-did-not-compare.md) added `look` and `notCompared` to the attestation.
 **Date:** 2026-09-27
 **Owner:** Zy
 **Spec:** None — no spec stage; BACKLOG §301 Stage 5 (finding to fixture), its `attest-import` item

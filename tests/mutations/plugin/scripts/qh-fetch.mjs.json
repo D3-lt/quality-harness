@@ -6,6 +6,7 @@
       "tests": [
         "tests/qh-fetch.test.mjs"
       ],
+      "only": "^(?:a checksum mismatch, wrong version, missing manifest entry, and unsupported platform never install)$",
       "from": "if (sha256(bytes) !== expected)",
       "to": "if (false)"
     },
@@ -15,6 +16,7 @@
       "tests": [
         "tests/qh-fetch.test.mjs"
       ],
+      "only": "^(?:a checksum mismatch, wrong version, missing manifest entry, and unsupported platform never install)$",
       "from": "if (answer.error || answer.status !== 0 || String(answer.stdout).trim() !== `qh version ${version}`)",
       "to": "if (false)"
     },
@@ -24,6 +26,7 @@
       "tests": [
         "tests/qh-fetch.test.mjs"
       ],
+      "only": "^(?:SessionStart installs only this release and platform after checksum and version verification|run by hand, qh-fetch says where the core is and why there; run by the launcher it says nothing)$",
       "from": "if (verifiedCore(binary)) return { binary, installed: false }",
       "to": "if (false) return { binary, installed: false }"
     },

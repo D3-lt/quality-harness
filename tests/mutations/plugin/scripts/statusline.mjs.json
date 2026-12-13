@@ -134,6 +134,7 @@
       "tests": [
         "tests/statusline.test.mjs"
       ],
+      "only": "^(?:the CI piece reads the hook's cache: green, red with a count, running, stale, unknown, and absent \\(BACKLOG §137\\))$",
       "from": "  if (age > CI_STALE_MS) return { state: 'stale', ageMinutes: Math.round(age / 60_000) }",
       "to": "  if (false) return { state: 'stale', ageMinutes: Math.round(age / 60_000) }"
     },
@@ -143,6 +144,7 @@
       "tests": [
         "tests/statusline.test.mjs"
       ],
+      "only": "^(?:the CI piece reads the hook's cache: green, red with a count, running, stale, unknown, and absent \\(BACKLOG §137\\))$",
       "from": "  if (ci.conclusion === 'success') return { state: 'green', sha: ci.sha }",
       "to": "  return { state: 'green', sha: ci.sha }"
     },

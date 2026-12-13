@@ -386,6 +386,7 @@
       "tests": [
         "tests/chaos-315-mutate-catalogue.test.mjs"
       ],
+      "only": "^(?:adr-lint calls an Enforced-by pointer UNPROVEN over a catalogue it cannot read, and never raises)$",
       "from": "    strict = any(rel != \"tests/mutations.json\" for rel, _ in files)",
       "to": "    strict = True"
     },
@@ -395,6 +396,7 @@
       "tests": [
         "tests/catalogue-readers-review.test.mjs"
       ],
+      "only": "^(?:adr-lint does not resolve a label from a per-source catalogue the campaign refuses)$",
       "from": "    strict = any(rel != \"tests/mutations.json\" for rel, _ in files)",
       "to": "    strict = False"
     },
@@ -574,6 +576,7 @@
       "tests": [
         "tests/duplicate-record-number.test.mjs"
       ],
+      "only": "^(?:a record whose number another record carries is named, as advice, from either side)$",
       "from": "    others = sorted(path.name for path, number in records if number == mine and path.name != adr_path.name)",
       "to": "    others = []"
     },
@@ -583,6 +586,7 @@
       "tests": [
         "tests/duplicate-record-number.test.mjs"
       ],
+      "only": "^(?:a record whose number another record carries is named, as advice, from either side)$",
       "from": "    others = sorted(path.name for path, number in records if number == mine and path.name != adr_path.name)",
       "to": "    others = sorted(path.name for path, number in records if path.name != adr_path.name)"
     },
@@ -592,6 +596,7 @@
       "tests": [
         "tests/duplicate-record-number.test.mjs"
       ],
+      "only": "^(?:a record whose number another record carries is named, as advice, from either side)$",
       "from": "    check_duplicate_number(adr, root, tracked, errors)\n",
       "to": "\n"
     },
@@ -731,6 +736,7 @@
       "tests": [
         "tests/evidence-chain.test.mjs"
       ],
+      "only": "^(?:a failing acceptance is recorded as failing, with the output that failed|a done row is the row's own task, not the tasks it depends on)$",
       "from": "        found = next(((i, m) for i, c in enumerate(cells)",
       "to": "        found = next(((i, m) for i, c in enumerate(cells[:1])"
     },

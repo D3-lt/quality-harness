@@ -154,6 +154,11 @@ func (v *run) lockForRun(code int) (string, error) {
 	return site.suffix(snap)
 }
 
+const (
+	relockCommand      = "adr-verify --relock"
+	replaceLockCommand = relockCommand + " --replace-hashes"
+)
+
 func (v *run) relock() int {
 	start := time.Now()
 	site := v.lockSite()
@@ -170,10 +175,10 @@ func (v *run) relock() int {
 	if len(unread) > 0 {
 		return v.fail("could not read %s — UNPROVEN: the file is there, but not as UTF-8 text, or not openable by this process, so a lock taken now would hash nothing for its tests and leave them unlocked. Make it readable, then relock.", strings.Join(slices.Sorted(maps.Keys(unread)), ", "))
 	}
-	kind, first := "relock", "adr-verify --relock"
+	kind, first := "relock", relockCommand
 	if v.opts.has("--replace-hashes") {
 		kind = "replace"
-		first += " --replace-hashes"
+		first = replaceLockCommand
 	} else {
 		check := site.world.CompareRelock(checksio.CompareRelockIn{VLog: site.vlog, Tests: tests, Current: snap})
 		if check.Unreadable {

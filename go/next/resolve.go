@@ -14,29 +14,29 @@ import (
 // Where the tasks are and who owns them (adr-next 1278-1313, 1340-1454, 1505-1571).
 
 // resolveTasksDir is resolve_tasks_dir: the tasks directory a caller meant, "" for None.
-func (r *run) resolveTasksDir(target string) string {
+func (r *run) resolveTasksDir(target string) (string, error) {
 	if r.isDir(target) {
 		if nested := pyJoin(target, "tasks"); r.isDir(nested) {
-			return nested
+			return nested, nil
 		}
-		return target
+		return target, nil
 	}
 	if !r.isFile(target) {
-		return ""
+		return "", nil
 	}
 	parent, stem := pyParent(target), pyStem(pyName(target))
 	for _, c := range []string{pyJoin(parent, "tasks"), pyJoin(pyJoin(parent, stem), "tasks")} {
 		if r.isDir(c) {
-			return c
+			return c, nil
 		}
 	}
 	owns, ok := recordNumber(stem, false)
 	if !ok {
-		return ""
+		return "", nil
 	}
 	list, err := r.env.ListDir(corpus.ListDirIn{Path: parent})
 	if err != nil {
-		return ""
+		return "", err
 	}
 	for _, e := range list.Entries {
 		sibling := pyJoin(parent, e.Name)
@@ -44,10 +44,10 @@ func (r *run) resolveTasksDir(target string) string {
 			continue
 		}
 		if theirs, ok := recordNumber(e.Name, false); ok && theirs == owns && r.isDir(pyJoin(sibling, "tasks")) {
-			return pyJoin(sibling, "tasks")
+			return pyJoin(sibling, "tasks"), nil
 		}
 	}
-	return ""
+	return "", nil
 }
 
 // recordUndecided is record_undecided: nil when the Status is unknown, else whether it is not governing.
@@ -187,7 +187,7 @@ func (r *run) corpusRecords(target string) ([]corpusRecord, []unreadableRecord) 
 			unreadable = append(unreadable, unreadableRecord{e.Name, osReason(err)})
 			continue
 		}
-		tasksDir := r.resolveTasksDir(child)
+		tasksDir, _ := r.resolveTasksDir(child) // child is a directory, so no sibling lookup
 		if tasksDir == "" {
 			continue
 		}

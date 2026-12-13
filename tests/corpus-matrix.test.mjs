@@ -216,8 +216,10 @@ for (const [name, dir] of corpora) {
     assert.ok(!/ADR-00\?/.test(everything), `${name}: no reader prints ADR-00? as a record id`)
     assert.ok(!everything.includes(scratch), `${name}: the report names no absolute path (§6)`)
   }
-  // A test name is a plain literal (CLAUDE.md), so a task's Tests table can name the one that runs:
-  // go-module's carries ADR-089 T1's `uncoveredReadySpecs`. Every other corpus keeps the discovered name.
+  // ADR-089 locks the go-module callback. The other literal names let the
+  // mutation runner target the corpus that exposed the fault (ADR-072).
   if (name === 'go-module') test('corpus go-module: every reader answers as reviewed, through a symlink', () => { answersAsReviewed() })
+  else if (name === 'ansible-nested-fixtures') test('corpus ansible-nested-fixtures: every reader answers as reviewed, through a symlink', answersAsReviewed)
+  else if (name === 'dated-archive') test('corpus dated-archive: every reader answers as reviewed, through a symlink', answersAsReviewed)
   else test(`corpus ${name}: every reader answers as reviewed, through a symlink`, answersAsReviewed)
 }

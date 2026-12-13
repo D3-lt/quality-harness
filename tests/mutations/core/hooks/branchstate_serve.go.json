@@ -36,6 +36,7 @@
       "tests": [
         "tests/branch-state-native.test.mjs"
       ],
+      "only": "^(?:the native branch state says what the Node one says in every locked scenario|a missing snapshot is collected, written, then served|a fresh hit is said, an unchanged or dirty-count-only one is not|an unknown is said once, then as the head and one word|a due snapshot whose HEAD moved says so \\(Decision 2 path\\)|the session's own commit is not news)$",
       "from": "\tif e.brief && key == nil && truthy(e.previous) && !permanent &&",
       "to": "\tif false &&"
     },
@@ -45,6 +46,7 @@
       "tests": [
         "tests/branch-state-native.test.mjs"
       ],
+      "only": "^(?:the native branch state says what the Node one says in every locked scenario|a red run is said in full, then as the one unchanged line|no GitHub remote is said once per session)$",
       "from": "\tif key != nil && strict(get(e.previous, \"redKey\"), key) {",
       "to": "\tif false {"
     },
@@ -54,6 +56,7 @@
       "tests": [
         "tests/branch-state-native.test.mjs"
       ],
+      "only": "^(?:the native branch state says what the Node one says in every locked scenario|a due snapshot whose HEAD moved says so \\(Decision 2 path\\))$",
       "from": "var bsRefreshBudgetMs = 2000.0",
       "to": "var bsRefreshBudgetMs = 8000.0"
     },
@@ -63,6 +66,7 @@
       "tests": [
         "tests/branch-state-native.test.mjs"
       ],
+      "only": "^(?:the native branch state says what the Node one says in every locked scenario|a due snapshot whose HEAD moved says so \\(Decision 2 path\\)|the session's own commit is not news)$",
       "from": "\t\tif bsPastShowCap(now - get(previous, \"at\").(float64)) {",
       "to": "\t\tif bsWriter(hintStore)(O(\"at\", started, \"key\", key, \"state\", state)); bsPastShowCap(now - get(previous, \"at\").(float64)) {"
     },
@@ -72,6 +76,7 @@
       "tests": [
         "tests/branch-state-native.test.mjs"
       ],
+      "only": "^(?:the native branch state says what the Node one says in every locked scenario|the session's own commit is not news)$",
       "from": "\treturn bsUnchangedButOwnCommits(get(previous, \"saidState\"), state, float64(len(walked)))",
       "to": "\treturn false"
     },

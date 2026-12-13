@@ -4,6 +4,7 @@
       "label": "test-locks prints UTF-8 on a cp1252 console",
       "file": "scripts/test-locks.py",
       "tests": ["tests/test-locks-cp1252.test.mjs"],
+      "only": "^(?:test-locks prints its grouped lines on a cp1252 console)$",
       "from": "        _s.reconfigure(encoding=\"utf-8\", errors=\"replace\")",
       "to": "        pass"
     },
@@ -11,6 +12,7 @@
       "label": "test-locks reads a broken task under a golden tree",
       "file": "scripts/test-locks.py",
       "tests": ["tests/negative-fixtures.test.mjs"],
+      "only": "^(?:test-locks skips a broken task under a golden tree and still names a real lock)$",
       "from": "        if record.under_uninteresting_directory(rel):",
       "to": "        if False:"
     },
@@ -18,6 +20,7 @@
       "label": "test-locks skips a task under a golden tree without saying so",
       "file": "scripts/test-locks.py",
       "tests": ["tests/negative-fixtures.test.mjs"],
+      "only": "^(?:test-locks skips a broken task under a golden tree and still names a real lock)$",
       "from": "    if skipped:",
       "to": "    if False:"
     }

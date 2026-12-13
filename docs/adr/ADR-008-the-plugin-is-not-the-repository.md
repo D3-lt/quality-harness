@@ -1,6 +1,7 @@
 # ADR-008: Ship the plugin, not the repository
 
 **Status:** Accepted
+**Current scope:** [ADR-027](ADR-027-the-harness-ships-an-operating-surface.md) included the plugin README. [ADR-132](ADR-132-the-installed-plugin-includes-its-go-core.md) switched marketplace delivery to the verified release bundle.
 **Date:** 2026-08-28
 **Owner:** zy
 **Spec:** None — no spec stage

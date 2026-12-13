@@ -5,10 +5,7 @@ description: Operate the harness itself — what is actually installed, whether 
 
 # Operating the harness
 
-**Resolving `${CLAUDE_PLUGIN_ROOT}`.** Paths below use it. If it reaches you as
-literal text rather than a directory, this skill was loaded under its bare name
-from a personal skills directory — which is not a plugin, so the placeholder is
-never substituted there. Run `qh-root` and use what it prints in place of it.
+**Resolving `${CLAUDE_PLUGIN_ROOT}`.** If the placeholder is literal, use the path from `qh-root`.
 
 **Ask, do not remember.** Everything countable about an install is a command away:
 
@@ -76,7 +73,7 @@ so use the gate that ran to decide what needs fixing.
 
 The other direction is the same defect: instructing an agent that advice is
 skippable trains it to filter `advice:` out of the output and then claim the gate
-was clean. That is a false statement about the gate (BACKLOG §152). Read every
+was clean. That misreports the result. Read every
 advise line. Act on it in the READY lane; a PoC lists the advice and moves on. Name it dangling only when a human decision is required this turn cannot invent. "The gate did not block" is not
 "I did not need to look."
 

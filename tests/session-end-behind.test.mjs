@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { setTimeout as sleep } from 'node:timers/promises'
+import { waitForChange } from './helpers/wait-for-change.mjs'
 import { fileURLToPath } from 'node:url'
 
 const lifecycle = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'helpers', 'node-hooks', 'lifecycle.mjs')
@@ -32,33 +32,24 @@ function box(label) {
   return { top, place, end, rows, clean }
 }
 
-async function until(probe, what) {
-  const deadline = Date.now() + 60_000
-  while (Date.now() < deadline) {
-    const found = probe()
-    if (found) return found
-    await sleep(100)
-  }
-  assert.fail(`${what} within 60 s`)
-}
-
 test('SessionEnd returns before its work, and hands its input to a detached copy of the hook', async () => {
   const { top, place, end, clean } = box('runner')
   try {
     // A stand-in runner that waits for the test's word, so the hook's return is seen while the work has not started.
     const runner = path.join(top, 'runner.mjs')
     writeFileSync(runner, [
-      "import { existsSync, writeFileSync } from 'node:fs'",
+      "import { existsSync, renameSync, writeFileSync } from 'node:fs'",
       'const dir = process.env.FAKE_END_DIR',
-      'const deadline = Date.now() + 60_000',
-      "while (!existsSync(`${dir}/go`) && Date.now() < deadline) await new Promise(done => setTimeout(done, 50))",
-      "writeFileSync(`${dir}/ran.json`, JSON.stringify({ argv: process.argv.slice(2), input: JSON.parse(process.env.QUALITY_HARNESS_HOOK_INPUT ?? 'null') }))",
+      `import { waitForChange } from '${new URL('./helpers/wait-for-change.mjs', import.meta.url)}'`,
+      "await waitForChange(dir, () => existsSync(`${dir}/go`), 'the release file', 60_000)",
+      "writeFileSync(`${dir}/ran.tmp`, JSON.stringify({ argv: process.argv.slice(2), input: JSON.parse(process.env.QUALITY_HARNESS_HOOK_INPUT ?? 'null') }))",
+      "renameSync(`${dir}/ran.tmp`, `${dir}/ran.json`)",
     ].join('\n'))
     const run = end('behind-runner', { QUALITY_HARNESS_SESSION_END_RUNNER: runner, FAKE_END_DIR: top })
     assert.equal(run.status, 0, run.stderr)
     assert.equal(existsSync(path.join(top, 'ran.json')), false, 'the hook returned while its copy was still waiting')
     writeFileSync(path.join(top, 'go'), '')
-    const ran = await until(() => existsSync(path.join(top, 'ran.json')) && JSON.parse(readFileSync(path.join(top, 'ran.json'), 'utf8')), 'the copy ran')
+    const ran = await waitForChange(top, () => existsSync(path.join(top, 'ran.json')) && JSON.parse(readFileSync(path.join(top, 'ran.json'), 'utf8')), 'the copy ran')
     assert.deepEqual(ran.argv, ['--session-end'])
     assert.equal(ran.input.hook_event_name, 'SessionEnd')
     assert.equal(ran.input.session_id, 'behind-runner')
@@ -71,7 +62,7 @@ test('the detached copy writes the session row, and inline or with no data home 
   try {
     const run = end('behind-real')
     assert.equal(run.status, 0, run.stderr)
-    const row = await until(() => rows().find(entry => entry.session === 'behind-real'), 'the row the detached copy writes')
+    const row = await waitForChange(top, () => rows().find(entry => entry.session === 'behind-real'), 'the row the detached copy writes')
     assert.equal(row.reason, 'prompt_input_exit')
     // DIRTY twins: inline, the hook's own stderr is where a failure is said (a data home that is a file cannot be written,
     // and only a hook that did the work itself can say so); with no data home it is said here, not in a copy nobody reads.

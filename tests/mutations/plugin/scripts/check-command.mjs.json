@@ -156,6 +156,7 @@
       "tests": [
         "tests/lifecycle.test.mjs"
       ],
+      "only": "^(?:a project that declares its check is asked for that check|every command this harness OFFERS, it also accepts as evidence)$",
       "from": "  const declared = declaredCheckCommand(root)",
       "to": "  const declared = null && declaredCheckCommand(root)"
     },

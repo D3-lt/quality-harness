@@ -216,6 +216,36 @@ func ignoredPaths(w checksio.World, cands []string) (map[string]string, bool) {
 	return found, true
 }
 
+// compactTask changes only missing-field advice. An ambiguous declaration
+// leaves the standard checks in place.
+func compactTask(name, text string, errs *report.Findings) bool {
+	const key = "**Format:**"
+	if !strings.Contains(text, key) {
+		return false
+	}
+	lines := splitlines(text)
+	if front := grammar.FrontmatterClose(grammar.FrontmatterCloseIn{Lines: lines}); front.Found {
+		lines = lines[front.Index+1:]
+	}
+	seen, comment := false, false
+	for _, line := range grammar.UnfencedLines(grammar.UnfencedIn{Lines: lines}).Lines {
+		visible, inComment := withoutHTMLComments(line, comment)
+		comment = inComment
+		if hashHeading.MatchString(strings.TrimLeft(visible, " \t")) {
+			break
+		}
+		if !strings.HasPrefix(visible, key) {
+			continue
+		}
+		if seen || line != visible || strings.TrimRight(line, " \t") != key+" compact" {
+			errs.Advise(name + ": use **Format:** compact once in the task header to opt in. Standard checks apply.")
+			return false
+		}
+		seen = true
+	}
+	return seen
+}
+
 // CheckTask is check_task(path, all_stems, errors, root, tracked).
 func CheckTask(in CheckIn) CheckOut {
 	errs, name, text := in.Errors, in.Name, in.Text
@@ -229,7 +259,13 @@ func CheckTask(in CheckIn) CheckOut {
 		checkStepProofMap(name, text, secs, errs)
 	}
 	checkPathLength(name, in.Rel, in.World.Root != "", errs)
-	for _, s := range taskSections {
+	compact := compactTask(name, text, errs)
+	sections, headers := taskSections, taskHeaders
+	if compact {
+		sections = []string{"Goal", "Affected Files", "Acceptance", "Tests", "Verification Log", "Mutation Log"}
+		headers = nil
+	}
+	for _, s := range sections {
 		if _, ok := secs[s]; !ok {
 			errs.Advise(fmt.Sprintf("%s: missing section ## %s", name, s))
 		}
@@ -238,7 +274,7 @@ func CheckTask(in CheckIn) CheckOut {
 	addFindings(errs, f)
 	addFindings(errs, checks.CheckUnterminatedFence(checks.FenceIn{Name: name, Text: text, Blocking: true}))
 	addFindings(errs, checks.CheckConflictMarkers(checks.FenceIn{Name: name, Text: text, Blocking: true}))
-	for _, h := range taskHeaders {
+	for _, h := range headers {
 		if _, ok := headerVal(text, h); !ok {
 			errs.Advise(fmt.Sprintf("%s: missing **%s:** header", name, h))
 		}
@@ -351,7 +387,9 @@ func CheckTask(in CheckIn) CheckOut {
 		}
 	}
 	if len(steps) == 0 {
-		errs.Advise(name + ": Ordered Steps has no '1.' numbered step — step 1 must establish the failing test (TDD red)")
+		if _, present := secs["Ordered Steps"]; !compact || present {
+			errs.Advise(name + ": Ordered Steps has no '1.' numbered step — step 1 must establish the failing test (TDD red)")
+		}
 	} else if findWord(steps[0], []string{"tests", "test", "red", "fails", "failed", "failing", "failure", "fail"}, true) < 0 {
 		errs.Advise(fmt.Sprintf("%s: Ordered Steps step 1 must establish the failing test (TDD red) — currently: %s", name, clipped(pyStrip(steps[0]), 80)))
 	}

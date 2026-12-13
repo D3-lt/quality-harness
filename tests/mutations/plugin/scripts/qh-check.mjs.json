@@ -78,6 +78,7 @@
       "label": "ADR-100 T2: a measured option is accepted negated too (verification review of 7eb7be00)",
       "file": "plugin/scripts/qh-check.mjs",
       "tests": ["tests/qh-check-commit.test.mjs"],
+      "only": "^(?:a signing flag takes no next word, and a pathspec is still refused|an abbreviated or unknown long option is refused|every whole git commit option that keeps the index is accepted, as itself and negated)$",
       "from": "COMMIT_INDEX_BASE.flatMap(base => [`--${base}`, `--no-${base}`])",
       "to": "COMMIT_INDEX_BASE.map(base => `--${base}`)"
     },
@@ -85,6 +86,7 @@
       "label": "ADR-100 T2: a long option is a whole name this command knows (Codex review of ce54814c)",
       "file": "plugin/scripts/qh-check.mjs",
       "tests": ["tests/qh-check-commit.test.mjs"],
+      "only": "^(?:an abbreviated or unknown long option is refused)$",
       "from": "      if (!COMMIT_INDEX_LONG.has(name)) return",
       "to": "      if (false) return"
     },
@@ -92,6 +94,7 @@
       "label": "ADR-100 T2: only a run the ledger certifies is committed",
       "file": "plugin/scripts/qh-check.mjs",
       "tests": ["tests/qh-check-commit.test.mjs"],
+      "only": "^(?:a check that stages a file while it runs is not committed)$",
       "from": "  if (!certified) {",
       "to": "  if (false) {"
     },
@@ -99,6 +102,7 @@
       "label": "ADR-100 T2: -S takes its key attached, not the next word",
       "file": "plugin/scripts/qh-check.mjs",
       "tests": ["tests/qh-check-commit.test.mjs"],
+      "only": "^(?:a signing flag takes no next word, and a pathspec is still refused)$",
       "from": "        if (flag === 'S' || flag === 'u') break",
       "to": "        if (flag === 'u') break"
     },
@@ -106,6 +110,7 @@
       "label": "ADR-100 T2: a red check never reaches git commit",
       "file": "plugin/scripts/qh-check.mjs",
       "tests": ["tests/qh-check-commit.test.mjs"],
+      "only": "^(?:a red check never reaches git commit and its exit code is the check's)$",
       "from": "  if (code !== 0) return code",
       "to": "  void code"
     },
@@ -113,6 +118,7 @@
       "label": "ADR-100 T2: a working tree unlike the index is refused",
       "file": "plugin/scripts/qh-check.mjs",
       "tests": ["tests/qh-check-commit.test.mjs"],
+      "only": "^(?:qh-check --commit refuses a working tree that differs from the index before running anything)$",
       "from": "  if (differing.length) {",
       "to": "  if (false) {"
     },
@@ -120,6 +126,7 @@
       "label": "ADR-100 T2: a pathspec is refused",
       "file": "plugin/scripts/qh-check.mjs",
       "tests": ["tests/qh-check-commit.test.mjs"],
+      "only": "^(?:qh-check --commit refuses a pathspec and says when the commit records a tree the check did not see|a signing flag takes no next word, and a pathspec is still refused)$",
       "from": "    return `\\`${word}\\` is a pathspec, which commits a tree other than the index`",
       "to": "    continue"
     },
@@ -127,6 +134,7 @@
       "label": "ADR-100 T2: -p, -o and -i are refused",
       "file": "plugin/scripts/qh-check.mjs",
       "tests": ["tests/qh-check-commit.test.mjs"],
+      "only": "^(?:qh-check --commit refuses a pathspec and says when the commit records a tree the check did not see|a signing flag takes no next word, and a pathspec is still refused)$",
       "from": "const COMMIT_OTHER_TREE_SHORT = new Set(['p', 'o', 'i'])",
       "to": "const COMMIT_OTHER_TREE_SHORT = new Set([])"
     },
@@ -134,6 +142,7 @@
       "label": "ADR-100 T2: a commit whose tree the check did not see is said",
       "file": "plugin/scripts/qh-check.mjs",
       "tests": ["tests/qh-check-commit.test.mjs"],
+      "only": "^(?:qh-check --commit refuses a pathspec and says when the commit records a tree the check did not see)$",
       "from": "  if (checked?.ok !== true || tree !== checked.tree) {",
       "to": "  if (checked?.ok !== true) {"
     },
@@ -141,6 +150,7 @@
       "label": "ADR-100 T2: the caller's arguments and stdin reach git",
       "file": "plugin/scripts/qh-check.mjs",
       "tests": ["tests/qh-check-commit.test.mjs"],
+      "only": "^(?:qh-check --commit commits the staged tree only after its check passes|qh-check --commit passes its git arguments and stdin through)$",
       "from": "['-C', root, 'commit', ...args], { stdio: [stdin, 'inherit', 'inherit']",
       "to": "['-C', root, 'commit', '-m', 'qh-check'], { stdio: ['ignore', 'inherit', 'inherit']"
     },
@@ -148,6 +158,7 @@
       "label": "ADR-100 T2: the CLI selects --commit",
       "file": "plugin/scripts/qh-check.mjs",
       "tests": ["tests/qh-check-commit.test.mjs"],
+      "only": "^(?:qh-check --commit commits the staged tree only after its check passes|a red check never reaches git commit and its exit code is the check's)$",
       "from": "  } else if (at >= 0) {",
       "to": "  } else if (false) {"
     },
@@ -278,6 +289,7 @@
         "tests/check-plan.test.mjs",
         "tests/qh-check-reads-the-ledger.test.mjs"
       ],
+      "only": "^(?:the plan: every combination of the facts is refused, run or skipped as the facts say, reading each fact at most once)$",
       "from": "const rerun = fast || again ||",
       "to": "const rerun = again ||"
     },
@@ -287,6 +299,7 @@
       "tests": [
         "tests/check-plan.test.mjs"
       ],
+      "only": "^(?:the plan: every combination of the facts is refused, run or skipped as the facts say, reading each fact at most once)$",
       "from": "if (origin === 'refused') return",
       "to": "if (false) return"
     },
@@ -296,6 +309,7 @@
       "tests": [
         "tests/check-plan.test.mjs"
       ],
+      "only": "^(?:the plan: every combination of the facts is refused, run or skipped as the facts say, reading each fact at most once)$",
       "from": "if (origin === 'unproven') return",
       "to": "if (false) return"
     },
@@ -305,6 +319,7 @@
       "tests": [
         "tests/check-plan.test.mjs"
       ],
+      "only": "^(?:the plan: every combination of the facts is refused, run or skipped as the facts say, reading each fact at most once)$",
       "from": "if (!command) return",
       "to": "if (false) return"
     },
@@ -314,6 +329,7 @@
       "tests": [
         "tests/check-plan.test.mjs"
       ],
+      "only": "^(?:the plan: every combination of the facts is refused, run or skipped as the facts say, reading each fact at most once)$",
       "from": "if (fast && !facts.fastCommand()) {",
       "to": "if (false) {"
     },
@@ -323,6 +339,7 @@
       "tests": [
         "tests/check-plan.test.mjs"
       ],
+      "only": "^(?:the plan: every combination of the facts is refused, run or skipped as the facts say, reading each fact at most once)$",
       "from": "notes: prose.problem ? [`qh-check: ${prose.problem}\\n`] : []",
       "to": "notes: []"
     },
@@ -342,6 +359,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a failed run says nothing and keeps the last pass to compare with)$",
       "from": "if (git === true && checkEventName(record) === 'check.passed') {",
       "to": "if (git === true) {"
     },
@@ -351,6 +369,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a pass names a test file the last pass ran with that is gone, once, and a move or a helper says nothing|a failed run says nothing and keeps the last pass to compare with)$",
       "from": "if (removed) stderr.write(`qh-check: ${removed}\\n`)",
       "to": "if (false) stderr.write(`qh-check: ${removed}\\n`)"
     },
@@ -360,6 +379,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a full pass that ran fewer tests than the last says so, unless a removal above already accounts for it|a check that retried a failed attempt keeps no count, so the clean run after it says nothing)$",
       "from": "removedTestsLine({ root, fast, command, record, counted: tail.counted() })",
       "to": "removedTestsLine({ root, fast, command, record })"
     },
@@ -369,6 +389,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a full pass that ran fewer tests than the last says so, unless a removal above already accounts for it|a check that retried a failed attempt keeps no count, so the clean run after it says nothing)$",
       "from": "      counter.feed(chunk)\n",
       "to": ""
     }

@@ -15,6 +15,7 @@ import (
 	"math"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -294,7 +295,7 @@ var shkUnproven = regexp.MustCompile(`\b(?:UNPROVEN|UNRUN)\b`)
 // The packaged gates run as subcommands of this verified executable. A
 // standalone scripts directory can also supply the two bounded Bash gates.
 // The verdict stays false whenever the checker could not give an answer.
-func shkRunShellHook(scriptName string, readRaw func() string, stdout, stderr io.Writer, verdict *bool, batch *shellBatch) int {
+func shkRunShellHook(ctx context.Context, scriptName string, readRaw func() string, stdout, stderr io.Writer, verdict *bool, batch *shellBatch) int {
 	if verdict != nil {
 		*verdict = false
 	}
@@ -357,12 +358,10 @@ func shkRunShellHook(scriptName string, readRaw func() string, stdout, stderr io
 		extra["QH_REPORT_LOCK_DEFERRAL"] = "1"
 	}
 	timeoutMs := shkShellHookTimeoutMs(os.LookupEnv)
-	var run shkResult
-	if batch == nil {
-		run = shkRun(executable, append([]string{scriptPath}, args...), shkNormalizeHookPayload(raw, platform),
-			time.Duration(timeoutMs)*time.Millisecond, environ(extra))
-	} else {
+	limit := 0
+	if batch != nil {
 		timeoutMs = batch.timeout
+		limit = artifactOutputLimit
 		if h := batch.history; h != nil {
 			catalog := h.catalog
 			if platform == "win32" {
@@ -377,9 +376,9 @@ func shkRunShellHook(scriptName string, readRaw func() string, stdout, stderr io
 				args = append(args, kind)
 			}
 		}
-		run = shkRunLimited(batch.ctx, executable, append([]string{scriptPath}, args...), shkNormalizeHookPayload(raw, platform),
-			time.Duration(timeoutMs)*time.Millisecond, environ(extra), artifactOutputLimit)
 	}
+	run := shkRunLimited(ctx, executable, append([]string{scriptPath}, args...), shkNormalizeHookPayload(raw, platform),
+		time.Duration(timeoutMs)*time.Millisecond, environ(extra), limit)
 	if reportDeferral && run.status == 75 && run.err == nil && !run.timedOut && !run.cleanupUnconfirmed && run.stdout == "" && run.stderr == "" {
 		return 0 // The boundary still owes this file its lock check.
 	}
@@ -387,7 +386,7 @@ func shkRunShellHook(scriptName string, readRaw func() string, stdout, stderr io
 	// agent as additionalContext (run-shell-hook.mjs:382-402, ADR-102).
 	report := jsTrim(run.stdout)
 	if strOr(get(payload, "hook_event_name")) == "PostToolUse" && run.status == 0 && !run.timedOut && run.err == nil && report != "" {
-		io.WriteString(stdout, stringify(O("hookSpecificOutput", O("hookEventName", "PostToolUse", "additionalContext", report))))
+		writePostToolUse(stdout, report)
 	} else if scriptName == "post-edit-check.sh" && strOr(get(payload, "tool_name")) == "Landing" {
 		io.WriteString(stderr, run.stdout)
 	} else if run.stdout != "" {
@@ -441,24 +440,82 @@ func shkRunShellHook(scriptName string, readRaw func() string, stdout, stderr io
 	return 0
 }
 
+// An edit has one hook reply for the two gates. Only successful findings
+// enter additionalContext. Raw output from a failed gate is diagnostic text,
+// even if it happens to contain JSON that resembles a hook reply.
+type editReport struct {
+	strings.Builder
+	context string
+	status  int
+}
+
+func writePostToolUse(stdout io.Writer, report string) {
+	if reply, ok := stdout.(*editReport); ok {
+		reply.context = report
+		return
+	}
+	io.WriteString(stdout, stringify(O("hookSpecificOutput", O("hookEventName", "PostToolUse", "additionalContext", report))))
+}
+
+func runEditHooks(stdin io.Reader, stdout, stderr io.Writer) int {
+	input, err := io.ReadAll(stdin)
+	if err != nil {
+		fmt.Fprintln(stderr, "quality-harness: could not read the edit:", err)
+		return 1
+	}
+	raw := strings.TrimPrefix(string(input), "\ufeff")
+	if !strict(get(shkParsedHookPayload(raw, shkPlatform()), "hook_event_name"), "PostToolUse") {
+		fmt.Fprintln(stderr, "quality-harness: the edit gates require a PostToolUse payload")
+		return 1
+	}
+	// One verified launch, with the original independent process trees and
+	// deadlines. Waiting for one gate before starting the other could spend
+	// the host's whole budget before the second gate can report.
+	// Each checker owns a separate process group. An interruption addressed
+	// to this bridge must reach both runners before we wait for them.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	var facts, syntax editReport
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		facts.status = shkRunEditGate(ctx, raw, &facts, &facts)
+	})
+	syntax.status = shkRunShellHook(ctx, "post-edit-check.sh", func() string { return raw }, &syntax, &syntax, nil, nil)
+	wg.Wait()
+
+	var findings []string
+	for _, reply := range []*editReport{&facts, &syntax} {
+		if reply.Len() > 0 {
+			io.WriteString(stderr, reply.String())
+		}
+		if reply.context != "" {
+			findings = append(findings, reply.context)
+		}
+	}
+	if len(findings) > 0 {
+		writePostToolUse(stdout, strings.Join(findings, "\n"))
+	}
+	return max(facts.status, syntax.status)
+}
+
 // RunShellHookNative answers `qh bridge shell-hook <script>` for a script shkNative accepts.
 func RunShellHookNative(scriptName string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if scriptName == shkFactsGate {
 		raw, _ := io.ReadAll(stdin)
-		return shkRunEditGate(string(raw), stdout, stderr)
+		return shkRunEditGate(context.Background(), string(raw), stdout, stderr)
 	}
 	readRaw := func() string {
 		raw, _ := io.ReadAll(stdin)
 		return string(raw)
 	}
-	return shkRunShellHook(scriptName, readRaw, stdout, stderr, nil, nil)
+	return shkRunShellHook(context.Background(), scriptName, readRaw, stdout, stderr, nil, nil)
 }
 
 // shkRunEditGate is runEditGate: the facts gate, and the artifact.gated row that lets the turn's end skip content this gate
 // already answered (ADR-060 T6). The row is keyed as event-log.mjs keys it, holds the identity of the bytes the gate was about to
 // read, and is complete only for a gate that reached a verdict over a file nothing changed while it ran: re-gating is the safe
 // direction (ADR-005).
-func shkRunEditGate(raw string, stdout, stderr io.Writer) int {
+func shkRunEditGate(ctx context.Context, raw string, stdout, stderr io.Writer) int {
 	platform := shkPlatform()
 	file, hasFile := shkHookFilePathFromPayload(raw, platform)
 	parsed, _ := parseJSON(raw)
@@ -473,7 +530,7 @@ func shkRunEditGate(raw string, stdout, stderr io.Writer) int {
 		before = contentId(key)
 	}
 	var verdict bool
-	status := shkRunShellHook(shkFactsGate, func() string { return raw }, stdout, stderr, &verdict, nil)
+	status := shkRunShellHook(ctx, shkFactsGate, func() string { return raw }, stdout, stderr, &verdict, nil)
 	if session, ok := get(parsed, "session_id").(string); key != "" && ok && hasCwd {
 		after := contentId(key)
 		steady := before != nil && before == after

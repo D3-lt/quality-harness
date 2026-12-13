@@ -6,6 +6,7 @@
       "tests": [
         "tests/qh-launcher.test.mjs"
       ],
+      "only": "^(?:the hook registry selects Go, whose verified launcher preserves reviewer refusal and rejects tampering)$",
       "from": "if (!process.env.QUALITY_HARNESS_QH_BIN && !verifiedCore(binary))",
       "to": "if (false)"
     },
@@ -15,6 +16,7 @@
       "tests": [
         "tests/bundled-core.test.mjs"
       ],
+      "only": "^(?:bundled hooks and compatibility CLIs run offline on their first event and reject damaged bundles|bundled selector maps Windows and both Unix architectures while preserving explicit source overrides|the cost collector measures the selected bundle with no cache or ambient source override)$",
       "from": "if (bundled) return path.join(root, 'native', coreAsset(platform, arch))",
       "to": "if (false) return path.join(root, 'native', coreAsset(platform, arch))"
     }

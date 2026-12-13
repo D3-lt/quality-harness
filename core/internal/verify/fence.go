@@ -23,8 +23,8 @@ const (
 // and real assertions, so negative signatures only count without a score.
 var (
 	ansi        = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]`)
-	noTests     = regexp.MustCompile(`(?m)\[no tests to run\]|\[no test files\]|^no tests ran|collected 0 items|No tests executed!|^No tests found|No test files found|^0 examples|^Ran 0 tests|^NO TESTS RAN|^running 0 tests|test result: \w+\. 0 passed|Total:\s*0\b|Tests run: 0|No tests were found`)
-	someTests   = regexp.MustCompile(`(?m)^--- (PASS|FAIL)|^ok\s+\S+\s+[\d.]+s\s*$|^(PASS|FAIL)\s+\S+\s+[\d.]+s\s*$|\b[1-9]\d* (passed|passing|failed|failing)\b|test result: (ok|FAILED)\. [1-9]|OK \([1-9]|Tests: [1-9]|^[1-9]\d* (examples?|tests?),|^ℹ (pass|fail) [0-9]+|^not ok [0-9]+|^# (pass|fail) [0-9]+`)
+	noTests     = regexp.MustCompile(`(?m)^(?:#|ℹ) tests 0\r?$|\[no tests to run\]|\[no test files\]|^no tests ran|collected 0 items|No tests executed!|^No tests found|No test files found|^0 examples|^Ran 0 tests|^NO TESTS RAN|^running 0 tests|test result: \w+\. 0 passed|Total:\s*0\b|Tests run: 0|No tests were found`)
+	someTests   = regexp.MustCompile(`(?m)^--- (PASS|FAIL)|^ok\s+\S+\s+[\d.]+s\s*$|^(PASS|FAIL)\s+\S+\s+[\d.]+s\s*$|\b[1-9]\d* (passed|passing|failed|failing)\b|test result: (ok|FAILED)\. [1-9]|OK \([1-9]|Tests: [1-9]|^[1-9]\d* (examples?|tests?),|^(?:#|ℹ) (?:pass|fail) [1-9][0-9]*\b|^not ok [0-9]+`)
 	buildFailed = regexp.MustCompile(`(?m)^(?:\S.*\s)?FAIL\s+\S+ \[(?:build|setup) failed\]|^PHP Parse error|^Parse error: syntax error|^(?:# )?SyntaxError:|^IndentationError:|error: could not compile|^error\[E\d+\]|Cannot find module|^\s*Fatal error: Uncaught Error`)
 	crash       = regexp.MustCompile(`(?im)^(?:[^:\n]+:\s*)?(?:line \d+:\s*)?(?:\d+\s+)?(?:segmentation fault|bus error|illegal instruction|floating point exception|abort trap(?:: \d+)?|stack overflow|fatal python error:|unhandled exception(?:[.:]|$))`)
 	wsl         = regexp.MustCompile(`(?i)could not be found in this WSL 2 distro|WSL integration`)

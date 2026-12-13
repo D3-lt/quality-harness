@@ -4,6 +4,7 @@
 // guard tests skip on Windows (BACKLOG §375: their fixtures run sh checks); this one calls the built core directly, so it runs
 // there. symlinkSync's 'junction' type is a plain directory link off Windows, so every platform runs the same rows. Beside the
 // write that must be refused stands its twin through a junction to an ordinary directory, which must not be (CLAUDE.md §16).
+import { setSuiteEnv } from './helpers/environment.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -16,7 +17,7 @@ import { required } from './helpers/require.mjs'
 import { sourceCore } from './helpers/source-core.mjs'
 
 // A mutation run keeps a suite binary in QUALITY_HARNESS_QH_BIN; build from this tree instead, as the replay test does.
-if (process.env.QUALITY_HARNESS_MUTATION_IN_FLIGHT === '1') delete process.env.QUALITY_HARNESS_QH_BIN
+if (process.env.QUALITY_HARNESS_MUTATION_IN_FLIGHT === '1') setSuiteEnv('QUALITY_HARNESS_QH_BIN', undefined)
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const goVersion = spawnSync('go', ['version'], { encoding: 'utf8', timeout: 30_000, windowsHide: true })

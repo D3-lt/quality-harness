@@ -2,6 +2,7 @@
   "mutations": [
     {
       "label": "ADR-132: a public archive with the wrong digest is promoted",
+      "only": "^(?:a marketplace pin is produced only for a complete public immutable bundle whose checksum verifies)$",
       "from": "createHash('sha256').update(bytes).digest('hex') !== receipt.sha256",
       "to": "false",
       "file": "scripts/marketplace-source.mjs",

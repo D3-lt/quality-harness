@@ -1,6 +1,7 @@
 # ADR-118: Main lands only a sha CI has already passed
 
 **Status:** Accepted
+**Current scope:** [ADR-126](ADR-126-one-run-per-release.md) removed the duplicate CI trigger on a push to main.
 **Date:** 2026-10-20
 **Owner:** Zy
 **Spec:** None — no spec stage; the owner, 2026-10-20, choosing "No bypass, change release" for the ruleset on `main`

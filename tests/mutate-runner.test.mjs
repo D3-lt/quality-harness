@@ -677,6 +677,16 @@ test('--changed selects a short mutant by where the change added it', () => {
   assert.deepEqual(touchedBy(entries, addedLines(diff), where).map(entry => entry.label), ['short and added'])
 })
 
+// Discovery can run a whole file. A committed mutant must name a smaller target,
+// or an unrelated failure in that file can look like evidence for the change.
+test('every catalogued mutation selects a test by name', () => {
+  const { mutations, error } = mutateModule.loadCatalogue(resolve(dirname(fileURLToPath(import.meta.url)), '..'))
+  assert.equal(error, undefined)
+  assert.ok(mutations.length)
+  const missing = mutations.filter(m => !m.only?.trim() || new RegExp(m.only).test(''))
+  assert.equal(missing.length, 0, `${missing.length} unfocused mutations. First: ${missing[0]?.label}`)
+})
+
 test('mutate --stale over the real catalogue exits 0 and says every entry matches', () => {
   const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
   const run = spawnSync(process.execPath, [join(repoRoot, 'scripts', 'mutate.mjs'), '--stale'], { cwd: repoRoot, encoding: 'utf8', timeout: 60_000 })

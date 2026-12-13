@@ -352,6 +352,7 @@
       "tests": [
         "tests/trailing-dot-task.test.mjs"
       ],
+      "only": "^(?:a task file whose name ends in a dot after \\.md is named and stopped, never lost|a tracked \"T1-a\\.md\\.\" the disk does not hold is named as absent, not lost)$",
       "from": "    return re.sub(r\"[\\s.]+$\", \"\", name)",
       "to": "    return name.rstrip()"
     },
@@ -471,6 +472,7 @@
       "tests": [
         "tests/adr-next.test.mjs"
       ],
+      "only": "^(?:a task waiting on another record's incomplete task is blocked, and says which|a qualified id in Consumes leaves the record rather than binding locally)$",
       "from": "    if state != \"done\":",
       "to": "    if False:"
     },
@@ -631,6 +633,7 @@
       "tests": [
         "tests/adr-next.test.mjs"
       ],
+      "only": "^(?:a task whose sign-off says stop is not offered as ready|a sign-off that says stop is honoured whatever the Acceptance is)$",
       "from": "        if inf[\"stopped_by\"]:\n            stopped.append(inf)\n            continue",
       "to": ""
     },
@@ -1831,6 +1834,7 @@
       "label": "ADR-120 T8: classify reads done before a terminal Status",
       "file": "plugin/bin/adr-next",
       "tests": ["tests/adr-next-terminal.test.mjs"],
+      "only": "^(?:a task whose own Status is terminal reads stopped, whatever its evidence|a task waiting on a task whose own Status is terminal is blocked, local or foreign|a Status line inside an Acceptance fence or a later section is not the task's Status)$",
       "from": "if inf[\"done\"] and inf.get(\"terminal_stop\"):",
       "to": "if False:"
     },
@@ -1838,6 +1842,7 @@
       "label": "ADR-120 T8: the terminal word is not carried to classify",
       "file": "plugin/bin/adr-next",
       "tests": ["tests/adr-next-terminal.test.mjs"],
+      "only": "^(?:a task whose own Status is terminal reads stopped, whatever its evidence|a task waiting on a task whose own Status is terminal is blocked, local or foreign|a Status line inside an Acceptance fence or a later section is not the task's Status)$",
       "from": "\"terminal_stop\": terminal_stop(text),",
       "to": "\"terminal_stop\": None,"
     },
@@ -1993,6 +1998,7 @@
       "tests": [
         "tests/adr-next.test.mjs"
       ],
+      "only": "^(?:the next task is the first with nothing open in front of it|the single-record --json answer carries the owning record status)$",
       "from": "    if \"--batch\" in arguments and \"--version\" not in arguments:",
       "to": "    if \"--version\" not in arguments:"
     },

@@ -23,6 +23,9 @@ import (
 	"unicode"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	adrgrammar "adrlint/grammar"
+	"adrlint/grammar/rows"
 )
 
 // --- JavaScript characters ---------------------------------------------------
@@ -536,8 +539,7 @@ const dcEdgeClass = `\x20\t\n\v\f\r\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{202
 const dcSpaceClass = dcEdgeClass + `\x{feff}`
 
 var (
-	dcStatusLabel     = regexp.MustCompile(`^ {0,3}\*{0,2}[Ss][Tt][Aa][Tt][Uu][Ss](?::\*{0,2}|\*{0,2}:)[ \t]*([^\r\n]*)$`)
-	dcStatusBullet    = regexp.MustCompile(`^ {0,3}[*-][ \t]+\*{0,2}[Ss][Tt][Aa][Tt][Uu][Ss](?::\*{0,2}|\*{0,2}:)[ \t]*([^\r\n]*)$`)
+	// The context audit also stops at a level-two heading.
 	dcStatusHeading   = regexp.MustCompile(`^## ([^\r\n]+?)[` + dcEdgeClass + `\x{1c}-\x{1f}\x{85}]*$`)
 	dcFenceMarker     = regexp.MustCompile("^[ \\t]*(`{3,}|~{3,})([^\\r\\n]*)$")
 	dcFrontmatterOpen = regexp.MustCompile(`^\x{feff}?---[ \t]*$`)
@@ -590,11 +592,22 @@ func dcFrontmatterClose(lines []string) int {
 
 // dcFencedLines is fencedLines: each line, with whether it sits in a code fence; a leading frontmatter block is no fence.
 func dcFencedLines(text string) []dcLine {
+	return dcDocumentLines(text, false)
+}
+
+// The audit needs visible references. A fence inside a comment and a
+// comment inside a fence must not hide the rest of the document.
+func dcDocumentLines(text string, hideComments bool) []dcLine {
 	lines := dcSplitLines(text)
 	head := dcFrontmatterClose(lines)
 	out := make([]dcLine, len(lines))
 	fence := ""
+	comment := false
 	for index, line := range lines {
+		if hideComments && fence == "" && (comment || strings.Contains(line, "<!--") && !dcFenceMarker.MatchString(line)) {
+			part := adrgrammar.WithoutHTMLComments(adrgrammar.HTMLCommentIn{Line: line, Active: comment})
+			line, comment = part.Visible, part.Active
+		}
 		if head >= 0 && index <= head {
 			out[index] = dcLine{line, false}
 			continue
@@ -604,20 +617,6 @@ func dcFencedLines(text string) []dcLine {
 		out[index] = dcLine{line, fenced}
 	}
 	return out
-}
-
-func dcIndentColumns(line string) int {
-	column := 0
-	for _, r := range line {
-		if r == ' ' {
-			column++
-		} else if r == '\t' {
-			column += 4 - column%4
-		} else {
-			break
-		}
-	}
-	return column
 }
 
 // dcFrontmatterValue is a value as YAML writes it: one pair of enclosing quotes and a trailing ` #` comment removed.
@@ -635,68 +634,6 @@ func dcFrontmatterValue(value string) string {
 	return trimmed
 }
 
-// dcInlineStatus is inlineStatus: the value after the first Status label outside a fence, or a MADR 2 bullet's above the first
-// `## ` heading.
-func dcInlineStatus(text string) (string, bool) {
-	lines := dcFencedLines(text)
-	head := dcFrontmatterClose(dcSplitLines(text))
-	bullet, hasBullet, above := "", false, true
-	for index, line := range lines {
-		if line.fenced {
-			continue
-		}
-		inBlock := head >= 0 && 0 < index && index < head
-		if inBlock && line.text != "" && (line.text[0] == ' ' || line.text[0] == '\t') {
-			continue
-		}
-		if found := dcStatusLabel.FindStringSubmatch(line.text); found != nil {
-			if inBlock {
-				return dcFrontmatterValue(found[1]), true
-			}
-			return found[1], true
-		}
-		if above && dcStatusHeading.MatchString(line.text) {
-			above = false
-		} else if above && !hasBullet {
-			if found := dcStatusBullet.FindStringSubmatch(line.text); found != nil {
-				bullet, hasBullet = found[1], true
-			}
-		}
-	}
-	return bullet, hasBullet
-}
-
-// dcStatusSection is statusSection: the first readable line of the last `## Status` section, "" for none, absent for no section.
-func dcStatusSection(text string) (string, bool) {
-	sections := [][]string{}
-	current, found := -1, -1
-	for _, line := range dcFencedLines(text) {
-		var heading []string
-		if !line.fenced {
-			heading = dcStatusHeading.FindStringSubmatch(line.text)
-		}
-		if heading != nil {
-			current = -1
-			if dcJSLower(heading[1]) == "status" {
-				sections = append(sections, []string{})
-				current = len(sections) - 1
-				found = current
-			}
-		} else if current >= 0 && !line.fenced && dcIndentColumns(line.text) < 4 {
-			sections[current] = append(sections[current], line.text)
-		}
-	}
-	if found < 0 {
-		return "", false
-	}
-	for _, line := range sections[found] {
-		if value := dcEdgeTrim(line); value != "" {
-			return value, true
-		}
-	}
-	return "", true
-}
-
 func dcDrop(s, chars string) string {
 	return strings.Map(func(r rune) rune {
 		if strings.ContainsRune(chars, r) {
@@ -706,25 +643,11 @@ func dcDrop(s, chars string) string {
 	}, s)
 }
 
-// dcRecordStatus is recordStatus: the Status with `*`, `_` and backticks removed, or absent.
+// The same selected line supplies both the classification and the original
+// spelling of any record named by a supersession.
 func dcRecordStatus(text string) (string, bool) {
-	value, ok := dcInlineStatus(text)
-	if !ok {
-		value, ok = dcStatusSection(text)
-	}
-	if !ok {
-		return "", false
-	}
-	return dcEdgeTrim(dcDrop(value, "*_`")), true
-}
-
-// dcRawStatus is rawStatus: the Status with only `*` and backticks removed, so a record name's underscores survive.
-func dcRawStatus(text string) string {
-	value, ok := dcInlineStatus(text)
-	if !ok {
-		value, _ = dcStatusSection(text)
-	}
-	return dcEdgeTrim(dcDrop(value, "*`"))
+	status, _ := rows.DocumentStatus(rows.StatusIn{Text: text})
+	return status.Value, status.Found
 }
 
 // dcRecordStatusKind is recordStatusKind: a lookup of the run of letters and digits the value starts with, lowered; "" for
@@ -2012,22 +1935,24 @@ func dcRecordStanding(file, text string, reader *dcReader, cache map[string]*dcC
 		standing.unproven, effect = archived.unproven, archived.effect
 	}
 	retired := effect != "" && (strings.HasPrefix(asciiLower(effect), "withdrawn") || dcStartsWithWord(effect, "superseded"))
+	raw := effect
 	switch {
 	case standing.unproven != "":
 		standing.status, standing.hasStatus = "frozen, effect UNPROVEN — "+standing.unproven, true
 	case retired:
 		standing.status, standing.hasStatus = effect, true
 	default:
-		standing.status, standing.hasStatus = dcRecordStatus(text)
+		status, original := rows.DocumentStatus(rows.StatusIn{Text: text})
+		standing.status, standing.hasStatus = status.Value, status.Found
+		raw = original
 	}
 	standing.kind = dcStatusKind(standing.status)
 	if standing.kind == "" {
 		return standing
 	}
 	if dcSupersededByStatus(standing.status) {
-		raw := standing.status
 		if !retired {
-			raw = dcRawStatus(text)
+			raw = dcEdgeTrim(dcDrop(raw, "*`"))
 		}
 		standing.supersededBy, standing.hasSupersededBy = dcSupersessionTarget(raw, standing.status)
 	}

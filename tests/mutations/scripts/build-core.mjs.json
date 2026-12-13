@@ -6,6 +6,7 @@
       "tests": [
         "tests/qh-assets.test.mjs"
       ],
+      "only": "^(?:a failed core build or an altered native asset is never released)$",
       "from": "if (answer.error || answer.status !== 0)",
       "to": "if (false)"
     }

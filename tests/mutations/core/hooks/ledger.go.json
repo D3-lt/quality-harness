@@ -22,6 +22,7 @@
       "tests": [
         "tests/prose-pass.test.mjs"
       ],
+      "only": "^(?:the compaction note says a pass that stands for the tree passed on the changed paths, in Node and Go)$",
       "from": "get(record, \"prose\").([]any); ok {",
       "to": "get(record, \"prose\").([]any); ok && false {"
     }

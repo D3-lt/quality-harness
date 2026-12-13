@@ -66,6 +66,7 @@
       "tests": [
         "tests/probe-tasks-not-on-disk.test.mjs"
       ],
+      "only": "^(?:the probe summary carries the task files work-next counts apart, and --diff compares them)$",
       "from": "      tasksNotOnDisk: workNext.tasksNotOnDisk ?? null, tasksUninspected: workNext.tasksUninspected ?? null,",
       "to": "      tasksUninspected: workNext.tasksUninspected ?? null,"
     },
@@ -75,6 +76,7 @@
       "tests": [
         "tests/probe-tasks-not-on-disk.test.mjs"
       ],
+      "only": "^(?:the probe summary carries the task files work-next counts apart, and --diff compares them)$",
       "from": "['records', 'accepted', 'tasks', 'tasksNotOnDisk', 'tasksUninspected', 'specs']",
       "to": "['records', 'accepted', 'tasks', 'tasksUninspected', 'specs']"
     },
@@ -84,6 +86,7 @@
       "tests": [
         "tests/probe-nul-reason.test.mjs"
       ],
+      "only": "^(?:a FAIL row names a task nobody could read before the record's own findings)$",
       "from": "      ? failing.find(line => /holds NUL bytes/.test(line)) ?? failing[0]",
       "to": "      ? failing[0]"
     },
@@ -93,6 +96,7 @@
       "tests": [
         "tests/probe-attest-undecided.test.mjs"
       ],
+      "only": "^(?:an attestation counts the records a reader holds back beside the ones it acts on)$",
       "from": "  if (report.workNext?.records != null) return { records: report.workNext.records, ...undecided, tasks:",
       "to": "  if (report.workNext?.records != null) return { records: report.workNext.records, tasks:"
     },
@@ -102,6 +106,7 @@
       "tests": [
         "tests/probe-attest-undecided.test.mjs"
       ],
+      "only": "^(?:an attestation counts the records a reader holds back beside the ones it acts on)$",
       "from": "  const undecided = Array.isArray(report.undecided) ? { undecided: report.undecided.length } : {}",
       "to": "  const undecided = { undecided: report.undecided?.length ?? 0 }"
     },
@@ -111,6 +116,7 @@
       "tests": [
         "tests/corpus-matrix.test.mjs"
       ],
+      "only": "^(?:corpus go-module: every reader answers as reviewed, through a symlink)$",
       "from": "      unprovenSpecs: workNextPaths('unprovenSpecs'),",
       "to": ""
     },
@@ -220,6 +226,7 @@
       "tests": [
         "tests/corpus-matrix.test.mjs"
       ],
+      "only": "^(?:corpus dated-archive: every reader answers as reviewed, through a symlink)$",
       "from": "  const frozen = record => (record.frozen ? { frozen: true } : {})",
       "to": "  const frozen = record => ({})"
     },
@@ -229,6 +236,7 @@
       "tests": [
         "tests/corpus-matrix.test.mjs"
       ],
+      "only": "^(?:corpus ansible-nested-fixtures: every reader answers as reviewed, through a symlink|corpus dated-archive: every reader answers as reviewed, through a symlink)$",
       "from": "...(finding ? { reason: scrub(finding.trim()) } : {})",
       "to": "...({})"
     },

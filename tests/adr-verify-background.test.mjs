@@ -13,6 +13,8 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { stateDir } from '../plugin/scripts/event-log.mjs'
 import { remove } from './helpers/remove.mjs'
+import { waitForChange } from './helpers/wait-for-change.mjs'
+import { withEnv } from './helpers/environment.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const gate = path.join(repoRoot, 'plugin', 'bin', 'adr-verify')
@@ -43,25 +45,15 @@ function verify(c, args, env = {}) {
 }
 const said = run => `${run.stdout}\n${run.stderr}`
 const rowsOf = task => (readFileSync(task, 'utf8').split('## Verification Log')[1] ?? '').split('\n').filter(line => /^- \d{4}-\d{2}-\d{2} · /.test(line))
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
-async function until(check, what, ms = 90_000) {
-  const limit = Date.now() + ms
-  while (Date.now() < limit) {
-    const found = check()
-    if (found) return found
-    await sleep(200)
-  }
-  assert.fail(`${what} did not happen within ${ms}ms`)
-}
+// These serial scenarios always wait on the corpus they just created. Its
+// task, marker, receipts and lease share the same private directory.
+const until = (check, what) => waitForChange(made.at(-1), check, what)
 /** The row with the fields two corpora cannot share: the commit sha and the duration. */
 const shape = row => row.replace(/ · [0-9a-f]{4,64}\*? · exit/, ' · SHA · exit').replace(/ · ms:\d+/, '')
 const receiptsOf = c => {
-  const saved = process.env.QUALITY_HARNESS_STATE_DIR
-  process.env.QUALITY_HARNESS_STATE_DIR = c.state
-  try {
-    const file = path.join(stateDir(c.dir), 'receipts.jsonl')
-    return existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line).sha256) : []
-  } finally { if (saved === undefined) delete process.env.QUALITY_HARNESS_STATE_DIR; else process.env.QUALITY_HARNESS_STATE_DIR = saved }
+  const state = withEnv('QUALITY_HARNESS_STATE_DIR', c.state, () => stateDir(c.dir))
+  const file = path.join(state, 'receipts.jsonl')
+  return existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line).sha256) : []
 }
 const started = run => said(run).match(/BACKGROUND run ([0-9a-f]{8})\b/)?.[1]
 

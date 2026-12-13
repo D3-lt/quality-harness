@@ -15,7 +15,6 @@ import (
 const artifactOutputLimit = 1024 * 1024
 
 type shellBatch struct {
-	ctx             context.Context
 	timeout, window float64
 	history         *historyAnswer
 }
@@ -104,8 +103,8 @@ func runArtifactBatch(in io.Reader, stdout, stderr io.Writer, landing bool) int 
 		}
 		var verdict bool
 		var said strings.Builder
-		opts := &shellBatch{ctx: ctx, timeout: min(timeout, remaining), window: window, history: history[file]}
-		status := shkRunShellHook(shkFactsGate, payload(file, false), stdout, io.MultiWriter(stderr, &said), &verdict, opts)
+		opts := &shellBatch{timeout: min(timeout, remaining), window: window, history: history[file]}
+		status := shkRunShellHook(ctx, shkFactsGate, payload(file, false), stdout, io.MultiWriter(stderr, &said), &verdict, opts)
 		report(file, verdict, said.String())
 		if status != 0 {
 			fmt.Fprintln(stderr, "The batch stopped after unconfirmed process cleanup. UNRUN artifacts:\n"+strings.Join(paths[i+1:], "\n"))
@@ -134,8 +133,8 @@ func runArtifactBatch(in io.Reader, stdout, stderr io.Writer, landing bool) int 
 			fmt.Fprintf(stderr, "Syntax check UNRUN for %s and remaining files: landing time budget exhausted.\n", file)
 			break
 		}
-		opts := &shellBatch{ctx: ctx, timeout: min(timeout, remaining), window: window}
-		if shkRunShellHook("post-edit-check.sh", payload(file, true), stdout, stderr, nil, opts) != 0 {
+		opts := &shellBatch{timeout: min(timeout, remaining), window: window}
+		if shkRunShellHook(ctx, "post-edit-check.sh", payload(file, true), stdout, stderr, nil, opts) != 0 {
 			fmt.Fprintf(stderr, "Syntax check UNRUN for %s and remaining files: checker cleanup was not confirmed.\n", file)
 			break
 		}

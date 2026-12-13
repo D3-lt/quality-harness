@@ -140,7 +140,7 @@ func judgeProse(text string) (issues, unjudged []string) {
 func (g gate) judge(path string) int {
 	if _, err := os.Stat(path); os.IsNotExist(err) {
 		fmt.Fprintln(g.stderr, "record not found:", path)
-		return 2
+		return g.exit(2, ciCouldNotRun)
 	}
 	text, err := readText(path)
 	if err != nil {

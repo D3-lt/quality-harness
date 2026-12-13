@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # coverage.sh — measure this project's own test coverage and hold a floor.
 #
-# Two surfaces, measured separately because they are executed differently:
-#   * the JavaScript hooks, measured by node's own coverage over tests/*.test.mjs
+# Two runs, with separate measurements for the imported maintainer scripts:
+#   * the JavaScript hooks and scripts, measured in the same Node test run
 #   * the Python gates in bin/, which the same suite drives as SUBPROCESSES, so
 #     they need coverage.py started inside each child (COVERAGE_PROCESS_START).
 #
@@ -74,13 +74,9 @@ if [ "$SELFTEST" = 0 ]; then
   case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) QUALITY_HARNESS_QH_BIN=$(cygpath -w "$QUALITY_HARNESS_QH_BIN") ;; esac
   export QUALITY_HARNESS_QH_BIN
 fi
-# The floor measures the PLUGIN, not the tools that test it. mutate.mjs is a test
-# runner: it rewrites source and restores it, so importing it to exercise its
-# functions would run a mutation campaign inside the coverage run. Its own guards
-# are asserted through its CLI in tests/gate-rules.test.mjs, which is a
-# subprocess and therefore invisible to --experimental-test-coverage. Excluding
-# it is honest; letting it drag the floor down until someone lowers the floor is
-# not, because the floor is what protects everything else.
+# The aggregate includes imported maintainer scripts. Keep the historical
+# exclusion of the mutation runner. Its CLI runs in subprocesses and the
+# script inventory below reports that gap separately.
 # Both excludes, not one: passing --test-coverage-exclude REPLACES node's default,
 # which is what keeps the test files themselves out of the report. Excluding only
 # mutate.mjs pulled every tests/*.mjs in at ~100% and lifted "all files" from
@@ -111,7 +107,10 @@ printf '== JavaScript hooks ==\n'
 # code a tenth of the time, which teaches an agent that re-running is a valid
 # response to red. Serial, ten runs: 94.83-94.85, spread 0.02, no failures.
 # The cost is about 20s against 8s, which is nothing next to a flapping verdict.
-node --test --test-concurrency=1 --experimental-test-coverage ${js_flags[@]+"${js_flags[@]}"} "$REPO"/tests/*.test.mjs \
+cd "$REPO"
+node --test --test-concurrency=1 --experimental-test-coverage ${js_flags[@]+"${js_flags[@]}"} \
+  --test-reporter=spec --test-reporter-destination=stdout \
+  --test-reporter=lcov --test-reporter-destination="$WORK/maintainers.lcov" "$REPO"/tests/*.test.mjs \
   > "$WORK/js.log" 2>&1 || js_status=$?
 js_status=${js_status:-0}
 sed -n '/start of coverage report/,/end of coverage report/p' "$WORK/js.log" \
@@ -133,6 +132,7 @@ if [ "$js_status" -ne 0 ]; then
   printf 'Add a test for the uncovered lines listed above, or lower the floor deliberately.\n'
   exit 1
 fi
+node "$REPO/scripts/coverage-scripts.mjs" "$WORK/maintainers.lcov" "$MODE"
 fi
 
 if [ "$SURFACE" != js ]; then

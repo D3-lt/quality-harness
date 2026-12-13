@@ -1,6 +1,7 @@
 # ADR-116: `qh` ships as release assets, fetched and verified, with Node as the fallback
 
 **Status:** Accepted
+**Current scope:** [ADR-132](ADR-132-the-installed-plugin-includes-its-go-core.md) ships verified native binaries in the marketplace archive. A source checkout can still fetch a binary.
 **Date:** 2026-10-19
 **Owner:** Zy
 **Spec:** None — no spec stage; the owner, 2026-10-19: "so how the adopters will install this? go will be pre-compiled as an artifact with the plugin?", then "so we have a build from MRW tool - it builds binaries for windows, linux and mac", then "draft the next stages, signedoff"

@@ -1,5 +1,22 @@
 # Outside runs, attested
 
+## Latest archived runs by platform
+
+The table shows the last recorded date per OS, then the highest plugin
+version on that date. Both Windows corpora share that revision. These runs
+predate v4.0.0 and cover only the revisions linked here.
+
+| OS | Date | Plugin | Counts by corpus |
+|---|---|---|---|
+| macOS | 2026-11-04 | 3.8.69 | [Laravel / React](2026-11-04-laravel-react-monorepo-3.8.69-0744f78.json) |
+| Windows | 2026-11-10 | 3.8.74 | [ADR archive](2026-11-10-windows-go-adr-archive-3.8.74-b54bccf.json), [tool records](2026-11-10-windows-go-tool-records-3.8.74-b54bccf.json) |
+
+Keep the underlying files. Earlier decisions link to individual runs, and the
+release check reads every relevant attestation so that a later clean result
+cannot hide a reported regression.
+
+## Recording a run
+
 `scripts/release-evidence.mjs` requires fresh outside evidence when reader files or
 native production inputs change after a tag. `scripts/native-source.mjs` defines
 the input paths, including the Go packages and embedded data linked into the CLI.

@@ -1,3 +1,4 @@
+import { setSuiteEnv } from './helpers/environment.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
@@ -13,7 +14,7 @@ import { remove } from './helpers/remove.mjs'
 import { footprint } from '../scripts/hook-footprint.mjs'
 
 // A mutation fence must compile the modified checkout, never a suite's inherited executable.
-if (process.env.QUALITY_HARNESS_MUTATION_IN_FLIGHT === '1') delete process.env.QUALITY_HARNESS_QH_BIN
+if (process.env.QUALITY_HARNESS_MUTATION_IN_FLIGHT === '1') setSuiteEnv('QUALITY_HARNESS_QH_BIN', undefined)
 const plugin = fileURLToPath(new URL('../plugin/', import.meta.url))
 const version = JSON.parse(readFileSync(path.join(plugin, '.claude-plugin', 'plugin.json'), 'utf8')).version
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')

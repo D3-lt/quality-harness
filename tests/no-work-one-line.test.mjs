@@ -48,22 +48,6 @@ function turnEnd(t, implementation, script, { torn = false } = {}) {
   return JSON.stringify(stop.stdout)
 }
 
-test('a no-work run on this tree is said in one line, not with the path list', { skip: 'ADR-130: compulsory check policy retired' }, t => {
-  for (const implementation of [{ impl: 'node' }, ...(noGo ? [] : [{ impl: 'go', bin: goCore() }])]) {
-    const noWork = turnEnd(t, implementation, "echo 'tests 0'\n")
-    assert.match(noWork, /ran no tests \(no-work\), so nothing verified it\. \d+ changed paths\./, implementation.impl)
-    assert.doesNotMatch(noWork, /Changed paths:|src\/new\/f0\.js/, implementation.impl)
-    // Dirty twin: a failed check on the same work still lists the paths.
-    const red = turnEnd(t, implementation, 'exit 1\n')
-    assert.match(red, /Changed paths: .*src\/new\/f0\.js.*, and \d+ more\./, implementation.impl)
-    assert.doesNotMatch(red, /no-work/, implementation.impl)
-    // And a no-work run in a log torn after it is not an established verdict: the paths are listed (the review of f2d2f739).
-    const unknown = turnEnd(t, implementation, "echo 'tests 0'\n", { torn: true })
-    assert.match(unknown, /check state is unknown/, implementation.impl)
-    assert.match(unknown, /Changed paths: .*src\/new\/f0\.js/, implementation.impl)
-  }
-})
-
 test('no-work, failed and torn checks do not produce turn-end check nags', { skip }, t => {
   for (const implementation of [{ impl: 'node' }, ...(noGo ? [] : [{ impl: 'go', bin: goCore() }])]) {
     for (const [script, options] of [["echo 'tests 0'\n", {}], ['exit 1\n', {}], ["echo 'tests 0'\n", { torn: true }]]) {

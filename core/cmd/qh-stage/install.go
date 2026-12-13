@@ -3,12 +3,10 @@ package main
 import (
 	"bytes"
 	"crypto/sha256"
-	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strings"
 )
@@ -56,7 +54,7 @@ func localTree() (tree, error) {
 	return files, files.launchers()
 }
 
-func install(destination string) error {
+func install(destination, profile string) error {
 	dest, err := filepath.Abs(destination)
 	if err != nil {
 		return err
@@ -68,9 +66,9 @@ func install(destination string) error {
 	if err != nil {
 		return err
 	}
-	var meta struct{ Version string }
-	if err := json.Unmarshal(files[".claude-plugin/plugin.json"].data, &meta); err != nil || !regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`).MatchString(meta.Version) {
-		return fmt.Errorf("invalid plugin version")
+	files, version, err := files.profile(profile)
+	if err != nil {
+		return err
 	}
 	if _, ok := files["bin/qh"]; !ok {
 		return fmt.Errorf("missing native launcher")
@@ -83,7 +81,7 @@ func install(destination string) error {
 		return err
 	}
 	defer os.RemoveAll(stage)
-	files[".claude-plugin/bundle.json"] = entry{[]byte(fmt.Sprintf("{\"schema\": \"qh-plugin-bundle-v1\", \"version\": %q}\n", meta.Version)), 0644}
+	files[".claude-plugin/bundle.json"] = entry{[]byte(fmt.Sprintf("{\"schema\": \"qh-plugin-bundle-v1\", \"version\": %q}\n", version)), 0644}
 	for name, file := range files {
 		p := filepath.Join(stage, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
@@ -105,7 +103,7 @@ func install(destination string) error {
 	if err := os.Mkdir(filepath.Dir(binary), 0755); err != nil {
 		return err
 	}
-	build := exec.Command("go", "build", "-mod=readonly", "-p", "2", "-trimpath", "-ldflags", "-s -w -X main.version="+meta.Version, "-o", binary, "./cmd/qh")
+	build := exec.Command("go", "build", "-mod=readonly", "-p", "2", "-trimpath", "-ldflags", "-s -w -X main.version="+version, "-o", binary, "./cmd/qh")
 	build.Env = append(os.Environ(), "GOWORK=off", "CGO_ENABLED=0", "GOOS="+runtime.GOOS, "GOARCH="+runtime.GOARCH)
 	build.Stdout, build.Stderr = os.Stderr, os.Stderr
 	if err := build.Run(); err != nil {
@@ -121,6 +119,6 @@ func install(destination string) error {
 	if err := os.Rename(stage, dest); err != nil {
 		return err
 	}
-	fmt.Println("Installed quality-harness", meta.Version, "in", dest)
+	fmt.Println("Installed quality-harness", version, "in", dest)
 	return nil
 }

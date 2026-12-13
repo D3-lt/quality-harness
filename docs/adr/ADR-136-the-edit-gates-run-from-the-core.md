@@ -1,6 +1,7 @@
 # ADR-136: The edit gates run from the core
 
 **Status:** Accepted
+**Current scope:** [ADR-140](ADR-140-a-windows-gate-tree-ends-by-job.md) uses a Windows job to end the whole edit-check process tree.
 **Accepted:** 2026-11-01 by Zy: "go further with moving mjs / js parts in to golang", then "Go on, end to end"
 **Date:** 2026-11-01
 **Owner:** Zy

@@ -65,7 +65,7 @@ const { NODE_TEST_CONTEXT: _runner, ...inherited } = process.env
 const suiteEnv = { ...inherited, QUALITY_HARNESS_MUTATION_IN_FLIGHT: '1' }
 
 /** The measurement over `base` (the worktree, or the checkout with --in-place): an exit code. */
-function measure(base, target, suites, inPlace) {
+function measure(base, target, { files, only }, inPlace) {
   const journalPath = path.join(base, JOURNAL)
   const file = path.join(base, target)
   // A tracked symlink is carried into the worktree as a link, and one pointing back into the
@@ -111,22 +111,21 @@ function measure(base, target, suites, inPlace) {
   const sites = listed.stdout.split('\n').filter(Boolean)
     .map(l => l.split(':').slice(2).join(':'))
 
-  /** True when the suites FAILED — the only signal this tool has. */
-  const run = () => (suites.length
-    // IN_FLIGHT is declared to the child, because this tool's own journal is
-    // present while it runs the suite — and a suite that refuses to pass while a
-    // journal exists would deadlock the tool that writes one. Added 2026-09-02
-    // after exactly that: the guard fired on the sweep's own baseline, the sweep
-    // refused, and the journal it had already written failed every later run.
-    ? spawnSync('node', ['--test', ...suites.map(s => path.join(base, s))],
-      { cwd: base, encoding: 'utf8', timeout: SUITE_TIMEOUT_MS, env: suiteEnv })
-    // BOTH branches, and missing this one is how the deadlock survived its own
-    // fix: with no suites named this runs the WHOLE selftest, which carries the
-    // same guard. One path was taught and the other was not, so the tool went on
-    // refusing at baseline while the targeted path worked.
-    : spawnSync('bash', [path.join(base, 'scripts', 'selftest.sh')],
-      { cwd: base, encoding: 'utf8', timeout: SUITE_TIMEOUT_MS, env: suiteEnv })
-  ).status !== 0
+  // Both entry points see this sweep's journal. Set IN_FLIGHT in one place
+  // so the journal guard cannot block the baseline it belongs to.
+  const options = { cwd: base, encoding: 'utf8', timeout: SUITE_TIMEOUT_MS, env: suiteEnv, windowsHide: true }
+  const selection = only ? ['--test-name-pattern', '^' + RegExp.escape(only) + '$'] : []
+  const run = () => {
+    const child = files.length
+      ? spawnSync('node', ['--test', ...selection, ...files.map(s => path.join(base, s))], options)
+      : spawnSync('bash', [path.join(base, 'scripts', 'selftest.sh')], options)
+    // An interrupted suite cannot witness a missing finding.
+    if (child.error || child.signal || child.status === null) {
+      process.stderr.write(`unasserted: suite did not finish: ${child.error?.message ?? child.signal ?? 'no exit'}\n`)
+      return null
+    }
+    return child.status !== 0
+  }
 
   /** Whether the file still parses, so a broken edit is never read as a verdict. */
   const parses = f => runPython(['-c', 'import ast,sys;ast.parse(open(sys.argv[1],encoding="utf-8").read())', f],
@@ -139,7 +138,9 @@ function measure(base, target, suites, inPlace) {
     // was already failing notices everything -- so without this the tool reports zero
     // survivors precisely when it can tell you least. scripts/mutate.mjs learned the
     // same lesson and calls that state UNPROVEN rather than a verdict.
-    if (run()) {
+    const baseline = run()
+    if (baseline === null) return 2
+    if (baseline) {
       process.stderr.write('the suite already fails before anything was neutered, so no verdict '
         + 'here would be evidence. Repair it and re-run.\n')
       return 2
@@ -154,6 +155,7 @@ function measure(base, target, suites, inPlace) {
     writeFileSync(file, all.status === 0 ? all.stdout : original)
     const wholeParses = all.status === 0 && parses(file)
     const reachable = wholeParses && run()
+    if (reachable === null) return 2
     writeFileSync(file, original)
     if (!wholeParses) {
       process.stderr.write(`neutering every finding in ${target} left a file that does not parse, `
@@ -177,6 +179,7 @@ function measure(base, target, suites, inPlace) {
         continue
       }
       const noticed = run()
+      if (noticed === null) return 2
       if (!noticed) survivors.push(quoted)
       process.stdout.write(
         `${String(n + 1).padStart(3)}  ${noticed ? 'killed  ' : 'SURVIVED'}  ${quoted.slice(0, 68)}\n`)
@@ -192,14 +195,17 @@ function measure(base, target, suites, inPlace) {
     process.stdout.write(`${unusable.length} site(s) could not be measured -- neutering them left a `
       + 'file that does not parse, so those are UNUSABLE rather than killed or surviving.\n')
   }
-  return survivors.length ? 1 : 0
+  return unusable.length ? 2 : survivors.length ? 1 : 0
 }
 
 function main(argv) {
   const inPlace = argv.includes('--in-place')
-  const [target, ...suites] = argv.filter(word => word !== '--in-place')
-  if (!target) {
-    process.stderr.write('usage: node scripts/unasserted.mjs <gate> [suites...] [--in-place]\n')
+  const [target, ...files] = argv.filter(word => word !== '--in-place')
+  const index = files.indexOf('--only')
+  const only = index === -1 ? undefined : files.splice(index, 2)[1]
+  const suites = { files, only }
+  if (!target || (index !== -1 && (!only || !files.length || files.includes('--only')))) {
+    process.stderr.write('usage: node scripts/unasserted.mjs <gate> [suites... [--only "exact test name"]] [--in-place]\n')
     return 2
   }
   recover()

@@ -22,6 +22,7 @@
       "tests": [
         "tests/release-catalogue.test.mjs"
       ],
+      "only": "^(?:only an archive awaiting promotion is told to promote; a failed verification says it failed)$",
       "from": "    if (checked.status === 2) log(",
       "to": "    if (true) log("
     },
@@ -159,6 +160,7 @@
       "label": "ADR-100 T3: a failed fetch stops the release (Codex review of ce54814c)",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
+      "only": "^(?:a failed tag fetch or tag list stops the release)$",
       "from": "  if (fetched !== 0) {",
       "to": "  if (false) {"
     },
@@ -166,6 +168,7 @@
       "label": "ADR-100 T3: a tag list that could not be read stops the release (Codex review of ce54814c)",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
+      "only": "^(?:a failed tag fetch or tag list stops the release)$",
       "from": "  if (listed === null) {",
       "to": "  if (false) {"
     },
@@ -173,6 +176,7 @@
       "label": "ADR-100 T3: only gh's release-not-found is a missing release (Codex review of ce54814c)",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
+      "only": "^(?:a forge that cannot be asked is not read as a release that is missing)$",
       "from": "    if (!/release not found/i.test(String(view.stderr ?? ''))) {",
       "to": "    if (false) {"
     },
@@ -180,6 +184,7 @@
       "label": "ADR-100 T3: the forge's tags are fetched before they are read",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
+      "only": "^(?:a release made on the forge but not fetched here is said as released|a failed tag fetch or tag list stops the release)$",
       "from": "= ran('git', ['fetch', '-q', '--tags', 'origin', 'main']).status",
       "to": "= ran('git', ['fetch', '-q', 'origin', 'main']).status"
     },
@@ -187,6 +192,7 @@
       "label": "ADR-100 T3: no tag without release-evidence exit 0",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
+      "only": "^(?:a release-evidence refusal is not tagged even when its output names the judged run)$",
       "from": "  if (evidence.status !== 0) {",
       "to": "  if (evidence.status === 1) {"
     },
@@ -194,6 +200,7 @@
       "label": "ADR-100 T3: the tag names the full sha and --latest",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
+      "only": "^(?:release tags only a sha release-evidence clears, with its full sha and --latest)$",
       "from": "['release', 'create', tag, '--target', sha, '--latest', '--verify-tag', ...notes, ...assets]",
       "to": "['release', 'create', tag, '--target', sha.slice(0, 7), '--verify-tag', ...notes, ...assets]"
     },
@@ -201,6 +208,7 @@
       "label": "ADR-100 T3: an existing dispatch is not dispatched again",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
+      "only": "^(?:release resumes from what it observes and repeats no step whose result is already there|release lands the sha and dispatches only after the push run on main exists|a wait past its deadline exits 3 and names what it waited for)$",
       "from": "  if (!listRuns().some(releaseRun)) {",
       "to": "  if (true) {"
     },
@@ -208,6 +216,7 @@
       "label": "ADR-100 T3: no dispatch while another is in flight",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
+      "only": "^(?:release dispatches the campaign only after the push run exists)$",
       "from": "      return Array.isArray(busy) && !busy.some(run => run.status !== 'completed')",
       "to": "      return true"
     },
@@ -215,6 +224,7 @@
       "label": "ADR-100 T3: every wait has a deadline",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
+      "only": "^(?:release stops before sleeping when the poll budget is exhausted)$",
       "from": "      if (now() >= deadline) {",
       "to": "      if (false) {"
     },
@@ -222,6 +232,7 @@
       "label": "ADR-100 T3: a red check stops before the push",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
+      "only": "^(?:a red check or a dead-code finding stops the release before any push)$",
       "from": "  if (check.status !== 0) { log(",
       "to": "  if (false) { log("
     },
@@ -229,6 +240,7 @@
       "label": "ADR-100 T3: a dead-code finding stops before the push",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
+      "only": "^(?:a red check or a dead-code finding stops the release before any push)$",
       "from": "  if (scan !== 0) { log(",
       "to": "  if (scan === 3) { log("
     },
@@ -236,6 +248,7 @@
       "label": "ADR-100 T3: release-evidence not finished is waited on",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
+      "only": "^(?:release tags only a sha release-evidence clears, with its full sha and --latest)$",
       "from": "    return evidence.status === 3 ? null : evidence",
       "to": "    return evidence"
     },
@@ -243,6 +256,7 @@
       "label": "ADR-100 T3: a version that is already a tag stops for a bump",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
+      "only": "^(?:release stops and says bump when plugin\\.json names the newest tag's version|release resumes from what it observes and repeats no step whose result is already there|a release made on the forge but not fetched here is said as released|a forge that cannot be asked is not read as a release that is missing)$",
       "from": "  if (tags.includes(tag)) {",
       "to": "  if (false) {"
     },
@@ -250,6 +264,7 @@
       "label": "ADR-118 T1: the release lands the sha rather than pushing main",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
+      "only": "^(?:release resumes from what it observes and repeats no step whose result is already there|release lands the sha and dispatches only after the push run on main exists)$",
       "from": "  const landed = land({ exec, log, now, sleep, deadline: now() + waitMaxMinutes * 60_000, protection, expectedSha: sha })",
       "to": "  const landed = ran('git', ['push', 'origin', `${sha}:refs/heads/main`], true).status"
     },
@@ -257,6 +272,7 @@
       "label": "ADR-118 T1: a dispatch not on main is not reused",
       "file": "scripts/release.mjs",
       "tests": ["tests/release.test.mjs"],
+      "only": "^(?:release lands the sha and dispatches only after the push run on main exists)$",
       "from": "run.event === 'workflow_dispatch' && run.headBranch === 'main'",
       "to": "run.event === 'workflow_dispatch'"
     },
@@ -392,6 +408,7 @@
       "label": "BACKLOG §475.2: the assets come from the run release-evidence judged, not the run waited for",
       "file": "scripts/release.mjs",
       "tests": ["tests/release-run-bound.test.mjs"],
+      "only": "^(?:the assets come from the run and attempt release-evidence judged)$",
       "from": "  const prepared = ran('node', ['scripts/release-assets.mjs', judgedRun, sha, judgedAttempt])",
       "to": "  const prepared = ran('node', ['scripts/release-assets.mjs', String(done.databaseId), sha, judgedAttempt])"
     },
@@ -407,6 +424,7 @@
       "label": "BACKLOG §475.2: a success that names no run, or another sha, publishes nothing",
       "file": "scripts/release.mjs",
       "tests": ["tests/release-run-bound.test.mjs"],
+      "only": "^(?:a success that names no run, another sha, or a run re-run since, publishes nothing)$",
       "from": "  if (!judged || judged[3] !== sha) {",
       "to": "  if (!judged) {"
     },
@@ -414,6 +432,7 @@
       "label": "BACKLOG §475.2: a run re-run after it was judged publishes nothing",
       "file": "scripts/release.mjs",
       "tests": ["tests/release-run-bound.test.mjs"],
+      "only": "^(?:a success that names no run, another sha, or a run re-run since, publishes nothing)$",
       "from": "  if (String(attempt?.attempt) !== judgedAttempt || attempt?.headSha !== sha) {",
       "to": "  if (attempt?.headSha !== sha) {"
     }

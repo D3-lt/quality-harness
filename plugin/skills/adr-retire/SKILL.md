@@ -5,10 +5,7 @@ description: Retire or archive ADR records without erasing decision authority, r
 
 # ADR Retire
 
-**Resolving `${CLAUDE_PLUGIN_ROOT}`.** Paths below use it. If it reaches you as
-literal text rather than a directory, this skill was loaded under its bare name
-from a personal skills directory — which is not a plugin, so the placeholder is
-never substituted there. Run `qh-root` and use what it prints in place of it.
+**Resolving `${CLAUDE_PLUGIN_ROOT}`.** If the placeholder is literal, use the path from `qh-root`.
 
 Use a hybrid lifecycle: physical location controls which records must satisfy today's format;
 decision effect controls whether a choice still governs. Archive is not a synonym for superseded.
@@ -86,21 +83,9 @@ merges the archive `README.md`, the active `README.md` and `BACKLOG.md` per batc
 
 ## Audit the class, not the instance
 
-A record you are retiring is rarely alone. The supersession that replaced it
-usually replaced siblings, and a corpus retired one record at a time ends up with
-the awkward half still active and still governing code.
-
-Before retiring, enumerate the class with a command rather than from the record
-in front of you:
-
-- `"${CLAUDE_PLUGIN_ROOT}/bin/qh" adr-state` reports supersessions whose
-  replacement is missing, and decisions nothing points at the code — both are
-  retirement classes, already computed.
-- Grep the corpus for the same `Superseded by` target: one replacement usually
-  retires several records, and retiring one of them is a half-done migration
-  nothing will report.
-
-Members you keep active are a decision: say which and why in the archive entry.
+Use the [class audit](../quality-policy/SKILL.md#class-audit) before moving records.
+Enumerate related supersessions with `adr-state` and grep for the same `Superseded by`
+target. Explain in the archive entry which siblings you keep active and why.
 
 ## Existing Archives
 

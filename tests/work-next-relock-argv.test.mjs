@@ -49,14 +49,14 @@ function remedyFor(name) {
   return { temp, rel: `docs/adr/ADR-001-x/tasks/${name}`, remedy: JSON.parse(said([temp, '--json'])).next?.remedy, text: said([temp]) }
 }
 
-for (const [what, name, platforms] of [
-  ['an ordinary name', 'T1-a.md'],
-  ['a backslash in a POSIX name', 'T1-a\\b.md', ['darwin', 'linux']],
-  ['a space', 'T1 a b.md'],
-  ["an apostrophe and a space", "T1-it's here.md"],
-  ['a dollar and a backtick', 'T1-$HOME-`x`.md'],
+for (const [title, name, platforms] of [
+  ['the relock argument reaches the task through the shell: an ordinary name', 'T1-a.md'],
+  ['the relock argument reaches the task through the shell: a backslash in a POSIX name', 'T1-a\\b.md', ['darwin', 'linux']],
+  ['the relock argument reaches the task through the shell: a space', 'T1 a b.md'],
+  ['the relock argument reaches the task through the shell: an apostrophe and a space', "T1-it's here.md"],
+  ['the relock argument reaches the task through the shell: a dollar and a backtick', 'T1-$HOME-`x`.md'],
 ]) {
-  test(`the relock argument reaches the task through the shell: ${what}`, t => {
+  test(title, t => {
     if (platforms && !platforms.includes(process.platform)) { t.skip(`${process.platform} reads a backslash as a separator`); return }
     const { temp, rel, remedy, text } = remedyFor(name)
     assert.ok(remedy?.startsWith(PREFIX) && remedy.endsWith(SUFFIX), `no relock remedy: ${remedy}`)

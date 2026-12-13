@@ -7,6 +7,7 @@
         "tests/catalogue-readers-review.test.mjs",
         "tests/mutate-propose.test.mjs"
       ],
+      "only": "^(?:mutate-propose says a string is unproven, not neither, when a catalogue file could not be read)$",
       "from": "  const strict = catalogueFiles.some(file => relative(file).startsWith(`${testsDir}/mutations/`))",
       "to": "  const strict = true"
     },
@@ -16,6 +17,7 @@
       "tests": [
         "tests/catalogue-readers-review.test.mjs"
       ],
+      "only": "^(?:mutate-propose says a string is unproven, not neither, when a catalogue file could not be read)$",
       "from": "  const strict = catalogueFiles.some(file => relative(file).startsWith(`${testsDir}/mutations/`))",
       "to": "  const strict = false"
     },

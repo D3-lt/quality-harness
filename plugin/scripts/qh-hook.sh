@@ -70,9 +70,22 @@ if ! verified; then
     exit 1
   fi
   if [ "${QUALITY_HARNESS_QH_FETCH:-}" != off ] && { [ "${1:-}" = fetch ] || { [ "${1:-}" = hook ] && [ "${2:-}" = SessionStart ]; }; }; then
-    sh "$root/scripts/qh-fetch.sh" "$version" "$asset" "$data" </dev/null || exit 1
+    # Keep the host payload for Go. Wait synchronously, forwarding a host
+    # interruption even when only this launcher received the signal.
+    sh "$root/scripts/qh-fetch.sh" "$version" "$asset" "$data" </dev/null &
+    installer=$!
+    trap 'kill -TERM "$installer" 2>/dev/null || :; wait "$installer" 2>/dev/null || :; exit 1' HUP INT TERM
+    status=0
+    wait "$installer" || status=$?
+    trap - HUP INT TERM
+    if [ "$status" -ne 0 ] || ! verified; then
+      echo 'quality-harness: could not run: core installation failed; retry sh qh-hook.sh fetch in the plugin scripts directory' >&2
+      exit 1
+    fi
+  else
+    echo 'quality-harness: could not run: a verified Go core is missing or its checksum differs; run SessionStart or qh-hook.sh fetch' >&2
+    exit 1
   fi
-  verified || { echo 'quality-harness: could not run: a verified Go core is missing or its checksum differs; run SessionStart or qh-hook.sh fetch' >&2; exit 1; }
 fi
 if [ "${1:-}" = fetch ]; then
   origin=''

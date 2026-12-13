@@ -1,6 +1,7 @@
 # ADR-102: A syntax finding at the edit reaches the agent
 
 **Status:** Accepted
+**Current scope:** [ADR-119](ADR-119-what-the-backlog-still-holds.md) updated the test locks for post-edit diagnostics.
 **Date:** 2026-10-14
 **Owner:** zy
 **Spec:** None — no spec stage; the owner chose this over removal on 2026-10-14, and the evidence is in Context

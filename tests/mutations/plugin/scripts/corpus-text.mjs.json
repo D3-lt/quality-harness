@@ -218,6 +218,7 @@
       "tests": [
         "tests/chaos-315-ansi.test.mjs"
       ],
+      "only": "^(?:adr-state quotes a record title without the residue of an escape sequence)$",
       "from": "    .replace(ESCAPE_SEQUENCE, '')\n",
       "to": ""
     },

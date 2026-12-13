@@ -12,6 +12,7 @@
 // ADR-137 T3 adds the hook itself: the native PreToolUse (qh hook PreToolUse) with no node on PATH says what Node's
 // decisionContext says, under every spelling of a symlinked root; and the 64 MiB content-screen budget, which a corpus here
 // spends so that it changes the text.
+import { setSuiteEnv } from './helpers/environment.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -26,7 +27,7 @@ import { sourceCore } from './helpers/source-core.mjs'
 
 // A mutation run keeps a suite binary in QUALITY_HARNESS_QH_BIN, which sourceCore returns as it is: the hook test would then
 // exercise an unmutated core. Build from this tree instead, as branch-state-native.test.mjs does.
-if (process.env.QUALITY_HARNESS_MUTATION_IN_FLIGHT === '1') delete process.env.QUALITY_HARNESS_QH_BIN
+if (process.env.QUALITY_HARNESS_MUTATION_IN_FLIGHT === '1') setSuiteEnv('QUALITY_HARNESS_QH_BIN', undefined)
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(here, '..')

@@ -6,6 +6,7 @@
       "tests": [
         "tests/hook-cost.test.mjs"
       ],
+      "only": "^(?:hook-cost flags the same program with the same arguments in the same directory as a repeat, and two different argument lists as none)$",
       "from": "const key = `${child.cwd}\\0${child.cmd}`",
       "to": "const key = `${child.cmd}`"
     },
@@ -15,6 +16,7 @@
       "tests": [
         "tests/hook-cost.test.mjs"
       ],
+      "only": "^(?:a hook that fails to run is reported as such, never as zero children)$",
       "from": "exit: null, children: null }",
       "to": "exit: null, children: [] }"
     },

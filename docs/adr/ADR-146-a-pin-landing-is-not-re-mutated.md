@@ -1,10 +1,11 @@
 # ADR-146: A landing that only re-pins the catalogue does not run the mutation campaign again
 
 **Status:** Accepted
+**Current scope:** [ADR-147](ADR-147-a-landing-no-release-can-rest-on-is-not-mutated.md) answered the follow-up on reusing verdicts across landings. The pin exemption remains.
 **Date:** 2026-11-25
 **Owner:** Zy
 **Spec:** None — no spec stage; the inputs are the owner's decision of 2026-11-25 ("if we do not touch files - then we do not re-test"), the measurement of two landing runs in Context, and a cold Codex review of the first draft (Alternatives)
-**Cross-references:** docs/adr/ADR-023-a-measured-verdict-may-be-reused.md, docs/adr/ADR-118-main-lands-only-a-sha-ci-passed.md, docs/adr/ADR-126-one-run-per-release.md, docs/adr/ADR-139-the-landing-run-splits-its-longest-jobs.md, .github/workflows/selftest.yml, .github/rulesets/main.json, scripts/release-evidence.mjs, scripts/land.mjs, CLAUDE.md
+**Cross-references:** docs/adr/ADR-023-a-measured-verdict-may-be-reused.md, docs/adr/ADR-118-main-lands-only-a-sha-ci-passed.md, docs/adr/ADR-126-one-run-per-release.md, docs/adr-archive/ADR-139-the-landing-run-splits-its-longest-jobs.md, .github/workflows/selftest.yml, .github/rulesets/main.json, scripts/release-evidence.mjs, scripts/land.mjs, CLAUDE.md
 **Governs:** None — declared by its tasks
 **Enforced-by:** None — declared by its tasks; T1 and T2 each add catalogue mutants that remove one mechanism the decision rests on
 **Invalidates:** ADR-126 — Decision 1, the sentence "Every `land/**` push runs the full campaign": a pin landing runs none. ADR-023 — rule 1, the clause "and so must `main`": main may hold a pin commit whose own landing measured no mutant. CLAUDE.md §13 step 3 ("the workflow runs every land push as the full campaign") and §18 ("every `land/<sha>` push is the full campaign") are reworded by T2

@@ -46,6 +46,7 @@
       "tests": [
         "tests/adr-debt-archive.test.mjs"
       ],
+      "only": "^(?:a receipt the backlog index moved to its archive still counts, and one the archive never names does not)$",
       "from": "    for link in sorted(set(ARCHIVED_LINK.findall(text))):",
       "to": "    for link in []:"
     },
@@ -55,6 +56,7 @@
       "tests": [
         "tests/adr-debt-archive.test.mjs"
       ],
+      "only": "^(?:a receipt the backlog index moved to its archive still counts, and one the archive never names does not)$",
       "from": "return True, bool(adr_number_pattern(src_id).search(body)), target.shown",
       "to": "return True, bool(adr_number_pattern(src_id).search(body)), dest"
     },
@@ -64,6 +66,7 @@
       "tests": [
         "tests/adr-debt-archive.test.mjs"
       ],
+      "only": "^(?:a deferral to a record retired into the archive is unswept, and one to no record is still unresolved)$",
       "from": "    if archive is None:",
       "to": "    if True:"
     },
@@ -73,6 +76,7 @@
       "tests": [
         "tests/adr-debt-archive.test.mjs"
       ],
+      "only": "^(?:a deferral to a record retired into the archive is unswept, and one to no record is still unresolved)$",
       "from": "            if not ARCHIVE_LIFECYCLE.search(read_regular(sibling / \"README.md\")):",
       "to": "            if not read_regular(sibling / \"README.md\"):"
     },
@@ -82,6 +86,7 @@
       "tests": [
         "tests/adr-debt-archive.test.mjs"
       ],
+      "only": "^(?:a deferral to a record retired into the archive is unswept, and one to no record is still unresolved)$",
       "from": "    if target.kind == \"adr-archive\":",
       "to": "    if False:"
     },

@@ -142,23 +142,6 @@ function fixture(top, label) {
   return { repo, git, hook, log, logFile, session, top }
 }
 
-test('a write already on record is not forgiven by a baseline adopted after it was committed', { skip: 'ADR-130: compulsory check policy retired' }, () => {
-  const top = realpathSync.native(mkdtempSync(join(tmpdir(), 'qh-review-written-')))
-  try {
-    const { repo, git, hook, log } = fixture(top, 'written')
-    // PostToolUse records the write before any observing hook has run...
-    writeFileSync(join(repo, 'a.md'), 'edited\n')
-    hook({ hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: join(repo, 'a.md') } })
-    assert.equal(log().filter(entry => entry.event === 'file.written').length, 1, 'the control: the write is on record')
-    // ...it is committed, so the first Stop finds a clean tree.
-    git('commit', '-q', '-am', 'unchecked work')
-    const said = hook({ hook_event_name: 'Stop' })
-    assert.equal(log().filter(entry => entry.event === 'session.started').length, 0,
-      'a clean tree after a KNOWN write is not a session that changed nothing')
-    assert.match(said, /qh-check/, `and the turn is still told the work is unchecked: ${said.slice(0, 300)}`)
-  } finally { remove(top) }
-})
-
 test('a review whose start or end could not be observed says so, instead of saying nothing', () => {
   const top = realpathSync.native(mkdtempSync(join(tmpdir(), 'qh-review-r3-')))
   try {

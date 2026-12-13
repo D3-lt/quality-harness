@@ -2,6 +2,7 @@
 // row the committed file does not hold and no receipt names. Each run is over a copy of tests/fixtures/ok in the OS temp
 // directory, never over this checkout (CLAUDE.md §9). The dirty twins are beside the clean ones: a typed row, and a
 // receipts file taken away.
+import { withEnv } from './helpers/environment.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -46,12 +47,7 @@ const lint = (dir, root) => gate('adr-lint', dir, ['ADR-001-selftest.md', 'tasks
 const said = run => `${run.stdout}\n${run.stderr}`
 const NO_RECEIPT = /no adr-verify receipt names it/
 // The state directory as the hooks name it, which is the directory ADR-117 T1 guards.
-const hookState = (dir, root) => {
-  const saved = process.env.QUALITY_HARNESS_STATE_DIR
-  if (root) process.env.QUALITY_HARNESS_STATE_DIR = root
-  else delete process.env.QUALITY_HARNESS_STATE_DIR
-  try { return stateDir(dir) } finally { if (saved === undefined) delete process.env.QUALITY_HARNESS_STATE_DIR; else process.env.QUALITY_HARNESS_STATE_DIR = saved }
-}
+const hookState = (dir, root) => withEnv('QUALITY_HARNESS_STATE_DIR', root, () => stateDir(dir))
 const pyState = (dir, root) => {
   const env = { ...process.env }
   delete env.QUALITY_HARNESS_STATE_DIR

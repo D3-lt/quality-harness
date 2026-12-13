@@ -133,8 +133,8 @@ export function sidecarLines(file) {
 }
 
 /** A sidecar path outside every repository. */
-export function sidecar() {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'qh-campaign-sidecar-'))
+export function sidecar(parent = os.tmpdir()) {
+  const dir = mkdtempSync(path.join(parent, 'qh-campaign-sidecar-'))
   made.push(dir)
   return path.join(dir, 'seen.jsonl')
 }

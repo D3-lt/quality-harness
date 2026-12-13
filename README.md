@@ -9,16 +9,47 @@ a digest of the command into a file in your repository.
 
 ## Install
 
+**Version 5 installs the [core profile](docs/CORE-PROFILE.md) by default.** It includes
+`qh`, `adr-verify`, `adr-lint`, `adr-next`, `qh-check` and the reviewer and ledger guards.
+If you use slash commands, agents, workflows or automatic edit checks, read the
+[upgrade guide](docs/UPDATE.md#upgrading-from-version-4) before updating.
+
 ```text
 /plugin marketplace add D3-lt/quality-harness
 /plugin install quality-harness@quality-harness
 ```
 
-Then, in your repository, run `/quality-harness:work` and ask for work as usual.
+### Five-minute quickstart
 
-This tree builds one Go executable for the hooks, CLI, gates and MCP servers. The
-[plugin bundle](docs/INSTALL.md) includes it and runs offline. To try the changes
-before a marketplace release, [build a local plugin](#developing-the-plugin).
+Open a Claude Code session in a Git repository. Ask Claude to run `qh work-next`
+in Bash. It reads the project and reports the next step. A new repository prints
+
+```text
+0 record(s), 0 accepted, 0 task file(s), 0 spec(s).
+
+No QH corpus is in use.
+
+Next: verify or execute the current work
+  because no QH corpus is in use.
+  Claim verification does not require a decision corpus.
+```
+
+With the full profile, try `/quality-harness:work` with a small change and the test you expect it to run.
+If the repository already declares a trusted check in `.quality-harness.json`,
+run `qh-check` to record the result. A project can start here without writing an ADR.
+
+### Turn features off
+
+- To pause the plugin, run `claude plugin disable quality-harness@quality-harness`
+  in your terminal and start a new session. Use `claude plugin enable quality-harness@quality-harness`
+  to turn it back on. Existing project records stay in place.
+- To use skills and automatic checks, [build the full profile](docs/CORE-PROFILE.md#full-profile)
+  from the matching release checkout. Load one profile per session.
+- To allow ledger writes with a warning, set `"ledgers": "warn"` in the project’s
+  `.quality-harness.json`. This weakens the guard. Use the default for normal work.
+
+The [Go bundle](docs/INSTALL.md) runs offline. See the [glossary](#glossary)
+for terms used in reports.
 
 - [docs/TUTORIALS.md](docs/TUTORIALS.md): ten minutes with a throwaway repo, a real test, and a
   test that cannot fail being caught.
@@ -35,7 +66,8 @@ before a marketplace release, [build a local plugin](#developing-the-plugin).
 ```
 
 Date · commit (`*`: the tree was dirty) · exit code · command · digest of the command, so editing
-the command invalidates the entry · duration. The tool writes the line; a model does not.
+the command invalidates the entry · duration. The tool writes the line. A [replay](docs/REPRODUCE.md)
+in a trusted clone checks the current result. The row alone cannot authenticate its author.
 
 ## What it does
 
@@ -80,27 +112,28 @@ it on a throwaway prototype.
 
 | | What you get | Tested |
 |---|---|---|
-| **Claude Code** | Skills, hooks, workflows and every gate | Linux, macOS and Windows in CI on every push |
-| **MCP clients** (Claude Desktop, Cursor, Zed, Codex) | The read-only gates, through the bundled `qh-mcp` server | Server tests in CI. On macOS, Cursor CLI discovered the tools and Codex CLI called `qh_adr_next`. [Client setup](docs/mcp.md) |
+| **Claude Code** | Evidence commands and write guards. Full adds skills, agents and workflows. | Linux, macOS and Windows in CI |
+| **MCP clients** (Claude Desktop, Cursor, Codex, OpenCode) | Read-only gates through `qh qh-mcp` | On macOS, Cursor discovered the tools and Codex and OpenCode called `qh_adr_next`. [Client setup](docs/mcp.md) |
 | **Any shell or CI, no AI** | Run individual gates in `bin/` or use `qh <gate>`. Each returns an exit code for CI. | This repository gates itself with them |
 
-`qh-mcp` exposes the reading gates. Recording acceptance evidence requires a shell.
-Claude Code can also use the optional Codex CLI for a different-lineage review or second opinion
-(`codex-review`, `codex-advise`).
+Recording acceptance evidence requires a shell. The full profile includes optional
+Codex review and advice skills for Claude Code.
 
 ## Measured results
 
-With and without the plugin, five runs per arm, 2026-09-03:
+Seven cases had five runs per arm in the September 3, 2026 report. Eight
+current cases lack that comparison. The run build and model version were unrecorded.
 
 | case | with | without | Δ |
 |---|---|---|---|
 | adr-write-consults-the-corpus | 1.00 | 0.00 | +1.00 |
 | done-needs-tool-written-evidence | 0.76 | 0.00 | +0.76 |
-| four general code-quality cases | | | −0.07 to +0.04 |
+| fence-warning-omitted | 0.84 | 0.32 | +0.52 |
+| other four measured cases | | | −0.07 to +0.04 |
 
-The plugin changes what the model does when the task is about verification, and not when it is
-ordinary good practice. Method, caveats, cost and this repository's own corpus figures:
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md). The problem it addresses: among self-assessing coding
+See the [per-case results and limitations](docs/BENCHMARKS.md#eval-coverage-and-results).
+These prompts measure specific behaviours. They cannot establish how often an
+agent will falsely claim success in your project. Among self-assessing coding
 agents, 75.8% of failures are false successes, and LLM judges do not exceed AUROC 0.65 at catching
 them ([sources](docs/research/2026-08-28-verification-is-the-bottleneck.md)).
 
@@ -116,6 +149,14 @@ qh corpus-report docs/adr
 ```
 
 ## What it includes
+
+Both profiles run the same Go binary. In core, run `qh <gate>` for a gate
+without its own launcher. For example, `qh adr-debt docs/adr` checks deferred work.
+Use `qh ci --help` for uniform CI exit codes.
+
+### Full profile
+
+The following inventory describes the [optional full installation](docs/CORE-PROFILE.md#full-profile).
 
 Skills, invoked as `/quality-harness:<name>`:
 
@@ -171,29 +212,27 @@ plugin. Run `qh sync-standalone --link` to preview repairs and add `--apply` to 
   acceptance commands use your project's own tools.
 - Install the Codex CLI if you use the optional Codex skills. Other review hosts need their own CLI.
 
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| ADR | Architecture decision record. It describes a choice and the files it governs. |
+| Ready-for-ADR | The spec has resolved its open questions and bound the required facts to tests. Those tests can still fail. |
+| `Covers:` | The spec facts or scenarios a task implements. |
+| Proof map | The links from task steps to the checks that demonstrate them. |
+| Acceptance fence | The fenced shell command a task promises to run. |
+| Verification Log | The task section where `adr-verify` records each run and the command digest. |
+| Mutant | A deliberate change that should cause a test to fail. The test that catches it kills it. |
+| Receipt | Local evidence that ties a log row to a tool invocation. It stays in the clone. |
+| `UNPROVEN` | There is insufficient evidence for the claim. Check the reason before relying on it. |
+| `strictFrom` | The first ADR number subject to strict content checks. Earlier records still need evidence. |
+
+For a small task, see the [compact example](docs/SHORT-TASK.md). Use
+[`qh adr-context --index` and `--audit`](docs/ADR-AUDIT.md) to explore an existing corpus.
+
 ## Developing the plugin
 
-Build from a Git checkout with Go 1.27 or newer. The installer uses a new directory
-so it cannot overwrite an existing plugin.
-
-```bash
-bash go/install.sh --plugin ./core/bin/plugin
-./core/bin/plugin/bin/qh --help
-./core/bin/plugin/bin/adr-verify --help
-claude --plugin-dir ./core/bin/plugin
-```
-
-`core/cmd/qh-stage` assembles the local plugin and the release payload from the
-same templates. The source tree under `plugin/` also holds historical Python
-and Node programs used by the maintainer tests. Those programs stay out of both
-installations. The workflow files run in Claude Code's workflow host.
-
-Run `bash scripts/selftest.sh` for the maintainer suite, which still uses Node.js
-and Python. Use explicit working-tree paths to avoid testing an older installation.
-See [CLAUDE.md](CLAUDE.md) for the repository rules.
-
-This repository gates itself with the same tools, and [docs/BACKLOG.md](docs/BACKLOG.md)
-records each time its own checks were wrong.
+See [CONTRIBUTING.md](CONTRIBUTING.md) to build the plugin, run the checks and test mutations locally.
 
 ## License
 

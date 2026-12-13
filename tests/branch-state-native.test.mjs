@@ -8,6 +8,7 @@
 // ("; refreshing"); the core refreshes inline under its budget and, when that refresh is cut, serves the snapshot marked so
 // ("; not refreshed within 2s"). Those steps give the core a `gh` slower than the budget, a young lock keeps Node's refresher
 // from starting, and the two suffixes are compared as one token. The second test holds the core's half of Decision 2 alone.
+import { setSuiteEnv } from './helpers/environment.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -22,7 +23,7 @@ import { sourceCore } from './helpers/source-core.mjs'
 
 // A mutation run keeps a suite binary in QUALITY_HARNESS_QH_BIN, which sourceCore returns as it is: these assertions would then
 // exercise an unmutated core (the Codex review of ad84c084..a2ac47a1). Build from this tree instead, as native-observation does.
-if (process.env.QUALITY_HARNESS_MUTATION_IN_FLIGHT === '1') delete process.env.QUALITY_HARNESS_QH_BIN
+if (process.env.QUALITY_HARNESS_MUTATION_IN_FLIGHT === '1') setSuiteEnv('QUALITY_HARNESS_QH_BIN', undefined)
 const qh = sourceCore()
 const script = fileURLToPath(new URL('../plugin/scripts/branch-state.mjs', import.meta.url))
 const NO_GITHUB = 'no remote names a GitHub host, so `gh` was not asked'

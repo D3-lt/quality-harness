@@ -76,9 +76,14 @@ func gitRoot(dir string) string {
 // A read-only probe must not take git's optional index lock. Keep git's
 // original bytes for fingerprints and worktree overlays.
 func git(dir string, args ...string) (string, bool) {
+	out, _, ok := observeGit(dir, args...)
+	return out, ok
+}
+
+func observeGit(dir string, args ...string) (string, string, bool) {
 	command := append([]string{"-C", dir}, args...)
 	p := hooks.RunBounded(hooks.Process{Name: "git", Args: command, Env: append(os.Environ(), "GIT_OPTIONAL_LOCKS=0"), Timeout: 30 * time.Second})
-	return p.Stdout, p.Err == nil && p.Code == 0 && !p.Left
+	return p.Stdout, p.Stderr, p.Err == nil && p.Code == 0 && !p.Left
 }
 func gitSays(dir string, args ...string) string {
 	s, ok := git(dir, args...)

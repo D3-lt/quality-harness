@@ -260,7 +260,8 @@ test('a native release binds launcher generation to its revision and excludes ma
     f.at = next
   }
   for (const relative of ['core/cmd/qh-stage/main.go', 'core/cmd/qh-stage/install.go',
-    'core/cmd/qh-stage/THIRD_PARTY_NOTICES.txt', 'core/internal/plugin/gates.go', 'core/go.mod', 'core/go.sum',
+    'core/cmd/qh-stage/profile.go', 'core/cmd/qh-stage/THIRD_PARTY_NOTICES.txt',
+    'core/internal/plugin/gates.go', 'core/go.mod', 'core/go.sum',
     'scripts/plugin-bundle.py', 'plugin/scripts/qh-hook.sh', 'plugin/hooks/hooks.json',
     'plugin/scripts/host-review.mjs', 'plugin/bin/qh-mcp', 'plugin/skills/codex-advise/SKILL.md',
     'plugin/workflows/quality-cycle.js']) {
@@ -285,6 +286,26 @@ test('a native release binds launcher generation to its revision and excludes ma
     ' assert b"host-review --host codex" in z.read("skills/codex-advise/SKILL.md")',
   ].join('\n'), f.output], { encoding: 'utf8', timeout: 10_000, windowsHide: true })
   assert.equal(checked.status, 0, checked.stderr)
+  // The committed version alone selects marketplace defaults. A different
+  // working copy cannot turn on skills or lifecycle hooks in the release.
+  const manifest = 'plugin/.claude-plugin/plugin.json'
+  writeFileSync(path.join(f.root, manifest), '{"name":"quality-harness","version":"5.0.0"}\n')
+  f.git('add', manifest)
+  pin()
+  writeFileSync(path.join(f.root, manifest), '{"name":"quality-harness","version":"4.0.0"}\n')
+  const core = path.join(f.dist, 'core.zip')
+  const receipt = pluginBundle(f.assets, core, f)
+  assert.equal(receipt.version, '5.0.0')
+  assert.deepEqual(pluginBundle(f.assets, core, { ...f, verify: true }), receipt)
+  const minimal = runPython(['-c', [
+    'import json,sys,zipfile',
+    'with zipfile.ZipFile(sys.argv[1]) as z:',
+    ' hooks = json.loads(z.read("hooks/hooks.json"))["hooks"]',
+    ' assert list(hooks) == ["PreToolUse"] and hooks["PreToolUse"][0]["hooks"][0]["args"][-1] == "--guards"',
+    ' assert not any(n.startswith(("skills/", "agents/", "workflows/", "templates/", "evals/")) for n in z.namelist())',
+    ' assert {n for n in z.namelist() if n.startswith("bin/")} == {"bin/" + gate + ext for gate in ("qh", "adr-verify", "adr-lint", "adr-next", "qh-check") for ext in ("", ".cmd")}',
+  ].join('\n'), core], { encoding: 'utf8', timeout: 10_000, windowsHide: true })
+  assert.equal(minimal.status, 0, minimal.stderr)
   const stager = 'core/cmd/qh-stage/main.go'
   writeFileSync(path.join(f.root, stager), 'unrelated code')
   f.git('add', stager)

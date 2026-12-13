@@ -100,6 +100,7 @@
       "tests": [
         "tests/gates.test.mjs"
       ],
+      "only": "^(?:spec-verify ignores an absolute binding in a sibling project)$",
       "from": "        try:\n            here.relative_to(Path(root))\n        except ValueError:\n            return None",
       "to": "        pass"
     },
@@ -403,6 +404,7 @@
       "label": "ADR-120 T3 spec-verify: a retired scenario heading matches the grammar",
       "file": "plugin/bin/spec-verify",
       "tests": ["tests/spec-retired.test.mjs"],
+      "only": "^(?:a retired fact or scenario is neither required nor run|a retired row that still binds a present test is advised)$",
       "from": "(draft|spec|implemented|retired)",
       "to": "(draft|spec|implemented)"
     },
@@ -410,6 +412,7 @@
       "label": "ADR-120 T3 spec-verify: a retired fact row is not a bad tag",
       "file": "plugin/bin/spec-verify",
       "tests": ["tests/spec-retired.test.mjs"],
+      "only": "^(?:a retired fact or scenario is neither required nor run|a retired row that still binds a present test is advised)$",
       "from": "if tag not in (\"@draft\", \"@spec\", \"@implemented\", \"@retired\"):",
       "to": "if tag not in (\"@draft\", \"@spec\", \"@implemented\"):"
     },
@@ -417,6 +420,7 @@
       "label": "ADR-120 T3 spec-verify: a retired row is not required to have its test",
       "file": "plugin/bin/spec-verify",
       "tests": ["tests/spec-retired.test.mjs"],
+      "only": "^(?:a retired fact or scenario is neither required nor run|a retired row that still binds a present test is advised|a tag that is not one of the four is still refused)$",
       "from": "if item[\"tag\"] in (\"spec\", \"implemented\") and not is_unbound(item[\"test\"]):",
       "to": "if item[\"tag\"] in (\"spec\", \"implemented\", \"retired\") and not is_unbound(item[\"test\"]):"
     },
@@ -424,6 +428,7 @@
       "label": "ADR-120 T3 spec-verify: a retired row's test is not run",
       "file": "plugin/bin/spec-verify",
       "tests": ["tests/spec-retired.test.mjs"],
+      "only": "^(?:a retired fact or scenario is neither required nor run|a retired row that still binds a present test is advised)$",
       "from": "if item[\"tag\"] == \"implemented\" and not is_unbound(item[\"test\"]):",
       "to": "if item[\"tag\"] in (\"implemented\", \"retired\") and not is_unbound(item[\"test\"]):"
     },
@@ -431,6 +436,7 @@
       "label": "ADR-120 T3 spec-verify: a retired row whose test still exists is advised",
       "file": "plugin/bin/spec-verify",
       "tests": ["tests/spec-retired.test.mjs"],
+      "only": "^(?:a retired row that still binds a present test is advised)$",
       "from": "if ok is True:\n                    errors.advise(f\"{item['id']}: @retired",
       "to": "if ok is None:\n                    errors.advise(f\"{item['id']}: @retired"
     }

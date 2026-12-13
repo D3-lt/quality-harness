@@ -1,6 +1,7 @@
 # ADR-054: A Go raw string is not an escape
 
 **Status:** Accepted
+**Current scope:** [ADR-060](ADR-060-advisories-react-to-observed-events.md) retired the Git wrapper argument rule. The hashing rules still apply.
 **Date:** 2026-09-15
 **Owner:** zy
 **Spec:** `docs/specs/2026-09-15-a-go-raw-string-is-not-an-escape.md`

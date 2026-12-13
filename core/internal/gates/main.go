@@ -21,37 +21,71 @@ import (
 type gate struct {
 	name        string
 	out, stderr io.Writer
+	ci          bool
 }
 
 // Main runs the named gate. The qh dispatcher handles --version and sets the plugin root.
 func Main(name string, args []string) int { return run(name, args, os.Stdout, os.Stderr) }
 
+type ciStatus int
+
+const (
+	ciFinding     ciStatus = 1
+	ciUsage       ciStatus = 2
+	ciNoWork      ciStatus = 3
+	ciCouldNotRun ciStatus = 4
+)
+
+// CI uses the same checks and streams as Main. The legacy codes overlap, so
+// select the status where the gate still knows what it observed.
+func CI(name string, args []string) int {
+	return gate{name: name, out: os.Stdout, stderr: os.Stderr, ci: true}.dispatch(args)
+}
+
+func (g gate) exit(legacy int, status ciStatus) int {
+	if g.ci {
+		return int(status)
+	}
+	return legacy
+}
+
 func run(name string, args []string, out, stderr io.Writer) int {
-	g := gate{name, out, stderr}
+	return gate{name: name, out: out, stderr: stderr}.dispatch(args)
+}
+
+func (g gate) dispatch(args []string) int {
+	name, out, stderr := g.name, g.out, g.stderr
+	if g.ci && slices.Contains(args, "") {
+		fmt.Fprintln(stderr, name+": empty argument")
+		return int(ciUsage)
+	}
 	if name == "spec-verify" {
 		return g.spec(args)
 	}
-	if slices.Contains(args, "--help") || slices.Contains(args, "-h") {
+	if !g.ci && (slices.Contains(args, "--help") || slices.Contains(args, "-h")) {
 		fmt.Fprintln(out, usage[name])
 		return 0
 	}
-	if name == "adr-judge" && slices.Contains(args, "--rubric") {
+	if !g.ci && name == "adr-judge" && slices.Contains(args, "--rubric") {
 		fmt.Fprint(out, rubric+"\n")
 		return 0
 	}
-	for _, a := range args {
-		if strings.HasPrefix(a, "--") && !(name == "adr-retire-check" && a == "--adopt") {
+	for i, a := range args {
+		if name == "adr-retire-check" && a == "--adopt" && (!g.ci || i == 0 && len(args) == 3) {
+			continue
+		}
+		if strings.HasPrefix(a, "--") || g.ci && strings.HasPrefix(a, "-") {
 			fmt.Fprintln(stderr, "unknown option:", a)
 			if name == "adr-judge" {
 				fmt.Fprintln(stderr, "\n"+usage[name])
 				return 2
 			}
-			return 1
+			return g.exit(1, ciUsage)
 		}
 	}
 	switch name {
 	case "adr-judge":
-		if len(args) == 0 {
+		if len(args) == 0 || g.ci && len(args) != 1 {
 			fmt.Fprintln(stderr, usage[name])
 			return 2
 		}
@@ -77,7 +111,7 @@ func run(name string, args []string, out, stderr io.Writer) int {
 		return 2
 	}
 	fmt.Fprintln(out, usage[name])
-	return 1
+	return g.exit(1, ciUsage)
 }
 
 func (g gate) identity() string {
@@ -87,7 +121,7 @@ func (g gate) identity() string {
 
 func (g gate) cannotRun(path string, err error) int {
 	fmt.Fprintf(g.stderr, "[%s] could not run: %s — %s\n", g.name, shown(path), reason(err))
-	return 2
+	return g.exit(2, ciCouldNotRun)
 }
 
 // An absent heading is advice. Contradictions and unsupported claims block.

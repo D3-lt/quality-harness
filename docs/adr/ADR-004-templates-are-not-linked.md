@@ -1,6 +1,7 @@
 # ADR-004: Stop installing home copies of an artifact nothing reads
 
 **Status:** Accepted
+**Current scope:** [ADR-124](ADR-124-skills-for-every-host.md) added the `--link --agents` exception for a shared skills directory.
 **Date:** 2026-08-28
 **Owner:** zy
 **Spec:** None — no spec stage

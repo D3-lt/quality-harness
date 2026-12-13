@@ -2,6 +2,7 @@
   "mutations": [
     {
       "label": "ADR-132: an archive with missing or injected entries is accepted",
+      "only": "^(?:missing, duplicate, injected, altered and nonexecutable archive entries are refused before release)$",
       "from": "if len(set(names)) != len(names) or set(names) != set(expected):",
       "to": "if False:",
       "file": "scripts/plugin-bundle.py",
@@ -11,6 +12,7 @@
     },
     {
       "label": "ADR-132: changed archive bytes of the same length are accepted",
+      "only": "^(?:missing, duplicate, injected, altered and nonexecutable archive entries are refused before release)$",
       "from": "actual != content",
       "to": "False",
       "file": "scripts/plugin-bundle.py",
@@ -20,6 +22,7 @@
     },
     {
       "label": "ADR-132: a nonexecutable bundled binary is accepted",
+      "only": "^(?:missing, duplicate, injected, altered and nonexecutable archive entries are refused before release)$",
       "from": "stat.S_IMODE(mode_bits) != permissions",
       "to": "False",
       "file": "scripts/plugin-bundle.py",
@@ -33,6 +36,7 @@
       "tests": [
         "tests/plugin-bundle.test.mjs"
       ],
+      "only": "^(?:the bundle contains exactly the committed plugin and all verified native targets with executable modes|bundle source bytes and modes ignore checkout line endings and tar umask|missing, duplicate, injected, altered and nonexecutable archive entries are refused before release|a native release binds launcher generation to its revision and excludes maintainer implementations)$",
       "from": "\"agents\", ",
       "to": ""
     }

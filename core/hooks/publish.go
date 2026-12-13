@@ -66,6 +66,8 @@ func mentionsCommitOrPush(given any) bool {
 	return false
 }
 
+const reviewChangeReport = " Any other change you make is reported when you finish."
+
 func readOnlyVerdict(input *Obj) string {
 	tool := strOr(input.Get("tool_name"))
 	if mutationTools[tool] {
@@ -74,7 +76,7 @@ func readOnlyVerdict(input *Obj) string {
 	if !shellTools[tool] || !containsCommitOrPush(dig(input, "tool_input", "command")) {
 		return ""
 	}
-	return "This role is read-only: a command naming commit or push is not available to it. Name the commit you would make in the review. Any other change you make is reported when you finish."
+	return "This role is read-only: a command naming commit or push is not available to it. Name the commit you would make in the review." + reviewChangeReport
 }
 
 // decisionContextFor hands over what has already been decided about the files a call is about to touch: an edit's file, or each
@@ -199,32 +201,40 @@ func decisionContextForPath(input *Obj, repo *decisionRepo, t string) string {
 	return ""
 }
 
-func (h *hookRun) onPreToolUse(rec *recorded) {
+// preToolGuard returns true once it has given either a refusal or a warning.
+func (h *hookRun) preToolGuard(reportsChanges bool) bool {
 	input := h.input
 	tool := strOr(input.Get("tool_name"))
 	if role := readOnlyRole(input.Get("agent_type")); role != "" && (shellTools[tool] || mutationTools[tool]) {
 		if reason := readOnlyVerdict(input); reason != "" {
+			if !reportsChanges {
+				reason = strings.TrimSuffix(reason, reviewChangeReport)
+			}
 			h.emitJSON(O("hookSpecificOutput", O("hookEventName", "PreToolUse", "permissionDecision", "deny",
 				"permissionDecisionReason", "quality-harness reviewer guard ("+role+"): "+reason)))
 			h.say("quality-harness reviewer guard: " + reason + "\n")
-			return
+			return true
 		}
 	}
 	// ADR-117 T1: the third sanctioned refusal. The evidence in the state directory is written only by its tools.
 	if ledger := ledgerWrite(input); ledger != "" {
 		if ledgersWarn(h.cwd) {
 			h.emitJSON(O("hookSpecificOutput", O("hookEventName", "PreToolUse", "additionalContext", ledgerWarning(ledger))))
-			return
+			return true
 		}
 		h.emitJSON(O("hookSpecificOutput", O("hookEventName", "PreToolUse", "permissionDecision", "deny",
 			"permissionDecisionReason", ledgerRefusal(ledger))))
 		h.say(ledgerRefusal(ledger) + "\n")
+		return true
+	}
+	return false
+}
+
+func (h *hookRun) onPreToolUse(rec *recorded) {
+	if h.preToolGuard(true) || !mutationTools[strOr(h.input.Get("tool_name"))] {
 		return
 	}
-	if mutationTools[tool] {
-		if context := decisionContextFor(input); context != "" {
-			h.emitJSON(O("hookSpecificOutput", O("hookEventName", "PreToolUse", "additionalContext", context)))
-		}
-		return
+	if context := decisionContextFor(h.input); context != "" {
+		h.emitJSON(O("hookSpecificOutput", O("hookEventName", "PreToolUse", "additionalContext", context)))
 	}
 }

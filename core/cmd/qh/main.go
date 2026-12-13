@@ -19,6 +19,8 @@ func main() {
 	case len(args) == 3 && args[0] == "hook" && args[1] == "--artifact-pass":
 		// The detached artifact pass a hook started (ADR-080), reading the request it wrote.
 		os.Exit(hooks.RunArtifactPass(args[2]))
+	case len(args) == 3 && args[0] == "hook" && args[1] == "PreToolUse" && args[2] == "--guards":
+		os.Exit(hooks.RunGuards(os.Stdin, os.Stdout, os.Stderr))
 	case len(args) == 2 && args[0] == "hook":
 		// The event is the payload's own hook_event_name, as lifecycle.mjs reads it; the argument names the registration.
 		os.Exit(hooks.Run(os.Stdin, os.Stdout, os.Stderr))

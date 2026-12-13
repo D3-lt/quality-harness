@@ -572,6 +572,7 @@
       "label": "history bases: the archive lookup splits on whitespace only (Codex review)",
       "file": "plugin/scripts/facts-gate-dispatch.sh",
       "tests": ["tests/hook-work.test.mjs", "tests/archive-history-parity.test.mjs"],
+      "only": "^(?:the batch and the standalone dispatcher read the same history bases)$",
       "from": "  local base\n  for base in $(history_bases); do",
       "to": "  local base\n  for base in ${QUALITY_HARNESS_HISTORY_BASES:-HEAD}; do"
     },

@@ -1,6 +1,7 @@
 # ADR-011: A record's pointers resolve, or the gate says they do not
 
 **Status:** Accepted
+**Current scope:** [ADR-045](ADR-045-one-record-grammar.md) revisited the shared grammar alternative for the Python gates.
 **Date:** 2026-08-29
 **Owner:** zy
 **Spec:** None — no spec stage

@@ -1,6 +1,7 @@
 # ADR-135: Branch state runs in the core
 
 **Status:** Accepted
+**Current scope:** [ADR-140](ADR-140-a-windows-gate-tree-ends-by-job.md) changed how Windows ends the branch-state process tree.
 **Accepted:** 2026-11-01 by Zy: "go further with moving mjs / js parts in to golang", then "Bounded inline (Recommended)" for the refresh
 **Date:** 2026-11-01
 **Owner:** Zy

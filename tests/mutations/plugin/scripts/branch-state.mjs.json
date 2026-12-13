@@ -460,6 +460,7 @@
       "tests": [
         "tests/branch-state.test.mjs"
       ],
+      "only": "^(?:shell pins the language, because the reader matches git's own words)$",
       "from": "out: execFileSync(argv[0], argv.slice(1), { cwd, env: argv[0] === 'git' ? { ...env, GIT_OPTIONAL_LOCKS: '0' } : env, timeout, input, encoding: 'utf8',",
       "to": "out: execFileSync(argv[0], argv.slice(1), { cwd, timeout, input, encoding: 'utf8',"
     },
@@ -995,6 +996,7 @@
       "label": "§381 item 13: a CI that looked has no unknown key",
       "file": "plugin/scripts/branch-state.mjs",
       "tests": ["tests/branch-state.test.mjs"],
+      "only": "^(?:a red CI whose failing jobs change past the third name is said in full again)$",
       "from": "  if (!state.ci || typeof state.ci !== 'object' || state.ci.looked) return null",
       "to": "  if (!state.ci || typeof state.ci !== 'object') return null"
     },
@@ -1002,6 +1004,7 @@
       "label": "git index lock: branch-state's shell hands git no GIT_OPTIONAL_LOCKS",
       "file": "plugin/scripts/branch-state.mjs",
       "tests": ["tests/git-optional-locks.test.mjs"],
+      "only": "^(?:branch-state's reader leaves the index alone when a tracked file's stat changed|every read-only git spawn in plugin/ sets GIT_OPTIONAL_LOCKS)$",
       "from": "env: argv[0] === 'git' ? { ...env, GIT_OPTIONAL_LOCKS: '0' } : env,",
       "to": "env,"
     },
@@ -1009,6 +1012,7 @@
       "label": "git index lock: branch-state's shell hands the setting to every child, not only git",
       "file": "plugin/scripts/branch-state.mjs",
       "tests": ["tests/git-optional-locks.test.mjs"],
+      "only": "^(?:the shell seam sets it for git and does not hand it to anything else)$",
       "from": "env: argv[0] === 'git' ? { ...env, GIT_OPTIONAL_LOCKS: '0' } : env,",
       "to": "env: { ...env, GIT_OPTIONAL_LOCKS: '0' },"
     },
@@ -1016,6 +1020,7 @@
       "label": "stale HEAD: a key that moved is read as unmoved",
       "file": "plugin/scripts/branch-state.mjs",
       "tests": ["tests/branch-state-moved.test.mjs"],
+      "only": "^(?:a due snapshot whose HEAD moved says so, with the live HEAD, and says it once|a due snapshot whose key did not move carries the age and no moved clause|an unknown-CI shortcut on a due snapshot carries the age, and the moved clause when HEAD moved|movedSince names the live HEAD when any part of the key moved, and nothing when it did not or cannot be proved)$",
       "from": "typeof live !== 'string' || stored === live) return null",
       "to": "typeof live !== 'string' || stored !== live) return null"
     },
@@ -1023,6 +1028,7 @@
       "label": "stale HEAD: the moved clause is never written",
       "file": "plugin/scripts/branch-state.mjs",
       "tests": ["tests/branch-state-moved.test.mjs"],
+      "only": "^(?:a due snapshot whose HEAD moved says so, with the live HEAD, and says it once|an unknown-CI shortcut on a due snapshot carries the age, and the moved clause when HEAD moved)$",
       "from": "const claim = movedTo && state.looked ? movedClause(movedTo) : ''",
       "to": "const claim = ''"
     },
@@ -1030,6 +1036,7 @@
       "label": "stale HEAD: the served-behind brief is not told which HEAD is live",
       "file": "plugin/scripts/branch-state.mjs",
       "tests": ["tests/branch-state-moved.test.mjs"],
+      "only": "^(?:a due snapshot whose HEAD moved says so, with the live HEAD, and says it once|an unknown-CI shortcut on a due snapshot carries the age, and the moved clause when HEAD moved)$",
       "from": "stale: true, movedTo: movedSince(previous.key, snapshotKey(hint)), session, ...own(hint) })",
       "to": "stale: true, movedTo: null, session, ...own(hint) })"
     },
@@ -1037,6 +1044,7 @@
       "label": "stale HEAD: the unknown-CI shortcut on a due snapshot carries no age",
       "file": "plugin/scripts/branch-state.mjs",
       "tests": ["tests/branch-state-moved.test.mjs"],
+      "only": "^(?:an unknown-CI shortcut on a due snapshot carries the age, and the moved clause when HEAD moved)$",
       "from": "unchanged${stale ? suffix : ''}",
       "to": "unchanged"
     },
@@ -1044,6 +1052,7 @@
       "label": "stale HEAD: the unknown-CI shortcut prints the snapshot's head unmarked",
       "file": "plugin/scripts/branch-state.mjs",
       "tests": ["tests/branch-state-moved.test.mjs"],
+      "only": "^(?:an unknown-CI shortcut on a due snapshot carries the age, and the moved clause when HEAD moved)$",
       "from": "process.stdout.write(`${mark(head)} · ⚠ CI COULD NOT LOOK",
       "to": "process.stdout.write(`${head} · ⚠ CI COULD NOT LOOK"
     },
@@ -1051,6 +1060,7 @@
       "label": "stale HEAD: an age is added to what an unchanged brief is compared with",
       "file": "plugin/scripts/branch-state.mjs",
       "tests": ["tests/branch-state-moved.test.mjs"],
+      "only": "^(?:a due snapshot whose HEAD moved says so, with the live HEAD, and says it once)$",
       "from": "(briefUnchanged(previous.said, text) || ownCommit(previous, state))) return false",
       "to": "(briefUnchanged(previous.said, `${text} (read ${age}s ago)`) || ownCommit(previous, state))) return false"
     },

@@ -1,6 +1,7 @@
 // BACKLOG §444: the decision context the PreToolUse hook gives before an edit read only `tool_input.file_path` or
 // `notebook_path`, so a write through mrw, which names its paths in a plan (`@@ <path> <address> <op>`), was told nothing about
 // the decisions governing them, through the MCP tool and through a shell `mrw write` alike. Driven through the native hook.
+import { setSuiteEnv } from './helpers/environment.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
@@ -12,7 +13,7 @@ import { remove } from './helpers/remove.mjs'
 import { sourceCore } from './helpers/source-core.mjs'
 import { required } from './helpers/require.mjs'
 
-if (process.env.QUALITY_HARNESS_MUTATION_IN_FLIGHT === '1') delete process.env.QUALITY_HARNESS_QH_BIN
+if (process.env.QUALITY_HARNESS_MUTATION_IN_FLIGHT === '1') setSuiteEnv('QUALITY_HARNESS_QH_BIN', undefined)
 const plugin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'plugin')
 const goVersion = spawnSync('go', ['version'], { encoding: 'utf8', timeout: 30_000, windowsHide: true })
 const noGo = required('go', goVersion.error || goVersion.status !== 0

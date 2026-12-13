@@ -35,10 +35,11 @@ type command struct {
 
 // survive is the writer's part of one record: fold the advice into the note, print the survival lines.
 type survive struct {
-	Start  string // the record's directory
-	Key    string // the record's path in the repository
-	Advice []string
-	Want   bool
+	Start         string // the record's directory
+	Key           string // the record's path in the repository
+	Advice        []string
+	Want          bool
+	TaskReadError string `json:",omitempty"` // direct output treats an unreadable task list as empty
 }
 
 type lintIn struct {
@@ -95,8 +96,12 @@ func siblingNumber(name string) (string, bool) {
 	return strings.TrimLeft(m[1], "0"), true
 }
 
+func readFailure(sink *sinkEnv, path string, err error) string {
+	return fmt.Sprintf("[adr-lint] could not run: %s — %s", oneLine(homeShown(sink, path)), oneLine(osReason(err)))
+}
+
 func (sh *shared) couldNotRun(sink *sinkEnv, path string, err error) {
-	sink.eprint(fmt.Sprintf("[adr-lint] could not run: %s — %s", oneLine(homeShown(sink, path)), oneLine(osReason(err))))
+	sink.eprint(readFailure(sink, path, err))
 	exit(2)
 }
 
@@ -193,7 +198,7 @@ func (sh *shared) run(in lintIn, sink *sinkEnv) *survive {
 	}
 	spec := adrcheck.Check(adrcheck.In{Name: adrName, Path: adr, Dir: parent, Text: text, World: world, Env: sink, Errors: errs})
 
-	var tasksDir string
+	var tasksDir, skippedError string
 	if len(positional) > 1 {
 		tasksDir = pyPath(positional[1])
 		if !isDir(sink, tasksDir) {
@@ -210,8 +215,16 @@ func (sh *shared) run(in lintIn, sink *sinkEnv) *survive {
 			if !isDir(sink, cand) {
 				continue
 			}
-			if inline && !anyNonReadme(sink, cand) {
-				continue
+			if inline {
+				found, err := anyNonReadme(sink, cand)
+				// The direct gate skips an unlistable candidate. Retain the
+				// failure for CI even when another candidate is readable.
+				if err != nil && skippedError == "" {
+					skippedError = readFailure(sink, cand, err)
+				}
+				if !found {
+					continue
+				}
 			}
 			tasksDir = cand
 			break
@@ -219,6 +232,7 @@ func (sh *shared) run(in lintIn, sink *sinkEnv) *survive {
 	}
 
 	var withdrawn []report.Withdrawn
+	var taskReadError string
 	var allCovers []string
 	if tasksDir == "" {
 		sh.noTasksAdvice(errs, world, adrName, text)
@@ -228,8 +242,11 @@ func (sh *shared) run(in lintIn, sink *sinkEnv) *survive {
 			adrRel, _ = sh.relToRoot(sink, root, adr)
 		}
 		var covers []string
-		withdrawn, covers = sh.tasksBranch(tasksIn{sink: sink, errs: errs, world: world, root: root, tasksDir: tasksDir, adrName: adrName, adrText: text, adrRel: adrRel})
+		withdrawn, covers, taskReadError = sh.tasksBranch(tasksIn{sink: sink, errs: errs, world: world, root: root, tasksDir: tasksDir, adrName: adrName, adrText: text, adrRel: adrRel})
 		allCovers = covers
+	}
+	if taskReadError == "" {
+		taskReadError = skippedError
 	}
 	sh.recordWideChecks(sink, errs, world, inTree, corpusDir, adrName, text)
 	// Spec coverage (adr-lint 7332): the ids the record's spec tags, against what tasks (and the record's own body) cover.
@@ -253,16 +270,20 @@ func (sh *shared) run(in lintIn, sink *sinkEnv) *survive {
 			key = rel
 		}
 	}
-	return &survive{Start: parent, Key: key, Advice: errs.Advice, Want: want}
+	return &survive{Start: parent, Key: key, Advice: errs.Advice, Want: want, TaskReadError: taskReadError}
 }
 
-func anyNonReadme(env corpus.Env, dir string) bool {
-	for _, n := range globMD(env, dir) {
-		if strings.ToLower(n) != "readme.md" {
-			return true
+func anyNonReadme(env corpus.Env, dir string) (bool, error) {
+	ls, err := env.ListDir(corpus.ListDirIn{Path: dir})
+	if err != nil {
+		return false, err
+	}
+	for _, e := range ls.Entries {
+		if isMD(e.Name) && strings.ToLower(e.Name) != "readme.md" {
+			return true, nil
 		}
 	}
-	return false
+	return false, nil
 }
 
 // directoryBranch is the "expected a record FILE, got a directory" answer (7019-7062); it always exits 1.

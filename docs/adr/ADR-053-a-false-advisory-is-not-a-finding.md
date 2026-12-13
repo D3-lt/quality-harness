@@ -1,6 +1,7 @@
 # ADR-053: A false advisory is not a finding
 
 **Status:** Accepted
+**Current scope:** [ADR-060](ADR-060-advisories-react-to-observed-events.md) retired the rule for chained checks and commits.
 **Date:** 2026-09-14
 **Owner:** zy
 **Spec:** None — no spec stage

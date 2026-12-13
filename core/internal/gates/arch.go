@@ -36,7 +36,12 @@ func archRoots(path string) []string {
 	return roots
 }
 
-func checkPaths(f *findings, label, cell string, roots []string) {
+type archReport struct {
+	findings
+	missingSymbol bool
+}
+
+func checkPaths(f *archReport, label, cell string, roots []string) {
 	if strings.Contains(cell, `\|`) {
 		f.fail(label + ": markdown-escaped \\| inside the command — copied from a table cell, matches nothing in a shell: " + clipped(cell, 60))
 	}
@@ -186,7 +191,7 @@ func canFail(code, body string) bool {
 	return false
 }
 
-func checkSymbols(f *findings, label, cell string, roots, index []string) (string, error) {
+func checkSymbols(f *archReport, label, cell string, roots, index []string) (string, error) {
 	if strings.Contains(cell, "(deferred:") {
 		return "", nil
 	}
@@ -237,6 +242,7 @@ func checkSymbols(f *findings, label, cell string, roots, index []string) (strin
 			}
 			f.fail(label + ": names `" + sym + "` alongside " + strings.Join(names, ", ") + ", but that file does not contain it — the row cites a check that is not in the file it points at")
 		} else {
+			f.missingSymbol = true
 			f.fail(label + ": names `" + sym + "`, which appears nowhere in the repo — the row cites a check that does not exist")
 		}
 	}
@@ -246,13 +252,13 @@ func checkSymbols(f *findings, label, cell string, roots, index []string) (strin
 func (g gate) arch(path string) int {
 	if _, err := os.Stat(path); os.IsNotExist(err) {
 		fmt.Fprintln(g.out, "file not found:", path)
-		return 1
+		return g.exit(1, ciCouldNotRun)
 	}
 	text, err := readRegular(path)
 	if err != nil {
 		return g.cannotRun(path, err)
 	}
-	var f findings
+	var f archReport
 	if !statusLine.MatchString(text) {
 		f.advise("no **Status:** line")
 	}
@@ -310,15 +316,15 @@ func (g gate) arch(path string) int {
 		}
 	}
 	if len(unlisted) > 0 {
-		if slices.ContainsFunc(f.failures, func(msg string) bool { return strings.Contains(msg, "appears nowhere in the repo") }) {
+		if f.missingSymbol {
 			for _, d := range unlisted {
 				fmt.Fprintf(g.stderr, "[arch-lint] could not run: %s — this directory could not be listed, so a symbol defined under it would not be found\n", shown(filepath.ToSlash(d)))
 			}
-			return 2
+			return g.exit(2, ciCouldNotRun)
 		}
 		for _, d := range unlisted {
 			f.advise(filepath.ToSlash(d) + " could not be listed, so a symbol defined under it would not have been found; every symbol a check names was found elsewhere")
 		}
 	}
-	return g.report(shown(path), f)
+	return g.report(shown(path), f.findings)
 }

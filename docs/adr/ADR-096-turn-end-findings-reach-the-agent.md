@@ -1,6 +1,7 @@
 # ADR-096: Turn-end findings reach the agent
 
 **Status:** Accepted
+**Current scope:** [ADR-120](ADR-120-nothing-left-out.md) distinguished declared checks from inferred ones. [ADR-122](ADR-122-said-once-per-context.md) reset delivery after a clear or compaction.
 **Date:** 2026-10-12
 **Owner:** zy
 **Spec:** None — no spec stage; the evidence is in Context

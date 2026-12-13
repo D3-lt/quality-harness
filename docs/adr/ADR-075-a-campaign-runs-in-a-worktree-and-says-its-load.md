@@ -1,6 +1,7 @@
 # ADR-075: A campaign runs in a worktree, and every result says the load it ran under
 
 **Status:** Accepted
+**Current scope:** [ADR-091](ADR-091-the-catalogue-is-a-file-per-source.md) changed the catalogue layout used by the shard coverage test.
 **Date:** 2026-09-30
 **Owner:** Zy
 **Spec:** docs/specs/2026-09-29-a-campaign-never-touches-the-checkout.md

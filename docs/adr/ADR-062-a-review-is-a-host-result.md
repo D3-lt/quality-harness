@@ -1,6 +1,7 @@
 # ADR-062: A review is a host result
 
 **Status:** Accepted
+**Current scope:** [ADR-098](ADR-098-what-the-plugin-says-matches-what-it-does.md) changed the review launcher. [ADR-119](ADR-119-what-the-backlog-still-holds.md) changed how it records the pinned model.
 **Date:** 2026-09-22
 **Owner:** zy
 **Spec:** None — no spec stage. The owner chose, on 2026-09-22, a host port for reviews, with the reading role on Claude asking for haiku.

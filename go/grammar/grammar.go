@@ -323,6 +323,45 @@ func UnfencedLines(in UnfencedIn) UnfencedLinesOut {
 	return UnfencedLinesOut{out}
 }
 
+type HTMLCommentIn struct {
+	Line   string
+	Active bool
+}
+type HTMLCommentOut struct {
+	Visible string
+	Active  bool
+}
+
+// WithoutHTMLComments returns the visible part of one line and the comment state for the next line.
+func WithoutHTMLComments(in HTMLCommentIn) HTMLCommentOut {
+	line, active := in.Line, in.Active
+	if !active && !strings.Contains(line, "<!--") {
+		return HTMLCommentOut{line, false}
+	}
+	var visible strings.Builder
+	offset := 0
+	for offset < len(line) {
+		if active {
+			c := strings.Index(line[offset:], "-->")
+			if c < 0 {
+				return HTMLCommentOut{visible.String(), true}
+			}
+			active = false
+			offset += c + 3
+			continue
+		}
+		o := strings.Index(line[offset:], "<!--")
+		if o < 0 {
+			visible.WriteString(line[offset:])
+			break
+		}
+		visible.WriteString(line[offset : offset+o])
+		active = true
+		offset += o + 4
+	}
+	return HTMLCommentOut{visible.String(), active}
+}
+
 type SectionsOfIn struct{ Text string }
 type SectionsOfOut struct{ Sections []Section } // ordered: first key position, last value
 

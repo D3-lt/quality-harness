@@ -12,7 +12,6 @@ import { checkEventName } from '../plugin/scripts/check-ledger.mjs'
 import { importCheckRecords } from './helpers/node-hooks/check-ledger.mjs'
 import { observedFacts } from './helpers/node-hooks/completion-rules.mjs'
 import { runTheCheckSentence } from './helpers/node-hooks/check-command.mjs'
-import { runPublishHook } from '../plugin/scripts/publish-hook.mjs'
 import { hookSaid } from './hook-env.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -250,55 +249,6 @@ test('a session whose first look failed takes a late baseline over a clean tree,
   assert.ok(!stop.includes('no `qh-check` has passed on'), stop.slice(0, 400))
 })
 
-test('a failed first look still refuses over a dirty tree or a write on record, and a torn log gets no baseline', { skip: 'ADR-130: compulsory check policy retired' }, () => {
-  const dirty = failedStart('dirty')
-  writeFileSync(join(dirty.repo, 'a.md'), 'edited\n')
-  const commit = dirty.hook({ ...PUSH, tool_input: { command: 'git commit -am x' } })
-  assert.ok(commit.includes(DENY), commit.slice(0, 400))
-  assert.equal(dirty.started().length, 1, 'a dirty tree is never adopted as a baseline')
-  // A write git could see, since committed: the tree is clean again, and nothing has checked it.
-  const written = failedStart('written', repo => [{ at: new Date().toISOString(), event: 'file.written', path: join(repo, 'a.md'), observable: true }])
-  writeFileSync(join(written.repo, 'a.md'), 'written\n')
-  written.git('commit', '-qam', 'the session wrote this')
-  const push = written.hook(PUSH)
-  assert.ok(push.includes(DENY), push.slice(0, 400))
-  assert.equal(written.started().length, 1, 'a write on record is never forgiven by a late baseline')
-  // A log that cannot be read whole may have lost its real baseline, so none is adopted.
-  const torn = failedStart('torn', () => ['{"at":"2026-09-28T00:00:00.000Z","event":"file.wri'])
-  const tornSaid = torn.hook(PUSH)
-  assert.ok(tornSaid.includes('could not be read whole'), tornSaid.slice(0, 400))
-  assert.equal(torn.started().length, 1)
-})
-
-// Codex review of fe918bb, P1: a shell edit writes no `file.written`, so a Stop that saw the
-// edit, a commit, and a clean publish look adopted the committed tree and forgave it.
-test('a tree seen before a commit is not forgiven by a late baseline after a failed start', { skip: 'ADR-130: compulsory check policy retired' }, () => {
-  const seen = failedStart('seen')
-  writeFileSync(join(seen.repo, 'a.md'), 'edited in a shell\n')
-  seen.hook({ hook_event_name: 'Stop' })
-  seen.git('commit', '-qam', 'the shell edit')
-  const push = seen.hook(PUSH)
-  assert.ok(push.includes(DENY), push.slice(0, 400))
-  assert.equal(seen.started().length, 1, 'no late baseline once a boundary has seen the tree')
-  const env = { ...process.env, CLAUDE_CODE_SESSION_ID: seen.session }
-  assert.equal(runPublishHook({ event: 'pre-push', cwd: seen.repo, env }).code, 1, 'and git\'s own hook agrees')
-})
-
-// P2: git's own hook prepares no late baseline, so a failed start refused a pristine push
-// launched from a script. It applies the same rule without writing, and only to the log
-// that holds that start: a linked worktree's empty log is still judged unchecked (ADR-068).
-test('git\'s own hook gives a failed start the same late baseline, and a worktree none', { skip: 'ADR-130: compulsory check policy retired' }, () => {
-  const clean = failedStart('hook-clean')
-  const env = { ...process.env, CLAUDE_CODE_SESSION_ID: clean.session }
-  assert.equal(runPublishHook({ event: 'pre-push', cwd: clean.repo, env }).code, 0)
-  assert.equal(clean.started().length, 1, 'git\'s hook writes no baseline')
-  const worktree = join(dirname(clean.repo), 'wt')
-  clean.git('worktree', 'add', '-q', '-b', 'wt', worktree)
-  assert.equal(runPublishHook({ event: 'pre-push', cwd: worktree, env }).code, 1, 'a worktree is not handed a baseline')
-  writeFileSync(join(clean.repo, 'a.md'), 'edited\n')
-  assert.equal(runPublishHook({ event: 'pre-push', cwd: clean.repo, env }).code, 1, 'a dirty tree is still refused')
-})
-
 // The session note's reader, which the Stop text above never reaches: a catalogue mutant that
 // reverted it stayed GREEN until this test was written (2026-09-29).
 test('the session note reads the late baseline, not a start that could not look', () => {
@@ -431,33 +381,6 @@ test('adr-lint says when a record\'s Status is not one the readers recognise, an
   for (const status of ['Accepted', 'Proposed', 'Draft', 'Rejected', 'Superseded by ADR-002', 'Withdrawn', 'Deprecated', 'Accepted (partially)']) {
     assert.doesNotMatch(said(status), /starts with no status adr-lint recognises/, status)
   }
-})
-
-// §319's addendum, D4 (go-cli-adr-corpus, at two commits). A torn `checks.jsonl` made the
-// verdict unknown, which is right, and the text named "this session's event log", which was
-// whole. It names the file that tore now; a torn session log is still named as the session log.
-test('a torn checks.jsonl is named as checks.jsonl, not as the session log', { skip: 'ADR-130: compulsory check policy retired' }, () => {
-  const repo = scratch()
-  const env = { ...process.env, ...IDENTITY, CLAUDE_PLUGIN_DATA: join(repo, '.git', 'qh-data') }
-  const git = (...args) => spawnSync('git', args, { cwd: repo, env, encoding: 'utf8', timeout: 30_000, windowsHide: true })
-  write(repo, '.quality-harness.json', JSON.stringify({ check: 'sh check.sh' }))
-  write(repo, 'check.sh', 'exit 0\n')
-  git('add', '-A'); git('commit', '-qm', 'base')
-  const session = `d4-${process.pid}`
-  const hook = payload => {
-    const run = spawnSync(process.execPath, [lifecycleScript], { cwd: repo, env, encoding: 'utf8', timeout: 120_000, windowsHide: true, input: JSON.stringify({ ...payload, session_id: session, cwd: repo }) })
-    assert.equal(run.status, 0, run.stderr)
-    return hookSaid(run.stdout, run.stderr).text
-  }
-  hook({ hook_event_name: 'SessionStart', source: 'startup' })
-  // Work the session did, committed: the tree is no longer the one it started on.
-  write(repo, 'a.md', 'work\n'); git('add', '-A'); git('commit', '-qm', 'work')
-  write(repo, '.git/quality-harness/checks.jsonl', '{"at":"2026-09-29T00:00:00.000Z","event":"check.pa')
-  const push = hook(PUSH)
-  assert.ok(push.includes('could not be read whole'), push.slice(0, 600))
-  assert.ok(push.includes('checks.jsonl') && !push.includes('the session log could not'), push.slice(0, 600))
-  const stop = hook({ hook_event_name: 'Stop' })
-  assert.ok(stop.includes('checks.jsonl') && !/(?:session.s (?:event )?|the session )log could not/.test(stop), stop.slice(0, 600))
 })
 
 // Codex review of ffd4892, P2: A6's other routes. A file argument, an unknown option and the

@@ -1,6 +1,7 @@
 # ADR-074: One Status reading and one record definition for every reader
 
 **Status:** Accepted
+**Current scope:** [ADR-087](ADR-087-measured-status-shapes-are-read.md) expanded the recognized status forms. [ADR-092](ADR-092-one-definition-of-a-record.md) refined which files qualify as records.
 **Date:** 2026-09-29
 **Owner:** Zy
 **Spec:** None — no spec stage; the owner's decisions of 2026-09-29 (palace drawer fba1f967, revised the same day after a cold review), BACKLOG §313, §320.1 and §321

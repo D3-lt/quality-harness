@@ -1,7 +1,7 @@
 # The reading gates from a client with no shell
 
 Plain Claude Desktop has no shell, no hooks, no slash commands and no plugin loader. It has MCP.
-The bundle's `bin/qh-mcp` launcher starts the Go server for read-only tools over
+Run the installed Go launcher as `bin/qh qh-mcp` for read-only tools over
 stdio. Use `bin/qh mcp` separately for read-only resources in the current repository.
 
 ADR-012 is the decision; this is the part a user copies.
@@ -15,7 +15,8 @@ ADR-012 is the decision; this is the part a user copies.
 {
   "mcpServers": {
     "quality-harness": {
-      "command": "/absolute/path/to/installed-plugin/bin/qh-mcp"
+      "command": "/absolute/path/to/installed-plugin/bin/qh",
+      "args": ["qh-mcp"]
     }
   }
 }
@@ -23,7 +24,7 @@ ADR-012 is the decision; this is the part a user copies.
 
 Use the absolute path inside the installed bundle or the output of
 [`bash go/install.sh`](INSTALL.md#developing-the-plugin-itself). In a session
-with the native plugin enabled, run `qh-root` to locate the bundle. The launcher
+with the native plugin enabled, run `qh qh-root` to locate the bundle. The launcher
 verifies the binary and starts it directly. No interpreter argument is needed.
 
 On Windows, use Git for Windows' shell and the bundle's launcher. Adjust both
@@ -58,10 +59,10 @@ This discovery check ran on macOS with Cursor CLI `2026.11.11-043ef28`.
 
 ## Codex CLI
 
-Register the server with the path to your copy of `qh-mcp`. Quote the path if it contains spaces.
+Use the installed `qh` launcher. Pass `qh-mcp` as a separate argument.
 
 ```sh
-codex mcp add quality-harness -- "/absolute/path/to/installed-plugin/bin/qh-mcp"
+codex mcp add quality-harness -- "/absolute/path/to/installed-plugin/bin/qh" qh-mcp
 ```
 
 In a new session, choose an active, Accepted decision and ask Codex to call `qh_adr_next`
@@ -73,6 +74,30 @@ The per-record text reply quotes the task path for Bash, including Git Bash on W
 that starts `adr-verify` directly can pass the JSON task's `path` as one argument.
 On macOS, the Codex CLI `0.172.0` app server called this tool on the Go fixture and
 returned T2 as ready after T1 was done. [Codex MCP configuration](https://developers.openai.com/codex/mcp/)
+
+## OpenCode v2
+
+From the project you want to check, register the Go launcher from an installed QH bundle.
+The first command adds the reading tools. The second is optional and exposes saved state
+such as `qh://check/latest`.
+
+```sh
+opencode mcp add quality_harness -- "/absolute/path/to/installed-plugin/bin/qh" qh-mcp
+opencode mcp add qh_resources -- "/absolute/path/to/installed-plugin/bin/qh" mcp
+```
+
+[OpenCode stores local servers](https://opencode.ai/docs/mcp-servers/) under `mcp.servers`
+in the project configuration. Open the project and run `opencode mcp list`. If a fresh
+server shows an empty list, check again after the project loads.
+
+Ask for `qh_adr_next` with the absolute path to `docs/adr` to see ready tasks. The default
+[Code Mode](https://opencode.ai/docs/tools/) keeps the tool definitions out of the initial
+request. If your model struggles with Code Mode, set `"codemode": false` on
+`mcp.servers.quality_harness` to expose each tool directly. This uses more context.
+
+On macOS, a scripted local provider received ready tasks through OpenCode 2.4.2 and
+QH 4.0.0 in both modes. MCP registration leaves automatic edit guards off. Use the CLI
+in a trusted checkout to record test evidence.
 
 ## What you get
 
@@ -138,7 +163,7 @@ Before touching Desktop, confirm the server answers on your machine:
 ```bash
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
               '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
-  | "/absolute/path/to/installed-plugin/bin/qh-mcp"
+  | "/absolute/path/to/installed-plugin/bin/qh" qh-mcp
 ```
 
 Two JSON lines back, the second listing the tools. If that works and Desktop still shows

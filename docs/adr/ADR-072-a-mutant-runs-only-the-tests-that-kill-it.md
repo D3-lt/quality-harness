@@ -1,6 +1,7 @@
 # ADR-072: A mutant runs only the tests that kill it
 
 **Status:** Accepted
+**Current scope:** [ADR-091](ADR-091-the-catalogue-is-a-file-per-source.md) writes each changed mutation file separately.
 **Date:** 2026-09-28
 **Owner:** Zy
 **Spec:** None — no spec stage; BACKLOG §301 Stage 4 (mutation tooling), test-impact selection

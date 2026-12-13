@@ -1,6 +1,7 @@
 // ADR-100 T1: a Codex review the launcher runs is recorded where release-evidence reads it, and a
 // plugin commit since the last tag that no recorded review covers keeps a release UNPROVEN.
 // Every repository here is one this test made (CLAUDE.md §9).
+import { setSuiteEnv } from './helpers/environment.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -12,7 +13,7 @@ import { main, reviewEvidence } from '../scripts/release-evidence.mjs'
 import { cloneStateDir, stateDir } from '../plugin/scripts/event-log.mjs'
 
 // A developer's own reviewer override must not decide what these tests see.
-delete process.env.QUALITY_HARNESS_CODEX_MODEL
+setSuiteEnv('QUALITY_HARNESS_CODEX_MODEL', undefined)
 
 const git = (cwd, ...args) => {
   const run = spawnSync('git', args, { cwd, encoding: 'utf8', windowsHide: true, timeout: 30_000 })

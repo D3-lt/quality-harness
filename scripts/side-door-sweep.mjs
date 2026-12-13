@@ -54,13 +54,16 @@ function kindOf(file, text) {
   return /python/.test(shebang) ? 'py' : /\b(?:ba|z)?sh\b/.test(shebang) ? 'sh' : /\bnode\b/.test(shebang) ? 'js' : null
 }
 
-// Name the executable boundary; native bridges retain the name of the CLI gate they select.
-const hookName = hook => {
+// Both gates in the shared edit registration still have distinct coverage.
+const hookNames = hook => {
   const args = hook.args ?? []
   if (String(args[0]).replaceAll('\\', '/').endsWith('/scripts/qh-hook.sh')) {
-    return args[1] === 'bridge' && args[2] === 'shell-hook' ? String(args[3]).split(/[\\/]/).pop() : 'qh-hook'
+    if (args[1] !== 'bridge' || args[2] !== 'shell-hook') return ['qh-hook']
+    const edit = args[3] === '--edit'
+    if (args.length !== (edit ? 6 : 4)) return ['<malformed>']
+    return args.slice(edit ? 4 : 3).map(name => String(name).split(/[\\/]/).pop())
   }
-  return String(args.at(-1) ?? hook.command ?? '').split(/[\\/]/).pop()
+  return [String(args.at(-1) ?? hook.command ?? '').split(/[\\/]/).pop()]
 }
 
 function sites({ files, read, hooks, writingTools }) {
@@ -89,9 +92,10 @@ function sites({ files, read, hooks, writingTools }) {
       let matcher = null
       try { matcher = new RegExp(`^(?:${entry.matcher ?? ''})$`) } catch { /* a matcher that is not a pattern credits no tool */ }
       for (const hook of entry.hooks ?? []) {
-        const name = hookName(hook)
-        if (!matched.has(name)) matched.set(name, new Set())
-        for (const tool of writingTools) if (matcher?.test(tool)) matched.get(name).add(tool)
+        for (const name of hookNames(hook)) {
+          if (!matched.has(name)) matched.set(name, new Set())
+          for (const tool of writingTools) if (matcher?.test(tool)) matched.get(name).add(tool)
+        }
       }
     }
     for (const [name, tools] of matched) {

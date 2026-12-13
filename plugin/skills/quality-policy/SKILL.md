@@ -6,10 +6,7 @@ user-invocable: false
 
 # Quality Policy
 
-**Resolving `${CLAUDE_PLUGIN_ROOT}`.** Paths below use it. If it reaches you as
-literal text rather than a directory, this skill was loaded under its bare name
-from a personal skills directory — which is not a plugin, so the placeholder is
-never substituted there. Run `qh-root` and use what it prints in place of it.
+**Resolving `${CLAUDE_PLUGIN_ROOT}`.** If the placeholder is literal, use the path from `qh-root`.
 
 Apply this policy in the main coordinating session. `/quality-harness:work` owns lifecycle classification; this
 skill supplies the invariant and selects the least expensive quality depth that fits the risk.
@@ -58,10 +55,46 @@ This is the one place every skill points to for how much testing a change gets.
 - While coding: no test runs. Commit after every small step on the task branch (WIP commits are fine).
 - At task end, once: the touched packages, plus the repository-wide root rules, plus ONE mutant, and only
   when non-test code changed. A pure test refactor proves itself by the same tests passing and relocked.
-- A test name runs at most 3 times per task (red, green, final). A 4th run means stop and say why.
+- Count each test run against the [retry limits](#retry-limits).
 - No `-count>1`, no `-cpu` lists, no rerun loops. An observed result is evidence once, never re-measured.
 - The full suite, race and browser tests run once per release candidate, in the gate before merge: never per
   commit, never in an edit hook.
+
+## Retry limits
+
+Stop at the first applicable limit. A new stage or reviewer does not reset a task's budget.
+
+- Run a named test at most three times per task (red, green, final). Before a fourth run,
+  stop and explain which evidence is missing.
+- After three attempts at the same failing stage, leave the task in progress and ask for help.
+  Each attempt must address a new finding. Stop immediately for a missing decision or permission.
+- For an adversarial review, allow two rounds. Probe the guarantee, fix the confirmed defect,
+  then probe the repair. File any remaining findings with the reproduction.
+  When a review workflow returns `revalidation-required`, revalidate the touched packages once
+  and follow its `next` instruction. Count these checks against the same test budget.
+
+## Class audit
+
+Name the property that defines the set. Enumerate all members with a repeatable command,
+such as a repository search or `adr-context`. Record the command, scope and count, including
+an empty result. If the search was incomplete, name the gap. State which members you excluded
+and why. For example, when a timeout misses one child, inspect every path that starts a child.
+
+## Codex effort
+
+For both advice and review, honour an explicit supported choice. Otherwise state and pass the
+lowest level that fits the question. Skip these sessions for a PoC or HOTFIX.
+
+| Effort | Scope |
+|---|---|
+| `high` | Local change, focused hypothesis or bounded tradeoff |
+| `xhigh` | Cross-module contract, migration, concurrency, security or data integrity |
+| `max` | Coupled decisions or subsystems that require deeper analysis in one session |
+| `ultra` | Broad system review, incident strategy, irreversible decision or exhaustive analysis |
+
+On a new or upgraded installation, confirm the model and effort with
+`"<absolute-codex>" debug models --bundled`. If unavailable, report the limitation.
+Never substitute another model or silently downgrade the effort.
 
 ## Shape of the code (ETL)
 

@@ -1,6 +1,7 @@
 # ADR-094: A standing fact is said once, and a prose-only change reuses the last pass
 
 **Status:** Accepted
+**Current scope:** [ADR-099](ADR-099-sessionstart-does-not-list-ready-tasks.md) removed the session inventory paragraph. [ADR-122](ADR-122-said-once-per-context.md) scoped standing messages to a context.
 **Date:** 2026-10-09
 **Owner:** Zy
 **Spec:** None — no spec stage; the owner asked on 2026-10-09 to settle the adopter survey (docs/BACKLOG.md §370) with the smallest changes that make the job done, and decided three points the same day: a failed CI prints in full once and then one short line, a documentation-only commit uses opt-in `prose` globs, and everything ships in one release

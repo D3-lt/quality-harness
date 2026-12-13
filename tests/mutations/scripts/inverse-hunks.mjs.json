@@ -24,6 +24,7 @@
       "tests": [
         "tests/inverse-hunks.test.mjs"
       ],
+      "only": "^(?:hunks under tests/ are in no count, even when the pathspec reaches them)$",
       "from": "filter(h => !/(^|\\/)tests\\//.test(h.path))",
       "to": "filter(() => true)"
     },
@@ -33,6 +34,7 @@
       "tests": [
         "tests/inverse-hunks.test.mjs"
       ],
+      "only": "^(?:a reverted hunk the tests see is noticed, one they do not is unnoticed, and one that breaks the build is inconclusive)$",
       "from": "else if (!syntax.ok && existsSync(path.join(tree, hunk.path)))",
       "to": "else if (false && existsSync(path.join(tree, hunk.path)))"
     },
@@ -42,6 +44,7 @@
       "tests": [
         "tests/inverse-hunks.test.mjs"
       ],
+      "only": "^(?:a reverted hunk the tests see is noticed, one they do not is unnoticed, and one that breaks the build is inconclusive)$",
       "from": "if (!tests.length) { entry.kinds[kind] = { verdict: 'inconclusive', detail: 'no test names this file' }; continue }",
       "to": "if (!tests.length) { entry.kinds[kind] = { verdict: 'unnoticed' }; continue }"
     }

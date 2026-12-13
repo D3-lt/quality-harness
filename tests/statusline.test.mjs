@@ -3,6 +3,7 @@
 // ADR-060: the input is the session's event log, not the transcript. Shown dirty
 // before clean — an unchecked tree renders ✗, a checked one ✓ — and an unchanged
 // log is NOT read twice, because a status line renders constantly.
+import { setSuiteEnv } from './helpers/environment.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs'
@@ -25,10 +26,10 @@ const script = join(repoRoot, 'plugin', 'scripts', 'statusline.mjs')
 // the real temp directory. selftest gives each run its own (scripts/selftest.sh); a direct `node --test` gets one here,
 // removed when the file ends (a Windows outside run, 2026-10-13).
 const sandbox = mkdtempSync(join(tmpdir(), 'qh-statusline-tests-'))
-process.env.TMPDIR = process.env.TMP = process.env.TEMP = sandbox
+for (const key of ['TMPDIR', 'TMP', 'TEMP']) setSuiteEnv(key, sandbox)
 // An inherited state-directory override would send the session logs this file writes outside the sandbox (the Codex
 // review of 26440a7d); nothing in selftest sets one.
-delete process.env.QUALITY_HARNESS_STATE_DIR
+setSuiteEnv('QUALITY_HARNESS_STATE_DIR', undefined)
 process.on('exit', () => remove(sandbox))
 const legacyStatusline = 'node "$(qh-root)/scripts/statusline.mjs" <<< "$input"'
 const nativeStatusline = 'qh statusline <<< "$input"'

@@ -49,7 +49,7 @@ func (r *debtReport) document(tree debtTree, path, body string) (string, error) 
 			row.detail = dest.problem
 			r.broken = append(r.broken, row)
 		}
-		received, err := dest.receipted(path, tree.dir)
+		received, err := tree.receipted(dest, path)
 		if err != nil {
 			return dest.path, err
 		}
@@ -214,20 +214,21 @@ func (g gate) debt(args []string) int {
 		dir := pyPath(arg)
 		if !isDir(dir) {
 			fmt.Fprintln(g.out, "not a directory:", shown(dir))
-			return 1
+			return g.exit(1, ciCouldNotRun)
 		}
 		dirs = append(dirs, dir)
 	}
 	var report debtReport
+	scanned := false
 	for _, dir := range dirs {
 		paths, unlisted := sortedPaths(dir)
 		if len(unlisted) > 0 {
 			for _, d := range unlisted {
 				fmt.Fprintf(g.stderr, "[adr-debt] could not run: %s — this directory could not be listed, so the scan under %s is incomplete\n", shown(filepath.ToSlash(d)), shown(filepath.ToSlash(dir)))
 			}
-			return 2
+			return g.exit(2, ciCouldNotRun)
 		}
-		tree := debtTree{dir: dir, gitRoots: map[string]string{}}
+		tree := debtTree{dir: dir, gitRoots: map[string]string{}, receipts: map[string]debtReceipt{}}
 		var skipped []string
 		for _, path := range paths {
 			rel, _ := filepath.Rel(dir, path)
@@ -255,7 +256,12 @@ func (g gate) debt(args []string) int {
 			if p, err := report.document(tree, path, body); err != nil {
 				return g.cannotRun(filepath.ToSlash(p), err)
 			}
+			scanned = true
 		}
+	}
+	if g.ci && !scanned {
+		fmt.Fprintln(g.stderr, "[adr-debt] no eligible Markdown files to scan")
+		return int(ciNoWork)
 	}
 	return g.printDebt(&report)
 }

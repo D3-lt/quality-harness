@@ -6,6 +6,7 @@
       "tests": [
         "tests/release-evidence-attempt.test.mjs"
       ],
+      "only": "^(?:a 502 on the default jobs view is answered by the latest attempt asked for by number)$",
       "from": "    return runAtLatestAttempt(id, full, fields, exec)",
       "to": "    return null"
     },
@@ -15,6 +16,7 @@
       "tests": [
         "tests/release-evidence-attempt.test.mjs"
       ],
+      "only": "^(?:an attempt that changes between the reads, another sha, or a failing explicit query is could-not-look)$",
       "from": "  return run?.headSha === full && latest() === before ? run : null",
       "to": "  return run"
     },
@@ -110,6 +112,7 @@
       "label": "ADR-118 T1: each required context keeps the app its rule binds it to",
       "file": "scripts/release-evidence.mjs",
       "tests": ["tests/land.test.mjs"],
+      "only": "^(?:mainProtection hands land each required context with the app the rule binds it to)$",
       "from": "integration: check.integration_id ?? null",
       "to": "integration: null"
     },
@@ -227,6 +230,7 @@
       "label": "ADR-100 T1: a row with no base covers nothing",
       "file": "scripts/release-evidence.mjs",
       "tests": ["tests/review-ledger.test.mjs"],
+      "only": "^(?:release-evidence refuses a plugin commit since the last tag that no review covers, and a covering review clears it|a review row whose base does not resolve covers nothing)$",
       "from": "    : typeof row.base === 'string' && ancestor(commit, row.head) === true && ancestor(commit, row.base) === false",
       "to": "    : ancestor(commit, row.head) === true && !(typeof row.base === 'string' && ancestor(commit, row.base) === true)"
     },
@@ -234,6 +238,7 @@
       "label": "ADR-100 T1: a base that does not resolve covers nothing (Codex review of ce54814c)",
       "file": "scripts/release-evidence.mjs",
       "tests": ["tests/review-ledger.test.mjs"],
+      "only": "^(?:a review row whose base does not resolve covers nothing)$",
       "from": "ancestor(commit, row.base) === false",
       "to": "ancestor(commit, row.base) !== true"
     },
@@ -241,6 +246,7 @@
       "label": "ADR-100 T1: an exact row covers its own commit only",
       "file": "scripts/release-evidence.mjs",
       "tests": ["tests/review-ledger.test.mjs"],
+      "only": "^(?:release-evidence refuses a plugin commit since the last tag that no review covers, and a covering review clears it)$",
       "from": "    ? row.head === commit",
       "to": "    ? ancestor(commit, row.head)"
     },
@@ -248,6 +254,7 @@
       "label": "ADR-100 T1: only the manifest's version line is a bump",
       "file": "scripts/release-evidence.mjs",
       "tests": ["tests/review-ledger.test.mjs"],
+      "only": "^(?:a version bump alone needs no review, and an unavailable or unparsed review covers nothing)$",
       "from": "changed.every(line => /^[+-]\\s*\"version\"\\s*:/.test(line))",
       "to": "changed.every(line => line.length > 0)"
     },
@@ -255,6 +262,7 @@
       "label": "ADR-100 T1: a bump alone needs no review",
       "file": "scripts/release-evidence.mjs",
       "tests": ["tests/review-ledger.test.mjs"],
+      "only": "^(?:release-evidence refuses a plugin commit since the last tag that no review covers, and a covering review clears it|a version bump alone needs no review, and an unavailable or unparsed review covers nothing)$",
       "from": "      if (!bump) needed.push(commit)",
       "to": "      needed.push(commit)"
     },
@@ -262,6 +270,7 @@
       "label": "ADR-100 T1: main refuses on an unreviewed commit",
       "file": "scripts/release-evidence.mjs",
       "tests": ["tests/review-ledger.test.mjs"],
+      "only": "^(?:release-evidence asks the review question from its main path)$",
       "from": "    if (outside.verdict === 'unproven' || review.verdict === 'unproven') verdict = 'unproven'",
       "to": "    if (outside.verdict === 'unproven') verdict = 'unproven'"
     },

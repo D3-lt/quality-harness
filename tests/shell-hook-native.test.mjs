@@ -6,6 +6,7 @@
 // A registered script runs with a PATH that holds the stubs' tools but no node: Node is started here by its own path, so a core
 // that still spawned the Node runner fails with "could not run the hook CLI" instead of agreeing with itself. Only the unknown
 // script, which the core hands to Node by design (ADR-136 Decision 2), runs with node on the PATH.
+import { setSuiteEnv } from './helpers/environment.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -20,7 +21,7 @@ import { sourceCore } from './helpers/source-core.mjs'
 
 // A mutation run keeps a suite binary in QUALITY_HARNESS_QH_BIN, which sourceCore returns as it is: these assertions would then
 // exercise an unmutated core. Build from this tree instead, as branch-state-native does.
-if (process.env.QUALITY_HARNESS_MUTATION_IN_FLIGHT === '1') delete process.env.QUALITY_HARNESS_QH_BIN
+if (process.env.QUALITY_HARNESS_MUTATION_IN_FLIGHT === '1') setSuiteEnv('QUALITY_HARNESS_QH_BIN', undefined)
 const qh = sourceCore()
 const SCRIPTS = fileURLToPath(new URL('../plugin/scripts/', import.meta.url))
 const TIMEOUT_MS = 500

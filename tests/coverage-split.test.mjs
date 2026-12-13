@@ -8,6 +8,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { testBash } from './helpers/bash.mjs'
+import { assess } from '../scripts/coverage-scripts.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(repoRoot, file), 'utf8')
@@ -35,4 +36,20 @@ test('coverage.sh measures only the surface it is asked for', () => {
   const run = spawnSync(testBash(), [path.join(repoRoot, 'scripts', 'coverage.sh'), '--bogus'], { encoding: 'utf8', timeout: 30_000, windowsHide: true })
   assert.equal(run.status, 2, run.stderr)
   assert.match(run.stderr, /usage: coverage\.sh/)
+})
+
+test('maintainer coverage accounts for every tracked script without crediting unrelated files', () => {
+  const block = (file, hits, total) => `SF:${file}\nLH:${hits}\nLF:${total}\nend_of_record\n`
+  const a = block('scripts/a.mjs', 80, 90)
+  const b = block('scripts\\b.mjs', 10, 10)
+  const files = ['scripts/a.mjs', 'scripts/b.mjs', 'scripts/unasserted.mjs']
+  const result = assess(files, a + b + block('plugin/scripts/b.mjs', 4000, 4000))
+  assert.equal(result.ok, true)
+  assert.equal(result.pct, 90)
+  assert.deepEqual(result.unmeasured, ['scripts/unasserted.mjs'])
+  assert.deepEqual(assess([...files, 'scripts/new.mjs'], a + b).gaps, ['scripts/new.mjs'])
+  assert.equal(assess(files, a + block('scripts/b.mjs', 9, 10)).ok, false)
+  assert.equal(assess(files, '').ok, false)
+  assert.equal(assess(files, a + b.replace('LF:10', 'LF:1')).ok, false)
+  assert.equal(assess(files, a + b + b).ok, false)
 })

@@ -38,17 +38,9 @@ wrong default for a router that tells a session what to build next: a task whose
 file says it will never be built was offered as the DEFAULT NEXT ACTION, because the
 word was unknown and unknown meant ready (BACKLOG §166).
 
-Exit: 0 = a task is ready (printed alone, or among --all's rows)
-      3 = nothing ready: everything is done, or the rest is blocked or stopped (--all still
-          prints every row)
-      1 = the ADR or tasks directory could not be read, a named path that exists but could not be read,
-          or a tasks directory holding no task files (a corpus answers 3 for the same directory,
-          where it is one record among several — BACKLOG §270)
-      2 = could not run: plugin/lib/record.py is not beside this gate's bin/
-          (a gate copied on its own; ADR-045)
+If a record has no tasks directory, text mode prints a note and exits 0.
+Use --json for automation. It returns 3 for that record. An empty tasks
+directory queried directly returns 1. For a corpus, a ready task takes priority
+over unreadable records. Check the unreadable list even on success.
 
-`--version` prints this gate's name, the version read from the manifest beside
-IT, and that root. Ask the gate whose output you are questioning rather than a
-resolver: `qh-root` and `qh-doctor` answer which copy is newest on the machine,
-which on a box carrying both PATH mechanisms can be a different install from the
-one that just ran (ADR-031).
+--version prints this gate's name, version and plugin root.

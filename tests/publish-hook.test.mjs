@@ -2,6 +2,7 @@
 // with the hook injected the way SessionStart offers it — through GIT_CONFIG_* —
 // because the claim is about what git does at the event, and a test that called
 // the module directly would prove the function and not the hook (CLAUDE.md §4).
+import { setSuiteEnv } from './helpers/environment.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
@@ -30,7 +31,7 @@ after(() => {
 // in a session whose Bash had sourced the exports (measured 2026-09-26). Every git
 // this file spawns starts from none.
 for (const key of Object.keys(process.env)) {
-  if (/^GIT_CONFIG_(?:COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)$/.test(key)) delete process.env[key]
+  if (/^GIT_CONFIG_(?:COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)$/.test(key)) setSuiteEnv(key, undefined)
 }
 const GIT_IDENTITY = {
   GIT_AUTHOR_NAME: 'qh', GIT_AUTHOR_EMAIL: 'qh@example.invalid',

@@ -7,6 +7,21 @@ gate. This page is those failures, with the check that catches each.
 Measured on 2026-09-04 against plugin 2.64.0 and Claude Code 2.1.260 unless a line says
 otherwise.
 
+## Upgrading from version 4
+
+Version 5 switches the marketplace installation to [core](CORE-PROFILE.md).
+Existing records and evidence stay in your repository. Check these settings
+before you upgrade.
+
+- **Commands.** Core keeps `qh`, `adr-lint`, `adr-next`, `adr-verify` and
+  `qh-check`. For other launchers, use `qh <command>`, such as `qh adr-debt`.
+- **MCP.** Set the command to the absolute path of `bin/qh` and pass
+  `qh-mcp` as a separate argument. See [client examples](mcp.md).
+- **Automation.** Core keeps the reviewer and ledger guards. Skills, agents,
+  templates, workflows, automatic briefings and post-edit checks require
+  the [full profile](CORE-PROFILE.md#full-profile). Build it from the matching
+  Git tag and disable the marketplace plugin before loading that build.
+
 ## When there is one
 
 Releases are tagged on GitHub — <https://github.com/D3-lt/quality-harness/releases> — and every
@@ -79,9 +94,9 @@ with `qh work-next`, and invoke gates such as `adr-lint` directly. Use
 
 ## Claude Desktop after an update
 
-In `claude_desktop_config.json`, change the server command to the native
-bundle's absolute `bin/qh-mcp` path and remove any Python interpreter and
-script arguments. On Windows, use the Git Bash command in [mcp.md](mcp.md).
+In `claude_desktop_config.json`, set the command to the new bundle's absolute
+`bin/qh` path and use `"args": ["qh-mcp"]`. Remove any old interpreter or script
+arguments. On Windows, use the Git Bash command in [mcp.md](mcp.md).
 A path inside the plugin cache pins the named version. Update that path
 when you upgrade. If you build locally, point the client at the new output
 directory after each build.

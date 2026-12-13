@@ -6,8 +6,8 @@
       "tests": [
         "tests/skill-contract.test.mjs"
       ],
-      "from": "Run `qh-root` and use what it prints in place of it.",
-      "to": "Go and look for it.",
+      "from": "use the path from `qh-root`.",
+      "to": "guess the directory.",
       "only": "^(?:a skill that names the plugin root says how to resolve it without one)$"
     },
     {

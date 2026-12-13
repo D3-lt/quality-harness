@@ -1,6 +1,7 @@
 # ADR-098: What the plugin says matches what it does
 
 **Status:** Accepted
+**Current scope:** [ADR-119](ADR-119-what-the-backlog-still-holds.md) updated the tests for model reporting.
 **Date:** 2026-10-12
 **Owner:** zy
 **Spec:** None — no spec stage; the evidence is in Context, each claim re-read at its cited line on 2026-10-12

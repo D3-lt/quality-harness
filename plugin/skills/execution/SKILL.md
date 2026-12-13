@@ -56,10 +56,7 @@ File count alone does not require an ADR. An existing accepted plan or ADR remai
   another tree, a stale cache) and run it through the real entry point, not a helper. It joins the
   task-end run. For a retry, interrupt a batch after its first write, retry it, and count the writes
   per item. Shrink a failure that requires several conditions to its smallest replayable example.
-- Test budget (quality-policy "Test budget"): no test runs while coding except the one red run; commit after
-  every small step; at the end run the touched packages and the root rules once, plus one mutant only when
-  non-test code changed; a test name runs at most 3 times, a 4th stops and says why; no `-count>1`, no rerun
-  loops. The full suite belongs to the gate.
+- Apply the [test budget](../quality-policy/SKILL.md#test-budget) and [retry limits](../quality-policy/SKILL.md#retry-limits).
 
 ## Return
 

@@ -153,6 +153,10 @@ func stageArchive(input io.Reader, output io.Writer) error {
 	if err := files.launchers(); err != nil {
 		return err
 	}
+	files, _, err := files.profile("")
+	if err != nil {
+		return err
+	}
 	writer := tar.NewWriter(output)
 	for _, name := range slices.Sorted(maps.Keys(files)) {
 		f := files[name]
@@ -186,10 +190,12 @@ func run(args []string) error {
 			_ = os.Remove(args[2])
 		}
 		return err
-	case len(args) == 2 && args[0] == "install":
-		return install(args[1])
+	case len(args) == 2 && args[0] == "install" && args[1] != "" && !strings.HasPrefix(args[1], "-"):
+		return install(args[1], "")
+	case len(args) == 3 && args[0] == "install" && (args[1] == "--core" || args[1] == "--full") && args[2] != "" && !strings.HasPrefix(args[2], "-"):
+		return install(args[2], args[1])
 	default:
-		return fmt.Errorf("usage: qh-stage install <new directory> | archive <git.tar> <runtime.tar>")
+		return fmt.Errorf("usage: qh-stage install [--core|--full] <new directory> | archive <git.tar> <runtime.tar>")
 	}
 }
 

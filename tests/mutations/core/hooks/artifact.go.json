@@ -16,6 +16,7 @@
       "tests": [
         "tests/native-artifact-delivery.test.mjs"
       ],
+      "only": "^(?:native artifact reconciliation rejects stale arrivals and preserves current and unknown findings)$",
       "from": "return (lastKnown && last != blob) || observed[path][currentBlob]",
       "to": "return lastKnown && last != blob"
     },
@@ -25,6 +26,7 @@
       "tests": [
         "tests/native-artifact-delivery.test.mjs"
       ],
+      "only": "^(?:native artifact reconciliation rejects stale arrivals and preserves current and unknown findings)$",
       "from": "if !known || currentBlob == blob {",
       "to": "if (false && !known) || currentBlob == blob {"
     },
@@ -34,6 +36,7 @@
       "tests": [
         "tests/native-artifact-delivery.test.mjs"
       ],
+      "only": "^(?:native artifact reconciliation rejects stale arrivals and preserves current and unknown findings)$",
       "from": "\t\tif !read {",
       "to": "\t\tif !read || current != nil {"
     },
@@ -43,6 +46,7 @@
       "tests": [
         "tests/native-artifact-delivery.test.mjs"
       ],
+      "only": "^(?:native artifact reconciliation rejects stale arrivals and preserves current and unknown findings)$",
       "from": "if len(observed[path]) < 2 {",
       "to": "if len(observed[path]) < 1 {"
     }

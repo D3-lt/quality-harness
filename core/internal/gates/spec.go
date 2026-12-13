@@ -50,6 +50,9 @@ func (g gate) spec(args []string) int {
 		}
 		switch flag {
 		case "-h", "--help":
+			if g.ci {
+				return usageError("help does not run a check")
+			}
 			fmt.Fprint(g.out, usage[g.name])
 			return 0
 		case "--draft", "--spec", "--implemented":
@@ -64,6 +67,9 @@ func (g gate) spec(args []string) int {
 					return usageError("argument --repo: expected one argument")
 				}
 				value = args[i]
+			}
+			if g.ci && value == "" {
+				return usageError("argument --repo: expected a directory")
 			}
 			options.repo = value
 		case "--collect":
@@ -81,6 +87,11 @@ func (g gate) spec(args []string) int {
 	if options.mode == "" {
 		options.mode = "spec"
 	}
+	if g.ci && options.repo != "" && !isDir(options.repo) {
+		fmt.Fprintln(g.stderr, "[spec-verify] could not run: not a repository directory:", shown(options.repo))
+		return int(ciCouldNotRun)
+	}
+	noWork := false
 	worst := 0
 	for _, path := range options.paths {
 		body, err := readText(path)
@@ -89,7 +100,16 @@ func (g gate) spec(args []string) int {
 			return 4
 		}
 		report := checkSpec(body, path, options)
-		worst = max(worst, g.reportSpec(path, options.mode, report))
+		code := g.reportSpec(path, options.mode, report)
+		// In CI a spec with no work must not mask a finding in another.
+		if g.ci && code == int(ciNoWork) {
+			noWork = true
+			continue
+		}
+		worst = max(worst, code)
+	}
+	if noWork && worst == 0 {
+		return int(ciNoWork)
 	}
 	return worst
 }
@@ -108,6 +128,7 @@ var (
 type specReport struct {
 	findings
 	missing, failing, unrun []string
+	noWork                  bool
 }
 
 type binding struct{ id, test, tag, cmd string }
@@ -294,6 +315,7 @@ func checkSpec(body, path string, options specOptions) specReport {
 		}
 	}
 	if !attempted {
+		r.noWork = true
 		r.advise("implemented mode ran no test: nothing is tagged @implemented with a bound test, so no test outcome was observed — only structure and test existence were checked")
 	}
 	return r
@@ -304,13 +326,15 @@ func (g gate) reportSpec(path, mode string, r specReport) int {
 	status, code := "PASS", 0
 	switch {
 	case len(r.failing) > 0:
-		status, code = "FAIL", 3
+		status, code = "FAIL", g.exit(3, ciFinding)
 	case len(r.missing) > 0:
-		status, code = "FAIL", 2
+		status, code = "FAIL", g.exit(2, ciFinding)
 	case len(r.failures) > 0:
 		status, code = "FAIL", 1
 	case len(r.unrun) > 0:
 		status, code = "PARTIAL", 4
+	case g.ci && r.noWork:
+		status, code = "PARTIAL", int(ciNoWork)
 	}
 	fmt.Fprintf(g.out, "[%s] %s (mode: %s) · %s\n", status, shown(path), mode, g.identity())
 	for _, group := range []struct {

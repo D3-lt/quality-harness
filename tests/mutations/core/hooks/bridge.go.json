@@ -16,6 +16,7 @@
       "tests": [
         "tests/qh-launcher.test.mjs"
       ],
+      "only": "^(?:the hook registry selects Go, whose verified launcher preserves reviewer refusal and rejects tampering)$",
       "from": "if reason := readOnlyVerdict(input); reason != \"\" {",
       "to": "if reason := readOnlyVerdict(input); false {"
     },
@@ -25,6 +26,7 @@
       "tests": [
         "tests/qh-launcher.test.mjs"
       ],
+      "only": "^(?:the hook registry selects Go, whose verified launcher preserves reviewer refusal and rejects tampering)$",
       "from": "fmt.Fprintln(os.Stderr, \"quality-harness: unsupported shell hook:\", name)\n\t\treturn 2",
       "to": "fmt.Fprintln(os.Stderr, \"quality-harness: unsupported shell hook:\", name)\n\t\treturn 0"
     }

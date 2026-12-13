@@ -1,6 +1,7 @@
 # ADR-082: An attestation says what its run changed
 
 **Status:** Accepted
+**Current scope:** [ADR-089](ADR-089-the-probe-says-what-it-did-not-compare.md) changed partial comparisons. [ADR-131](ADR-131-native-reader-identity-and-measured-cost.md) expanded reader inputs. [ADR-138](ADR-138-ci-runs-the-outside-run.md) extended the regression rule to CI.
 **Date:** 2026-10-02
 **Owner:** Zy
 **Spec:** docs/specs/2026-10-02-an-attestation-says-what-changed.md

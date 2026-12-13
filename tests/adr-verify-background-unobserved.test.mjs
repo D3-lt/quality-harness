@@ -9,6 +9,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { remove } from './helpers/remove.mjs'
+import { waitForChange } from './helpers/wait-for-change.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const gate = path.join(repoRoot, 'plugin', 'bin', 'adr-verify')
@@ -47,18 +48,14 @@ function verify(c, args) {
   return run
 }
 const rowsOf = task => (readFileSync(task, 'utf8').split('## Verification Log')[1] ?? '').split('\n').filter(line => /^- \d{4}-\d{2}-\d{2} · /.test(line))
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
-async function until(check, what, ms = 90_000) {
-  const limit = Date.now() + ms
-  while (Date.now() < limit) {
-    const found = check()
-    if (found) return found
-    await sleep(200)
-  }
-  assert.fail(`${what} did not happen within ${ms}ms`)
+const rowOf = c => waitForChange(path.dirname(c.dir), () => rowsOf(c.task)[0], 'the background row')
+
+// Detached grandchildren expose a PID but no ChildProcess exit event.
+async function waitForExit(pid) {
+  const deadline = performance.now() + 15_000
+  while (!gone(pid) && performance.now() < deadline) await new Promise(resolve => setTimeout(resolve, 100))
+  assert.ok(gone(pid), 'the background descendant outlived its run')
 }
-const alive = pid => { try { process.kill(pid, 0); return true } catch (error) { return error.code === 'EPERM' } }
-const rowOf = c => until(() => { const found = rowsOf(c.task); return found.length ? found[0] : null }, 'the background row')
 
 test('a background run whose tree git could not read is never recorded as passed', async () => {
   const fence = 'echo "1 passed in 0.01s"'
@@ -92,7 +89,7 @@ test('a background fence that leaves work running is never recorded as passed', 
     assert.match(readFileSync(c.task, 'utf8'), /UNPROVEN/)
     assert.ok(existsSync(c.pid), 'the fence did not record its descendant')
     const pid = Number(readFileSync(c.pid, 'utf8').trim())
-    await until(() => !alive(pid), 'the descendant to be gone', 15_000)
+    await waitForExit(pid)
   } finally {
     if (existsSync(c.pid)) { try { process.kill(Number(readFileSync(c.pid, 'utf8').trim()), 'SIGKILL') } catch { /* already gone */ } }
   }

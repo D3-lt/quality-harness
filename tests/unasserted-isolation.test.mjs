@@ -176,3 +176,15 @@ test('a target that resolves outside the worktree is not neutered there', posixO
   assert.deepEqual(readFileSync(real), before)
   assert.equal(worktrees(dir), 1, 'the worktree outlived the run')
 })
+
+test('a focused unasserted run measures the named test and refuses an unreachable selection', () => {
+  const { dir } = fixture({ suite: SUITE + "\ntest('unrelated', () => { throw new Error('red') })\n" })
+  const name = 'a negative value is a finding'
+  const passed = unasserted(dir, ['--only', name])
+  assert.equal(passed.status, 0, passed.stdout + passed.stderr)
+  assert.match(passed.stdout, /0 of 1 assert nothing/)
+  const absent = unasserted(dir, ['--only', 'a negative value'])
+  assert.equal(absent.status, 2, absent.stdout + absent.stderr)
+  assert.match(absent.stderr, /changed nothing/)
+  assert.equal(worktrees(dir), 1)
+})

@@ -6,6 +6,7 @@
       "tests": [
         "tests/qh-fetch.test.mjs"
       ],
+      "only": "^(?:a checksum mismatch, wrong version, missing manifest entry, and unsupported platform never install)$",
       "from": "if (!CORE_TARGETS.some(([os, cpu]) => os === goos && cpu === goarch))",
       "to": "if (false)"
     }

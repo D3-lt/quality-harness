@@ -6,6 +6,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a pass names a test file the last pass ran with that is gone, once, and a move or a helper says nothing)$",
       "from": "if (absent === true && !movedTo.has(last.files[name])) gone.push(name)",
       "to": "if (absent === true) gone.push(name)"
     },
@@ -15,6 +16,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a file with the same bytes as one that stays is no move, and a file now ignored is not gone)$",
       "from": "const movedTo = new Set(added.map(name => now.files[name]))",
       "to": "const movedTo = new Set(Object.values(now.files))"
     },
@@ -24,6 +26,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a file with the same bytes as one that stays is no move, and a file now ignored is not gone)$",
       "from": "const absent = now.unread.has(name) ? null : goneFromDisk(root, name)",
       "to": "const absent = now.unread.has(name) ? null : true"
     },
@@ -33,6 +36,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a test file that is listed and cannot be read is not gone, and its last record is kept)$",
       "from": "const absent = now.unread.has(name) ? null : goneFromDisk",
       "to": "const absent = now.unread.has(name) ? true : goneFromDisk"
     },
@@ -42,6 +46,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:an entry for this check that qh-check did not write is could-not-look, and the check passes)$",
       "from": "if (!unread && last !== undefined && !written(last))",
       "to": "if (false)"
     },
@@ -51,6 +56,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a test file is named as its runner collects it by default, and a helper or fixture data is not)$",
       "from": "part !== 'testdata' && ",
       "to": ""
     },
@@ -60,6 +66,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a pass on a commit the last pass is not an ancestor of says nothing)$",
       "from": "asked.status === 1 ? false : null",
       "to": "asked.status === 1 ? true : null"
     },
@@ -69,6 +76,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a record of the last pass that cannot be read is could-not-look, never a removal|an entry for this check that qh-check did not write is could-not-look, and the check passes)$",
       "from": "if (unread) {",
       "to": "if (false) {"
     },
@@ -78,6 +86,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a test file is named as its runner collects it by default, and a helper or fixture data is not|pytest and go test names are read as their runners collect them)$",
       "from": "/(?:^|\\/)test_[^/]*\\.py$/,",
       "to": "/(?:^|\\/)test_[^/]*\\.pyc$/,"
     },
@@ -87,6 +96,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a test file that is a link whose target is gone is gone)$",
       "from": "try { statSync(path.join(root, file)); return false }",
       "to": "try { statSync(path.join(root, path.dirname(file))); return false }"
     },
@@ -96,6 +106,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a test removed from a file that stays is named; a rename in place, a move, a reformat or an untouched file says nothing)$",
       "from": "&& all(found).length < all(was).length) {",
       "to": "&& true) {"
     },
@@ -105,6 +116,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a test removed from a file that stays is named; a rename in place, a move, a reformat or an untouched file says nothing)$",
       "from": "minus(all(was), all(found)).filter(name => !movedTo.has(name))",
       "to": "minus(all(was), all(found))"
     },
@@ -114,6 +126,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a test the last pass ran that is skipped now is named; a conditional skip, a todo, or a skip already there is not|test names: a file is read whole or not at all, and a name is the one the runtime sees)$",
       "from": "(match[5] && JS_SKIP_OPTION.test(match[5]))",
       "to": "false"
     },
@@ -123,6 +136,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a test the last pass ran that is skipped now is named; a conditional skip, a todo, or a skip already there is not)$",
       "from": "(?:true|'[^'\\r\\n]+'|\"[^\"\\r\\n]+\")[ \\t\\r\\n]*[,}]/",
       "to": "[^,}]+[,}]/"
     },
@@ -132,6 +146,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:pytest and go test names are read as their runners collect them)$",
       "from": "@pytest\\.mark\\.skip\\b/",
       "to": "@pytest\\.mark\\.skip/"
     },
@@ -141,6 +156,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a test removed from a file that stays is named; a rename in place, a move, a reformat or an untouched file says nothing)$",
       "from": "    if (comment.test(line)) continue\n",
       "to": ""
     },
@@ -150,6 +166,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:an entry written before test names were kept is still read, and compares names from the next pass on)$",
       "from": "(entry.tests === undefined || (plain(entry.tests)",
       "to": "((plain(entry.tests)"
     },
@@ -159,6 +176,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test names: a file is read whole or not at all, and a name is the one the runtime sees|an edit that keeps every test says nothing: a reformat, an example, a loop, a skipped twin or a requoted name)$",
       "from": "if (definitions.length !== calls.size || definitions.some(match => !calls.has(at(match)))) return null",
       "to": ""
     },
@@ -168,6 +186,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test names: a file is read whole or not at all, and a name is the one the runtime sees)$",
       "from": " || definitions.some(match => !calls.has(at(match)))",
       "to": ""
     },
@@ -177,6 +196,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test names: a file is read whole or not at all, and a name is the one the runtime sees)$",
       "from": "      if (/^[ \\t]*(?:#|$)/.test(line)) continue\n      if (quotes.length % 2",
       "to": "      if (quotes.length % 2"
     },
@@ -186,6 +206,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test names: a file is read whole or not at all, and a name is the one the runtime sees)$",
       "from": "(?<![\\w$.'\"`])(?:test|it)",
       "to": "(?<![\\w$])(?:test|it)"
     },
@@ -195,6 +216,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test names: a file is read whole or not at all, and a name is the one the runtime sees)$",
       "from": "(?![ \\t]*\\.[ \\t]*(?:after|afterEach|before|beforeEach|mock)\\b)",
       "to": ""
     },
@@ -204,6 +226,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test names: a file is read whole or not at all, and a name is the one the runtime sees)$",
       "from": "const name = unescaped(match[2] ?? match[3] ?? match[4])",
       "to": "const name = match[2] ?? match[3] ?? match[4]"
     },
@@ -213,6 +236,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test names: a file is read whole or not at all, and a name is the one the runtime sees|an edit that keeps every test says nothing: a reformat, an example, a loop, a skipped twin or a requoted name)$",
       "from": "/[{,][ \\t\\r\\n]*skip[ \\t]*:[ \\t]*(?:true",
       "to": "/\\bskip[ \\t]*:[ \\t]*(?:true"
     },
@@ -222,6 +246,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:an edit that keeps every test says nothing: a reformat, an example, a loop, a skipped twin or a requoted name)$",
       "from": "      return at >= 0\n",
       "to": "      return at >= 0 || was.run.includes(name)\n"
     },
@@ -231,6 +256,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test names: a file is read whole or not at all, and a name is the one the runtime sees)$",
       "from": "[ \\t\\r\\n]*,?[ \\t\\r\\n]*\\)/gm",
       "to": "[ \\t]*\\)/gm"
     },
@@ -240,6 +266,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test names: a file is read whole or not at all, and a name is the one the runtime sees)$",
       "from": "      if (quoted) {",
       "to": "if (false) {"
     },
@@ -249,6 +276,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test names: a file is read whole or not at all, and a name is the one the runtime sees)$",
       "from": "      if (line.slice(end + 2).trim()) return null\n",
       "to": ""
     },
@@ -258,6 +286,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a test moved into a file that cannot be read whole is not named gone)$",
       "from": "if (!movedBlind && all(found).length",
       "to": "if (all(found).length"
     },
@@ -267,6 +296,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test names: a file is read whole or not at all, and a name is the one the runtime sees)$",
       "from": "if (char === \"'\" || char === '\"' || char === '`') quote = char",
       "to": "if (false) quote = char"
     },
@@ -276,6 +306,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test names: a file is read whole or not at all, and a name is the one the runtime sees)$",
       "from": "else if (char === '/' && line[at + 1] === '/') return -1",
       "to": ""
     },
@@ -285,6 +316,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test names: a file is read whole or not at all, and a name is the one the runtime sees)$",
       "from": "(?:[ \\t]*\\r?\\n[ \\t\\r\\n]*)?\\(/g",
       "to": "\\(/g"
     },
@@ -294,6 +326,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test names: a file is read whole or not at all, and a name is the one the runtime sees)$",
       "from": "      if (match[5] && (match[5].includes('...') || (match[5].match(/[{,][ \\t\\r\\n]*skip[ \\t]*:/g) ?? []).length > 1)) return null\n",
       "to": ""
     },
@@ -303,6 +336,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test names: a file is read whole or not at all, and a name is the one the runtime sees)$",
       "from": "        if (enclosing.some(scope => scope.kind === 'def' || !/^Test/.test(scope.name))) return null\n",
       "to": ""
     },
@@ -312,6 +346,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test counts are read from each measured runner summary, whole or split at any byte, and a run with none has no count)$",
       "from": "      carry = lines.pop()\n",
       "to": "      lines.pop()\n"
     },
@@ -321,6 +356,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test counts are read from each measured runner summary, whole or split at any byte, and a run with none has no count)$",
       "from": "(carry + decoder.write(chunk))",
       "to": "(carry + chunk.toString('utf8'))"
     },
@@ -330,6 +366,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test counts are read from each measured runner summary, whole or split at any byte, and a run with none has no count)$",
       "from": "if (word === 'pass' || word === 'passed') { counted = true; passed += n }",
       "to": "if (word === 'pass' || word === 'passed' || word === 'skipped') { counted = true; passed += n }"
     },
@@ -339,6 +376,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test counts are read from each measured runner summary, whole or split at any byte, and a run with none has no count)$",
       "from": "if ((match = /^=*[ \\t]*((?:\\d+ [a-z]+(?:, )?)+) in \\d+(?:\\.\\d+)?s\\b/.exec(line))) {",
       "to": "if (false) {"
     },
@@ -348,6 +386,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test counts are read from each measured runner summary, whole or split at any byte, and a run with none has no count)$",
       "from": "add('passed', ran - said('skipped') - said('expected failures'))",
       "to": "add('passed', ran)"
     },
@@ -357,6 +396,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test counts are read from each measured runner summary, whole or split at any byte, and a run with none has no count)$",
       "from": " && !match[2].includes('/')) add(match[1], 1)",
       "to": ") add(match[1], 1)"
     },
@@ -366,6 +406,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a fast check is not counted, and a pass with no summary keeps no count to compare with)$",
       "from": "...(!fast && counted ? { count: counted } : {})",
       "to": "...(counted ? { count: counted } : {})"
     },
@@ -375,6 +416,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a full pass that ran fewer tests than the last says so, unless a removal above already accounts for it)$",
       "from": "if (!line && counted && last.count",
       "to": "if (counted && last.count"
     },
@@ -384,6 +426,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:a full pass that ran fewer tests than the last says so, unless a removal above already accounts for it|a check that retried a failed attempt keeps no count, so the clean run after it says nothing)$",
       "from": "counted.passed < last.count.passed",
       "to": "false"
     },
@@ -393,6 +436,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test counts are read from each measured runner summary, whole or split at any byte, and a run with none has no count|a check that retried a failed attempt keeps no count, so the clean run after it says nothing)$",
       "from": "return counted && !failed ? { passed, skipped } : null",
       "to": "return counted ? { passed, skipped } : null"
     },
@@ -402,6 +446,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test counts are read from each measured runner summary, whole or split at any byte, and a run with none has no count)$",
       "from": "  const add = (word, n) => {\n",
       "to": "  const add = (word, n) => {\n    counted = true\n"
     },
@@ -411,6 +456,7 @@
       "tests": [
         "tests/removed-tests.test.mjs"
       ],
+      "only": "^(?:test counts are read from each measured runner summary, whole or split at any byte, and a run with none has no count)$",
       "from": "if (ran !== null && /^FAILED \\(/.test(line)) { failed = true; ran = null; return }",
       "to": ""
     }

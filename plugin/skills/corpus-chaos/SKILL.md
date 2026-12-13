@@ -14,10 +14,7 @@ readers as processes over a real repository and pastes back what they printed.
 This is the real-corpus lane and runs on a release candidate only. Unit fixtures through a reader come
 first; this is the last probe, run once on the stacked tip.
 
-**Resolving `${CLAUDE_PLUGIN_ROOT}`.** The command below uses it. If it reaches you as
-literal text rather than a directory, this skill was loaded under its bare name from a
-personal skills directory — which is not a plugin, so the placeholder is never substituted
-there. Run `qh-root` and use what it prints in place of it.
+Use the directory printed by `qh-root` for `<plugin>`.
 
 Two roles. Run the one you are in.
 

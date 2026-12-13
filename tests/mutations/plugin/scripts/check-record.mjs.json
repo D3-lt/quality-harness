@@ -126,6 +126,7 @@
       "tests": [
         "tests/check-record.test.mjs"
       ],
+      "only": "^(?:a run that ended by itself earns the verdict of its exit; one a signal ended earns none)$",
       "from": "const signal = received ?? ended.signal ?? null",
       "to": "const signal = ended.signal ?? null"
     },
@@ -135,6 +136,7 @@
       "tests": [
         "tests/check-record.test.mjs"
       ],
+      "only": "^(?:a check that could not start is `unstarted`, never a failure of the project's code)$",
       "from": "    ? 'unstarted'",
       "to": "    ? 'failed'"
     },
@@ -144,6 +146,7 @@
       "tests": [
         "tests/check-record.test.mjs"
       ],
+      "only": "^(?:a run that ended by itself earns the verdict of its exit; one a signal ended earns none)$",
       "from": "      ? 'interrupted'",
       "to": "      ? 'failed'"
     },
@@ -153,6 +156,7 @@
       "tests": [
         "tests/check-record.test.mjs"
       ],
+      "only": "^(?:the row of a run carries what it is handed, the neighbours as they are recorded, and prose only when declared)$",
       "from": "({ file: _file, ...entry }) => entry",
       "to": "entry => entry"
     },
@@ -162,6 +166,7 @@
       "tests": [
         "tests/check-record.test.mjs"
       ],
+      "only": "^(?:the row of a run carries what it is handed, the neighbours as they are recorded, and prose only when declared)$",
       "from": "...(prose.specs.length ? { prose: prose.specs } : {})",
       "to": "prose: prose.specs"
     },
@@ -171,6 +176,7 @@
       "tests": [
         "tests/check-record.test.mjs"
       ],
+      "only": "^(?:the row a prose-only reuse stands in as claims no more than the pass it reuses)$",
       "from": "reusedFrom: original.reusedFrom ?? original.id",
       "to": "reusedFrom: original.id"
     },
@@ -180,6 +186,7 @@
       "tests": [
         "tests/check-record.test.mjs"
       ],
+      "only": "^(?:the row a prose-only reuse stands in as claims no more than the pass it reuses)$",
       "from": "after: { ...already.now, at: original.after.at }",
       "to": "after: { ...already.now, at }"
     },

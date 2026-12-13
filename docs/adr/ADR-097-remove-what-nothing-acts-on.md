@@ -1,6 +1,7 @@
 # ADR-097: Remove what nothing acts on
 
 **Status:** Accepted
+**Current scope:** [ADR-120](ADR-120-nothing-left-out.md) retained the post-edit checker.
 **Date:** 2026-10-12
 **Owner:** zy
 **Spec:** None — no spec stage; the evidence is in Context

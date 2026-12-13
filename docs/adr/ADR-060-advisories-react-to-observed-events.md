@@ -1,6 +1,7 @@
 # ADR-060: Advisories react to observed events, not to parsed commands
 
 **Status:** Accepted
+**Current scope:** [ADR-080](ADR-080-no-hook-waits-on-the-artifact-pass.md) moved artifact checks out of the hook process. [ADR-111](ADR-111-the-turn-end-judges-against-a-baseline.md) changed turn-end notices. [ADR-122](ADR-122-said-once-per-context.md) scoped repeated notices to a context. [ADR-128](ADR-128-say-less-and-measure-what-is-heard.md) retired the unchecked-commits rule.
 **Date:** 2026-09-17
 **Owner:** zy
 **Spec:** None — no spec stage. The owner decided the direction on 2026-09-17: "use events … better event names for separation, then watch for events in our internal loop, then do the actions … simple". After Codex's loss review of revision 2, the owner kept a small publish guard. After Codex's review of revision 3 and the refusal rates measured below, the owner chose a guard that reads one thing from a command: whether it contains the word `commit` or `push`. Revision 5 answers two reviews of revision 4, and the owner chose to try it on a local branch before accepting.

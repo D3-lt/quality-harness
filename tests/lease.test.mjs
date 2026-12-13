@@ -17,7 +17,8 @@ import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { stateDir } from '../plugin/scripts/event-log.mjs'
 import { runCheck } from '../plugin/scripts/qh-check.mjs'
-import { campaignEnv, campaignFixture, mutateScript, sidecar, sidecarLines } from './campaign-fixture.mjs'
+import { campaignEnv, campaignFixture, mutateScript, sidecar as makeSidecar, sidecarLines } from './campaign-fixture.mjs'
+import { waitForChange } from './helpers/wait-for-change.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const qhCheck = path.join(repoRoot, 'plugin', 'scripts', 'qh-check.mjs')
@@ -53,13 +54,8 @@ const env = (leases, extra = {}) => {
   return { ...rest, QUALITY_HARNESS_LEASE_DIR: leases, QUALITY_HARNESS_CHECK_AGAIN: '1', ...extra }
 }
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
-async function until(ready, what, ms = 20_000) {
-  const deadline = Date.now() + ms
-  while (!ready()) {
-    if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}`)
-    await sleep(50)
-  }
-}
+const sidecar = () => makeSidecar(scratch)
+const until = (ready, what, ms = 20_000) => waitForChange(scratch, ready, what, ms)
 
 /**
  * A neighbour: a separate process that publishes a running lease under its own pid, then, when

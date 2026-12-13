@@ -214,6 +214,7 @@
       "label": "git index lock: arch-lint's ls-files read drops the setting",
       "file": "plugin/bin/arch-lint",
       "tests": ["tests/git-optional-locks.test.mjs"],
+      "only": "^(?:every read-only git spawn in plugin/ sets GIT_OPTIONAL_LOCKS)$",
       "from": "capture_output=True, timeout=30, env=git_read_env(), **NO_WINDOW)",
       "to": "capture_output=True, timeout=30, **NO_WINDOW)"
     }

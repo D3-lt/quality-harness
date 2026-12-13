@@ -80,6 +80,13 @@ jobs:
         env:
           QUALITY_HARNESS_REQUIRE_CLI: '1'
         run: bash scripts/selftest.sh
+      # Exercise the historical Python finding sites with their own assertions.
+      # The native Go payload has separate mutation and conformance checks.
+      - name: Check postmortem findings for missing assertions
+        if: matrix.os == 'ubuntu-latest'
+        run: >-
+          node scripts/unasserted.mjs plugin/bin/postmortem-verify tests/gate-rules.test.mjs
+          --only "every postmortem-verify rule has a case that makes it fire"
       - name: Measure Python coverage in the Linux selftest suite
         if: matrix.os == 'ubuntu-latest' && contains(github.event.pull_request.body, '[compare-python-coverage]')
         env:
@@ -519,8 +526,11 @@ jobs:
       - name: Build qh
         # Windows runs only a file named .exe: an extensionless qh there was ENOENT (the go core job of 4db47214).
         run: go build -C core -o bin/qh${{ runner.os == 'Windows' && '.exe' || '' }} ./cmd/qh
-      - name: Exercise ADR transactions and writer locking
-        run: go test -C go ./cli/adr ./next ./inputs ./ixfile
+      - name: Check amendment notices in the active decision corpus
+        if: matrix.os == 'ubuntu-latest'
+        run: ./core/bin/qh adr-context --audit
+      - name: Exercise ADR transactions, task checks, grammar and writer locking
+        run: go test -C go ./cli/adr ./cli/lint ./next ./inputs ./ixfile ./checks/task ./grammar ./grammar/rows
       - name: Run the goldens and the parity test against the Go core
         env:
           QUALITY_HARNESS_HOOK_IMPL: go

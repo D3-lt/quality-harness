@@ -6,6 +6,7 @@
       "tests": [
         "tests/qh-assets.test.mjs"
       ],
+      "only": "^(?:the workflow builds every target and names every asset, and a release missing one is not released)$",
       "from": "if (JSON.stringify(readdirSync(directory).sort()) !== JSON.stringify(expected))",
       "to": "if (false)"
     },
@@ -15,6 +16,7 @@
       "tests": [
         "tests/qh-assets.test.mjs"
       ],
+      "only": "^(?:a failed core build or an altered native asset is never released)$",
       "from": "createHash('sha256').update(readFileSync(file)).digest('hex') !== manifest.sums[name]",
       "to": "false"
     }

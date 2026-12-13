@@ -10,11 +10,20 @@ import { remove } from './helpers/remove.mjs'
 
 test('policy replay follows every matching registration and excludes unmatched tools', () => {
   const registry = JSON.parse(readFileSync(new URL('../plugin/hooks/hooks.json', import.meta.url), 'utf8'))
-  assert.equal(registeredHooks(registry, 'PostToolUse', 'Write').length, 3)
-  assert.equal(registeredHooks(registry, 'PostToolUse', 'mcp__mrw__mrw_write').length, 1)
-  assert.equal(registeredHooks(registry, 'SessionStart').length, 2)
-  assert.equal(registeredHooks(registry, 'PreToolUse', 'Read').length, 0)
-  assert.equal(registeredHooks(registry, 'NotAnEvent').length, 0)
+  const launch = '${CLAUDE_PLUGIN_ROOT}/scripts/qh-hook.sh'
+  const calls = (event, tool) => registeredHooks(registry, event, tool).map(hook => [hook.command, ...hook.args])
+  const post = ['sh', launch, 'hook', 'PostToolUse']
+  for (const tool of ['Edit', 'Write', 'MultiEdit', 'NotebookEdit']) {
+    assert.deepEqual(calls('PostToolUse', tool), [
+      ['sh', launch, 'bridge', 'shell-hook', '--edit', 'facts-gate-dispatch.sh', 'post-edit-check.sh'], post,
+    ], tool)
+  }
+  assert.deepEqual(calls('PostToolUse', 'mcp__mrw__mrw_write'), [post])
+  assert.deepEqual(calls('SessionStart'), [
+    ['sh', launch, 'hook', 'SessionStart'], ['sh', launch, 'bridge', 'branch-state', '--cached', '120'],
+  ])
+  assert.deepEqual(calls('PreToolUse', 'Read'), [])
+  assert.deepEqual(calls('NotAnEvent'), [])
 })
 
 test('the frozen replay corpus has a real check that passes and fails without a project suite', t => {

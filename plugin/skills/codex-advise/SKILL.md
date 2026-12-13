@@ -10,10 +10,7 @@ description: >-
 
 # Codex Advise
 
-**Resolving `${CLAUDE_PLUGIN_ROOT}`.** Paths below use it. If it reaches you as
-literal text rather than a directory, this skill was loaded under its bare name
-from a personal skills directory — which is not a plugin, so the placeholder is
-never substituted there. Run `qh-root` and use what it prints in place of it.
+**Resolving `${CLAUDE_PLUGIN_ROOT}`.** If the placeholder is literal, use the path from `qh-root`.
 
 Prefer the minimum sufficient solution. Treat SOLID and DRY as diagnostics for demonstrated
 boundaries and duplicated knowledge, not reasons to add speculative layers or future scope.
@@ -54,21 +51,7 @@ blobs into the prompt.
 
 ## Select effort
 
-An explicit valid choice wins. Otherwise select and state the lowest honest tier:
-
-| Effort | Use when |
-|---|---|
-| `high` | Concrete bounded design question, focused debugging hypothesis, or local tradeoff. |
-| `xhigh` | Cross-module/public-contract decision, multiple credible hypotheses, or high-risk constraints involving auth, security, concurrency, money, or data. |
-| `max` | The broadest single-session question: several coupled decisions, or an xhigh question that needs more depth without delegation. |
-| `ultra` | Broad high-impact architecture, migration/incident strategy, irreversible choice, or an explicitly exhaustive question where automatic delegation materially helps. |
-
-In the PoC and HOTFIX lanes do not ask for advice: the PoC answers the question. Use `xhigh` or `ultra`
-only for an irreversible choice.
-
-Never silently downgrade. Reject other effort strings; the launcher refuses one. On a new or upgraded installation, use
-`"<absolute-codex>" debug models --bundled` to confirm the chosen level under the model; fail clearly if that exact
-combination is unavailable.
+Apply [Codex effort](../quality-policy/SKILL.md#codex-effort). Reserve `xhigh` or `ultra` advice for irreversible choices.
 
 ## Launch the advisor
 

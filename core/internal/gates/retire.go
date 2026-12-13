@@ -1,6 +1,7 @@
 package gates
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -389,8 +390,17 @@ func (g gate) retire(args []string) int {
 	adopt := len(args) == 3
 	r := retirement{linked: map[string]bool{}, known: map[string]bool{}, governing: map[string]bool{}, unique: map[string]string{}, replacements: map[string]string{}}
 	var active, archive, readme, text string
-	fail := func(message string) int { fmt.Fprintf(g.out, "[FAIL] %s · %s\n", message, g.identity()); return 1 }
-	unrun := func(err error) int { fmt.Fprintln(g.stderr, "[adr-retire-check] could not run:", err); return 2 }
+	unrun := func(err error) int {
+		fmt.Fprintln(g.stderr, "[adr-retire-check] could not run:", err)
+		return g.exit(2, ciCouldNotRun)
+	}
+	fail := func(message string) int {
+		if g.ci {
+			return unrun(errors.New(message))
+		}
+		fmt.Fprintf(g.out, "[FAIL] %s · %s\n", message, g.identity())
+		return 1
+	}
 	if adopt {
 		active, archive = resolved(args[1]), resolved(args[2])
 		if !isDir(active) || !isDir(archive) {

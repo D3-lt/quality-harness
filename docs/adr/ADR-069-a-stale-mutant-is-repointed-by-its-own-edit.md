@@ -1,6 +1,7 @@
 # ADR-069: A stale mutant is repointed by its own edit
 
 **Status:** Accepted
+**Current scope:** [ADR-091](ADR-091-the-catalogue-is-a-file-per-source.md) moved repointing to the mutation file for each source.
 **Date:** 2026-09-27
 **Owner:** Zy
 **Spec:** None — no spec stage; BACKLOG §301 Stage 4 (mutation tooling), its first item

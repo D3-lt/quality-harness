@@ -55,6 +55,39 @@ func RunCheckCLI(args []string) int {
 	return runCheckCLI(args, exe)
 }
 
+// RunCheckCI classifies a single check and preserves the child status in its
+// ledger. A child status alone cannot distinguish setup errors from failures
+// or an unfinished check from a successful one.
+func RunCheckCI(args []string) int {
+	exe, _ := os.Executable()
+	c := checkRunner{exe: exe}
+	return c.runCI(args)
+}
+
+func (c *checkRunner) runCI(args []string) int {
+	for _, arg := range args {
+		switch arg {
+		case "--fast", "--again", "--wait":
+		default:
+			fmt.Fprintln(os.Stderr, "usage: qh ci qh-check [--fast] [--again] [--wait]")
+			return 2
+		}
+	}
+	c.invoke(args)
+	switch {
+	case c.interrupted:
+		return 4
+	case c.reused || c.completed == "passed":
+		return 0
+	case c.completed == "failed":
+		return 1
+	case c.completed == "no-work":
+		return 3
+	default:
+		return 4
+	}
+}
+
 type checkRunner struct {
 	root, exe           string
 	found               lookup
@@ -63,6 +96,7 @@ type checkRunner struct {
 	interrupted, reused bool
 	landing             *Obj // expected HEAD, index and working tree for a pinned tip
 	proven              bool
+	completed           string // verdict only when the process tree finished
 	runID               string
 	baseline            string
 	command, origin     string
@@ -79,6 +113,10 @@ func checkSignals() chan os.Signal {
 
 func runCheckCLI(args []string, exe string) int {
 	c := checkRunner{exe: exe}
+	return c.invoke(args)
+}
+
+func (c *checkRunner) invoke(args []string) int {
 	commitAt := slices.Index(args, "--commit")
 	flags := args
 	if commitAt >= 0 {
@@ -130,7 +168,8 @@ func runCheckCLI(args []string, exe string) int {
 		return c.commit(args[commitAt+1:], c.runCheckChild)
 	}
 	code := c.run()
-	if code == 0 && (c.interrupted || pendingSignal(stop) != nil) {
+	c.interrupted = c.interrupted || pendingSignal(stop) != nil
+	if code == 0 && c.interrupted {
 		return 1
 	}
 	return code
@@ -326,6 +365,9 @@ func (c *checkRunner) execute(turn checkTurn) int {
 	blocked := len(drift) > 0 && strict(get(readConfig(c.root), "drift"), "block") && strict(exit, float64(0))
 	if blocked {
 		exit, verdict = float64(1), "failed"
+	}
+	if !incomplete {
+		c.completed = verdict
 	}
 	var inGit any
 	if c.found.ok || gitLedger {

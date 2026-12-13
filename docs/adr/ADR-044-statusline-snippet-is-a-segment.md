@@ -1,6 +1,7 @@
 # ADR-044: Compose the statusline segment; do not replace statusLine
 
 **Status:** Accepted
+**Current scope:** [ADR-060](ADR-060-advisories-react-to-observed-events.md) changed the statusline data source to the event log.
 **Date:** 2026-09-10
 **Owner:** zy
 **Spec:** `docs/specs/2026-09-10-statusline-snippet-is-a-segment.md`

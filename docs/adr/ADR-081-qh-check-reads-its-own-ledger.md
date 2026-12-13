@@ -1,7 +1,7 @@
 # ADR-081: Explicit qh-check reuses its ledger (ADR-130 retired the publish requirement)
 
 **Status:** Accepted
-**Current scope:** [ADR-130](ADR-130-checks-are-optional-tools.md) amended “qh-check reads its own ledger”. An explicit check can reuse a matching pass. Commits and pushes no longer depend on obtaining one. The original decision and its execution history follow.
+**Current scope:** [ADR-130](ADR-130-checks-are-optional-tools.md) amended “qh-check reads its own ledger”. An explicit check can reuse a matching pass. Commits and pushes no longer depend on obtaining one. The original decision and its execution history follow. [ADR-094](ADR-094-a-standing-fact-is-said-once-and-prose-reuses-the-pass.md) added prose-only reuse. [ADR-104](ADR-104-a-literal-path-commit-elsewhere.md) changed `commitOnlyCommand`. [ADR-105](ADR-105-a-fast-committed-commit-is-checked-at-turn-end.md) added a turn-end reader of fast passes.
 **Date:** 2026-10-01
 **Owner:** Zy
 **Spec:** docs/specs/2026-10-01-qh-check-reads-its-own-ledger.md

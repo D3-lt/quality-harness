@@ -3,6 +3,7 @@
     "label": "Go cutover: the retained reader emits the wrong stable context marker",
     "file": "plugin/scripts/said-per-context.mjs",
     "tests": ["tests/native-hooks.test.mjs"],
+      "only": "^(?:native hooks keep skill routing, context markers, and post-commit recording)$",
     "from": ".digest('hex').slice(0, 8)",
     "to": ".digest('hex').slice(8, 16)"
   }]

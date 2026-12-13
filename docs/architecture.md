@@ -103,9 +103,10 @@ to see the paths governed by each record.
 
 ## Hook events
 
-Every registration in `plugin/hooks/hooks.json` enters `plugin/scripts/qh-hook.sh`. It selects this platform's bundled native
+Every full-profile registration in `plugin/hooks/hooks.json` enters `plugin/scripts/qh-hook.sh`. It selects this platform's bundled native
 binary only after its checksum verifies. Installed bundles never start an installer or fall back to a cache. A source
 checkout can fetch its version through `qh-fetch.sh` on SessionStart or explicit `fetch`. Other events never install.
+The [core profile](CORE-PROFILE.md) keeps the reviewer and ledger guards on PreToolUse.
 
 | Event | Native entry | Implementation |
 |-------|--------------|----------------|
@@ -113,7 +114,7 @@ checkout can fetch its version through `qh-fetch.sh` on SessionStart or explicit
 | UserPromptSubmit | `qh bridge branch-state --brief --cached 120` | Go branch state, refreshed inline under a 2 s budget |
 | SubagentStart | `qh hook SubagentStart` | `core/hooks/sessionend.go` contract |
 | PreToolUse | `qh hook PreToolUse` | Go reviewer/evidence guards, decision context from the Go decision reader (ADR-137), artifact rules |
-| PostToolUse | `qh bridge shell-hook <gate>` and `qh hook PostToolUse` | Go edit gates, output handling and write records |
+| PostToolUse | `qh bridge shell-hook --edit <facts> <syntax>` and `qh hook PostToolUse` | Go edit gates, output handling and write records |
 | Stop, SubagentStop, TaskCompleted | `qh hook <event>` | Go descriptive evidence, reviewer state and artifact rules |
 | PreCompact, SessionEnd | `qh hook <event>` | Go session state; SessionEnd stays in this process |
 
@@ -124,7 +125,9 @@ Reviewer-agent frontmatter selects `qh-hook reviewer-guard`; the global Go PreTo
 `core/cmd/qh/main.go` dispatches events and `commands.go` selects the gates,
 CLI tools and MCP commands. `core/hooks/` records events and handles delivery,
 suppression, guards, branch state and artifact passes. The shell hook bridge
-accepts the registered edit gates. It runs them in the same Go executable.
+runs both registered edit gates concurrently in one verified launch. Each
+gate retains its own deadline. The write record has a separate hook.
+The decision reader and CLI share status parsing in `go/grammar/rows`.
 `core/internal/verify` and `core/internal/gates` use the shared Go grammar,
 checks and test lookup packages under `go/`. The syntax checks use embedded
 grammars and Go parsers. Project commands, task Acceptance fences, optional

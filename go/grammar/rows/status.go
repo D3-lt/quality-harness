@@ -56,14 +56,21 @@ func frontmatterValue(value string) string {
 	return grammar.FrontmatterValue(grammar.FrontmatterValueIn{Value: value}).Value
 }
 
-type statusLineItem struct{ Label, Value string } // Label "label" or "bullet"
+// Keep markup until the winning line is known. A reference such as
+// 2026_07_15_new needs its underscores even though classification removes them.
+type statusCandidates struct {
+	labels               []string
+	bullet               string
+	hasBullet            bool
+	sectionInFrontmatter bool
+}
 
-// statusLines is _status_lines: every Status label, and the first bullet above the first heading.
-func statusLines(text string) []statusLineItem {
+// The first label takes priority even over an earlier bullet. Only StatusLabels needs the rest.
+func statusLines(text string, allLabels bool) statusCandidates {
 	lines := splitLines(text)
 	head, hasBlock := frontmatterClose(lines)
-	above, bulletSeen := true, false
-	var out []statusLineItem
+	above := true
+	var out statusCandidates
 	for _, nl := range unfencedNumbered(lines, true) {
 		inBlock := hasBlock && 0 < nl.Index && nl.Index < head
 		if inBlock && (strings.HasPrefix(nl.Line, " ") || strings.HasPrefix(nl.Line, "\t")) {
@@ -74,15 +81,20 @@ func statusLines(text string) []statusLineItem {
 			if inBlock {
 				value = frontmatterValue(value)
 			}
-			out = append(out, statusLineItem{"label", trimSet(statusMarkup.ReplaceAllString(value, ""), edgeSpace)})
+			out.labels = append(out.labels, value)
+			if !allLabels {
+				return out
+			}
 			continue
 		}
-		if _, isHeading := heading(nl.Line); above && isHeading {
+		if title, isHeading := heading(nl.Line); isHeading {
 			above = false
-		} else if above && !bulletSeen {
+			if hasBlock && pyLower(title) == "status" {
+				out.sectionInFrontmatter = inBlock
+			}
+		} else if above && !out.hasBullet {
 			if m := statusBullet.FindStringSubmatch(nl.Line); m != nil {
-				bulletSeen = true
-				out = append(out, statusLineItem{"bullet", trimSet(statusMarkup.ReplaceAllString(m[1], ""), edgeSpace)})
+				out.bullet, out.hasBullet = m[1], true
 			}
 		}
 	}
@@ -99,37 +111,49 @@ type StatusOut struct {
 	Source string
 }
 
+func cleanStatus(value string) string {
+	return trimSet(statusMarkup.ReplaceAllString(value, ""), edgeSpace)
+}
+
+func selectedStatus(in StatusIn, document bool) (StatusOut, string) {
+	candidates := statusLines(in.Text, false)
+	var value, source string
+	switch {
+	case len(candidates.labels) > 0:
+		value, source = candidates.labels[0], "inline"
+	case candidates.hasBullet:
+		value, source = candidates.bullet, "inline"
+	default:
+		section := statusSection(in, document && candidates.sectionInFrontmatter)
+		if !section.Found {
+			return StatusOut{}, ""
+		}
+		value, source = section.Value, "section"
+	}
+	return StatusOut{Value: cleanStatus(value), Found: true, Source: source}, value
+}
+
 // RecordStatus is record_status.
 func RecordStatus(in StatusIn) StatusOut {
-	bullet, haveBullet := "", false
-	for _, it := range statusLines(in.Text) {
-		if it.Label == "label" {
-			return StatusOut{it.Value, true, "inline"}
-		}
-		if !haveBullet {
-			bullet, haveBullet = it.Value, true
-		}
-	}
-	if haveBullet {
-		return StatusOut{bullet, true, "inline"}
-	}
-	if s := StatusSection(in); s.Found {
-		return StatusOut{s.Value, true, "section"}
-	}
-	return StatusOut{}
+	status, _ := selectedStatus(in, false)
+	return status
+}
+
+// DocumentStatus returns the hook's whole-document reading and its selected
+// value before removing Markdown markup, for resolving supersession references.
+func DocumentStatus(in StatusIn) (StatusOut, string) {
+	return selectedStatus(in, true)
 }
 
 type LabelsOut struct{ Labels []string }
 
 // StatusLabels is status_labels: every Status label value, in order.
 func StatusLabels(in StatusIn) LabelsOut {
-	var out LabelsOut
-	for _, it := range statusLines(in.Text) {
-		if it.Label == "label" {
-			out.Labels = append(out.Labels, it.Value)
-		}
+	labels := statusLines(in.Text, true).labels
+	for i, value := range labels {
+		labels[i] = cleanStatus(value)
 	}
-	return out
+	return LabelsOut{Labels: labels}
 }
 
 type SectionOut struct {
@@ -139,6 +163,12 @@ type SectionOut struct {
 
 // StatusSection is status_section: the first readable line of the last `## Status` section.
 func StatusSection(in StatusIn) SectionOut {
+	section := statusSection(in, false)
+	section.Value = cleanStatus(section.Value)
+	return section
+}
+
+func statusSection(in StatusIn, inFrontmatter bool) SectionOut {
 	var lines []string
 	found := false
 	for _, s := range grammar.Scan(grammar.ScanIn{Text: in.Text}).Sections {
@@ -149,14 +179,18 @@ func StatusSection(in StatusIn) SectionOut {
 	if !found {
 		return SectionOut{}
 	}
-	first := ""
-	for _, nl := range unfencedNumbered(lines, false) {
-		if t := trimSet(nl.Line, edgeSpace); t != "" && indentColumns(nl.Line) < 4 {
-			first = t
-			break
+	// The standalone section reader treats its body as Markdown. A hook
+	// reading a heading inside frontmatter sees fence markers as literal
+	// lines, and the closing delimiter is itself a readable line.
+	if !inFrontmatter {
+		lines = grammar.UnfencedLines(grammar.UnfencedIn{Lines: lines}).Lines
+	}
+	for _, line := range lines {
+		if t := trimSet(line, edgeSpace); t != "" && indentColumns(line) < 4 {
+			return SectionOut{Value: t, Found: true}
 		}
 	}
-	return SectionOut{Value: trimSet(statusMarkup.ReplaceAllString(first, ""), edgeSpace), Found: true}
+	return SectionOut{Found: true}
 }
 
 type WordIn struct{ Value string } // "" is also Python's None

@@ -1,6 +1,7 @@
 # ADR-067: The publish classifier reads a command as the shell splits it
 
 **Status:** Accepted
+**Current scope:** [ADR-090](ADR-090-a-quoted-message-is-data.md) changed how the lexer reads quoting and recognizes wrapper programs.
 **Date:** 2026-09-27
 **Owner:** Zy
 **Spec:** None — no spec stage; BACKLOG §301 Stage 3, scoped by the owner on 2026-09-27 to what git's hook does not decide

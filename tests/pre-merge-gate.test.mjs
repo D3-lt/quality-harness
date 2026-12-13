@@ -180,6 +180,30 @@ test('landing rejects an edited or incomplete retirement, an unrelated move and 
   }
 })
 
+// Both catalog lookups require an exact LF-delimited marker. If they
+// cannot see the archive, ordinary ADR lint cannot prove its seal.
+test('a CRLF marker cannot hide the deletion behind an unchecked archive seal', () => {
+  const name = 'ADR-001-selftest.md'
+  const fixture = file => readFileSync(join(repoRoot, 'tests', 'fixtures', 'ok', file), 'utf8')
+  const catalog = archivedRecord()['docs/adr-archive/README.md']
+    .replace('ADR-040-old.md', name).replace('[ADR-040]', '[ADR-001]')
+    .replace('superseded by ADR-041', 'withdrawn')
+    .replace(/[0-9a-f]{64}/, '0'.repeat(64)).replaceAll('\n', '\r\n')
+  const seed = { '.gitattributes': '*.md -text\n', 'docs/adr/README.md': '# Decisions\n' }
+  seed['docs/adr/' + name] = fixture(name)
+  for (const file of ['spec-selftest.md', 'tasks/README.md', 'tasks/T1-fixture.md']) {
+    seed['docs/frozen/' + file] = fixture(file)
+  }
+  const s = stack({ seed, files: {
+    ['docs/adr/' + name]: null, ['docs/frozen/' + name]: fixture(name), 'docs/frozen/README.md': catalog,
+  } })
+  try {
+    const out = run(s.dir, 'tip')
+    assert.equal(out.status, 1, out.stdout + out.stderr)
+    assert.match(out.stderr, /could not classify .*adr[\\/]ADR-001-selftest\.md/)
+  } finally { s.cleanup() }
+})
+
 test('a removed task is judged by its surviving record and index', () => {
   const seed = {}
   for (const name of ['ADR-001-selftest.md', 'spec-selftest.md', 'tasks/README.md', 'tasks/T1-fixture.md']) {

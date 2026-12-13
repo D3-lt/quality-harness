@@ -109,6 +109,16 @@
       "from": " || fs.lstatSync(stem, { throwIfNoEntry: false })",
       "to": " || false",
       "only": "^landing rejects an edited or incomplete retirement, an unrelated move and a broken seal$"
+    },
+    {
+      "label": "pre-merge-gate: a CRLF marker pairs a deletion that neither archive reader can verify",
+      "file": "plugin/scripts/pre-merge-gate.sh",
+      "tests": [
+        "tests/pre-merge-gate.test.mjs"
+      ],
+      "from": "fs.readFileSync(readme, \"utf8\").split(\"\\n\")",
+      "to": "fs.readFileSync(readme, \"utf8\").split(/\\r?\\n/)",
+      "only": "^a CRLF marker cannot hide the deletion behind an unchecked archive seal$"
     }
   ]
 }

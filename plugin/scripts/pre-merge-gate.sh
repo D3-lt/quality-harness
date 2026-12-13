@@ -63,7 +63,8 @@ fs.writeFileSync(count, String(paths.length))
 // still go through adr-retire-check, which verifies the seal and receipts.
 const units = new Map()
 if (removed.size && added.size) for (const readme of readmes) {
-  const lines = fs.readFileSync(readme, "utf8").split(/\r?\n/)
+  // Match archiveHistory and is_archive_catalog exactly, including the line ending.
+  const lines = fs.readFileSync(readme, "utf8").split("\n")
   if (!lines.includes("**Lifecycle:** Frozen historical ADR records")) continue
   const roots = lines.filter(line => line.startsWith("**Active corpus:**"))
   const sibling = roots.length === 1 && /^\*\*Active corpus:\*\* \.\.\/([\w-]+)$/.exec(roots[0])

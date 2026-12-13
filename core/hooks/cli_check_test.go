@@ -141,6 +141,46 @@ func TestCheckCLIReusesOnlyWholeEvidence(t *testing.T) {
 	}
 }
 
+func TestCheckCLIRechecksOlderScores(t *testing.T) {
+	for _, name := range []string{"same tree", "prose"} {
+		t.Run(name, func(t *testing.T) {
+			root := checkFixture(t, `{"check":"test -f marker && printf x >> attempts","prose":["*.md"]}`)
+			checkPut(t, "README.md", "first")
+			checkGit(t, "add", "README.md")
+			checkRun(t, 0)
+			if name == "prose" {
+				checkPut(t, "README.md", "notes")
+				checkGit(t, "add", "README.md")
+				checkRun(t, 0)
+			}
+			if got := checkGet(t, "attempts"); got != "x" {
+				t.Fatalf("the current pass was not reused: %q", got)
+			}
+			// Model an upgrade in this temporary checkout. Keep the tree,
+			// command and any prose carry intact, changing only the original.
+			path := filepath.Join(stateDir(root), "checks.jsonl")
+			rows := checkRows(t, root, "checks")
+			rows[0].Delete("scoreVersion")
+			var old strings.Builder
+			for _, row := range rows {
+				old.WriteString(stringify(row) + "\n")
+			}
+			checkPut(t, path, old.String())
+			var runner checkRunner
+			if code := runner.runCI(nil); code != 0 {
+				t.Fatalf("upgrade check exited %d", code)
+			}
+			checkRun(t, 0)
+			if got := checkGet(t, "attempts"); got != "xx" {
+				t.Fatalf("the old pass must be refreshed exactly once: %q", got)
+			}
+			if !strings.HasPrefix(checkGet(t, path), old.String()) {
+				t.Fatal("the historical rows were rewritten")
+			}
+		})
+	}
+}
+
 func TestCheckCLIBaselineFailureAndSeparateOutput(t *testing.T) {
 	root := checkFixture(t, `{"check":"printf 'failed\\n'; exit 7"}`)
 	tree := checkGit(t, "write-tree")
@@ -335,6 +375,7 @@ func TestCheckCLINodeScore(t *testing.T) {
 			prefix + "pass 1\n" + skipped,
 			skipped + "\n" + prefix + "fail 1",
 			"﹣ case\n1 passed\ncontinued (0.25ms) # SKIP\n" + skipped,
+			"Tests:       1 skipped, 1 todo, 2 total\n" + skipped,
 			" Test Files  1 skipped (1)\n      Tests  1 skipped (1)\n" + skipped,
 			"      Tests  1 passed (1)\n" + skipped,
 		} {
@@ -345,6 +386,8 @@ func TestCheckCLINodeScore(t *testing.T) {
 		for _, report := range []string{
 			skipped + "\n" + scored, scored + "\n" + skipped,
 			"ok pkg 0.21s\n" + skipped, "1 passed in 0.00s\n" + skipped,
+			"Tests:       1 skipped, 1 passed, 2 total\n" + skipped,
+			"Tests:       1 skipped, 1 todo, 1 passed, 3 total\n" + skipped,
 			vitest + skipped, skipped + "\n" + vitest,
 			" Test Files  1 passed (1)\n      Tests  1 passed | 1 skipped (2)\n" + skipped,
 			prefix + "skipped 1",

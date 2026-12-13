@@ -39,18 +39,10 @@ func (c checkRunner) reuse() bool {
 	if pass == nil {
 		return false
 	}
-	latest := pass.latest
-	original := latest
-	if id, ok := latest.Get("reusedFrom").(string); ok {
-		original = pass.byID[id]
-	}
+	latest, original := pass.latest, pass.original
 	tree := pass.now.Get("tree")
 	if c.landing != nil {
-		// A prose carry must point back to a real pass. Reject an orphaned
-		// reuse, a background/no-work report or a pass observed on another tip.
-		if !sameObservation(pass.now, c.landing) || original == nil ||
-			!strict(original.Get("command"), c.command) || !isTrue(original.Get("git")) ||
-			checkEventName(original) != "check.passed" {
+		if !sameObservation(pass.now, c.landing) {
 			return false
 		}
 		if !strict(dig(original, "after", "tree"), tree) &&
@@ -61,10 +53,7 @@ func (c checkRunner) reuse() bool {
 	}
 	viaProse := !strict(dig(latest, "after", "tree"), tree) && !strict(dig(original, "after", "tree"), tree)
 	passedAt := dig(latest, "after", "at")
-	passID := pass.id
-	if original != nil {
-		passID = original.Get("id")
-	}
+	passID := original.Get("id")
 	var saved any
 	took := ""
 	if ms := checkMillis(latest); !math.IsNaN(ms) {
@@ -90,10 +79,7 @@ func (c checkRunner) reuse() bool {
 
 func (c checkRunner) proseReuse(pass *passedAlreadyResult) *Obj {
 	orig := pass.latest
-	from := orig.Get("reusedFrom")
-	if nullish(from) {
-		from = pass.id
-	}
+	from := pass.original.Get("id")
 	return O("id", randomUUID(), "at", isoNow(), "git", true, "command", c.command, "origin", orig.Get("origin"),
 		"before", pass.now.Clone().Set("at", dig(orig, "before", "at")), "after", pass.now.Clone().Set("at", dig(orig, "after", "at")),
 		"exit", float64(0), "signal", nil, "verdict", orig.Get("verdict"), "cores", orig.Get("cores"), "contended", orig.Get("contended"),

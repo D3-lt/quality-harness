@@ -255,9 +255,12 @@ func outsideRoot(root, file string) bool {
 	return true
 }
 
+// Advance this revision when a previously accepted result can no longer
+// prove a pass. Historical rows remain readable, but cannot skip a rerun.
+const checkScoreVersion = 1.0
+
 type passedAlreadyResult struct {
-	id  any
-	now *Obj
+	now, original *Obj
 	*ledgerPassResult
 }
 
@@ -277,7 +280,19 @@ func passedAlready(root string, command string, prose []string) *passedAlreadyRe
 	if pass == nil {
 		return nil
 	}
-	return &passedAlreadyResult{id: pass.latest.Get("id"), now: now, ledgerPassResult: pass}
+	// A prose carry inherits the verdict of its original execution. Check
+	// that row after selecting the newest match, never fall back to an older
+	// pass when the newest one cannot be trusted.
+	original := pass.latest
+	if id, ok := original.Get("reusedFrom").(string); ok {
+		original = pass.byID[id]
+	}
+	if original == nil || !strict(original.Get("scoreVersion"), checkScoreVersion) ||
+		!nullish(original.Get("reusedFrom")) || !strict(original.Get("command"), command) ||
+		!isTrue(original.Get("git")) || checkEventName(original) != "check.passed" {
+		return nil
+	}
+	return &passedAlreadyResult{now: now, original: original, ledgerPassResult: pass}
 }
 
 // Both the preflight retraction and the final record must veto reuse.

@@ -375,7 +375,7 @@ func (c *checkRunner) execute(turn checkTurn) int {
 	}
 	c.runID = randomUUID()
 	row := O("id", c.runID, "at", after.Get("at"), "git", inGit, "command", c.command, "origin", c.origin,
-		"before", before, "after", after, "exit", exit, "signal", sig, "verdict", verdict,
+		"before", before, "after", after, "exit", exit, "signal", sig, "verdict", verdict, "scoreVersion", checkScoreVersion,
 		"cores", cores, "contended", checkContention(load, after.Get("load"), cores),
 		"beside", beside, "besideAtEnd", besideEnd, "waitedMs", turn.waited)
 	if len(c.prose) > 0 {

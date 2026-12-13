@@ -320,7 +320,7 @@ func TestNodeEmptyScore(t *testing.T) {
 				t.Errorf("test descriptions or diagnostics counted as scores: %q", label)
 			}
 		}
-		for _, report := range []string{"ok  \tcommand-line-arguments\t0.185s", "1 passed in 0.00s", " Test Files  1 passed (1)\n      Tests  1 passed (1)"} {
+		for _, report := range []string{"ok  \tcommand-line-arguments\t0.185s", "1 passed in 0.00s", "Tests:       1 skipped, 1 passed, 2 total", " Test Files  1 passed (1)\n      Tests  1 passed (1)"} {
 			if scoredNothing(report+"\n"+skipped) || scoredNothing(skipped+"\n"+report) {
 				t.Errorf("ignored the other suite: %s", report)
 			}

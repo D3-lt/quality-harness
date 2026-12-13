@@ -144,7 +144,7 @@ var (
 	mixedScore = regexp.MustCompile(`(?m)^(?:--- (?:PASS|FAIL): \S+ \([\d.]+s\)|(?:ok|PASS|FAIL)[ \t]+\S+[ \t]+(?:[\d.]+s|\(cached\))|` +
 		`(?:=+[ \t]*)?(?:[0-9]+ [a-z]+, )*[1-9]\d* (?:passed|failed)(?:, [0-9]+ [a-z]+)* in [\d.]+s(?: +=+)?|` +
 		`[ \t]*[1-9]\d* (?:passing|failing) \([\d.]+m?s\)|test result: (?:ok|FAILED)\. [1-9]\d* passed; \d+ failed.*|` +
-		`OK \([1-9]\d* tests?, \d+ assertions?\)|Tests:[ \t]+[1-9]\d* (?:passed|failed), .* total|[1-9]\d* (?:examples?|tests?), \d+ failures?.*)[ \t]*\r?$`)
+		`OK \([1-9]\d* tests?, \d+ assertions?\)|Tests:[ \t]+(?:\d+ (?:skipped|todo), )*[1-9]\d* (?:passed|failed), (?:\d+ [a-z]+, )*\d+ total|[1-9]\d* (?:examples?|tests?), \d+ failures?.*)[ \t]*\r?$`)
 )
 
 // NodeTestScores distinguishes an empty Node summary from a mixed report

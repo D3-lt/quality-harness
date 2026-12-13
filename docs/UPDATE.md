@@ -21,6 +21,9 @@ before you upgrade.
   templates, workflows, automatic briefings and post-edit checks require
   the [full profile](CORE-PROFILE.md#full-profile). Build it from the matching
   Git tag and disable the marketplace plugin before loading that build.
+- **Check history.** The first `qh-check` after upgrading reruns an older pass,
+  even on an unchanged tree. It keeps the old records. Subsequent runs can
+  reuse a result scored by the current rules.
 
 ## When there is one
 

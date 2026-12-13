@@ -69,6 +69,46 @@
       "from": "QUALITY_HARNESS_HISTORY_BASES=\"$tipsha $basesha\"",
       "to": "QUALITY_HARNESS_HISTORY_BASES=\"$tipsha\"",
       "only": "^a stack that deletes an archive and its catalog is judged against the base catalog: RED, both paths named$"
+    },
+    {
+      "label": "pre-merge-gate: the old path of a verified retirement is treated as an unexplained deletion",
+      "file": "plugin/scripts/pre-merge-gate.sh",
+      "tests": [
+        "tests/pre-merge-gate.test.mjs"
+      ],
+      "from": "!paired.has(file)",
+      "to": "!paired.has(file) || paths.includes(file)",
+      "only": "^landing verifies an unchanged retirement with its tasks against the new catalog$"
+    },
+    {
+      "label": "pre-merge-gate: a new seal hides a rewrite of the retired decision",
+      "file": "plugin/scripts/pre-merge-gate.sh",
+      "tests": [
+        "tests/pre-merge-gate.test.mjs"
+      ],
+      "from": "id !== added.get(target + \".md\")",
+      "to": "!added.has(target + \".md\")",
+      "only": "^landing rejects an edited or incomplete retirement, an unrelated move and a broken seal$"
+    },
+    {
+      "label": "pre-merge-gate: a new seal hides a rewrite of a retired task",
+      "file": "plugin/scripts/pre-merge-gate.sh",
+      "tests": [
+        "tests/pre-merge-gate.test.mjs"
+      ],
+      "from": "added.get(path.join(unit.target, \"tasks\", path.basename(file))) === id",
+      "to": "added.has(path.join(unit.target, \"tasks\", path.basename(file)))",
+      "only": "^landing rejects an edited or incomplete retirement, an unrelated move and a broken seal$"
+    },
+    {
+      "label": "pre-merge-gate: a decision is retired while its task stays active",
+      "file": "plugin/scripts/pre-merge-gate.sh",
+      "tests": [
+        "tests/pre-merge-gate.test.mjs"
+      ],
+      "from": " || fs.lstatSync(stem, { throwIfNoEntry: false })",
+      "to": " || false",
+      "only": "^landing rejects an edited or incomplete retirement, an unrelated move and a broken seal$"
     }
   ]
 }

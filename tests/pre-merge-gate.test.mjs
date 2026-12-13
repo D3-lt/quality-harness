@@ -2,6 +2,7 @@
 // full check once on the stacked tip, and prints one verdict line.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -125,6 +126,58 @@ test('a changed plain Markdown document passes alongside code', () => {
     assert.match(out.stdout, /files=2 artifact\+lock-drift=ok check=ok/)
     assert.doesNotMatch(out.stderr, /not-recognised/)
   } finally { s.cleanup() }
+})
+
+// Keep the seal valid even in the changed-task case. A seal proves what is
+// archived now. Only Git can establish whether it moved without an edit.
+function retirement(kind = 'intact') {
+  const example = archivedRecord()
+  const record = example['docs/adr-archive/ADR-040-old.md']
+  const copy = kind === 'record' ? record + 'changed\n' : record
+  const unit = 'ADR-040-old'
+  const task = '# Task ADR-040-T1: old\n'
+  const archived = kind === 'task' ? task + 'changed\n' : task
+  const hash = createHash('sha256')
+  if (kind !== 'missing') hash.update(`${unit}/tasks/T1.md\0${archived}\0`)
+  hash.update(`${unit}.md\0${copy}\0`)
+  const catalog = example['docs/adr-archive/README.md']
+    .replace('superseded by ADR-041', 'withdrawn')
+    .replace('../adr', '../live')
+    .replace(/[0-9a-f]{64}/, kind === 'broken' ? '0'.repeat(64) : hash.digest('hex'))
+  const from = kind === 'foreign' ? 'docs/other' : 'docs/live'
+  return stack({
+    seed: { 'docs/live/README.md': '# Decisions\n', [`${from}/${unit}.md`]: record, [`${from}/${unit}/tasks/T1.md`]: task },
+    files: {
+      [`${from}/${unit}.md`]: null,
+      ...(kind !== 'left' && { [`${from}/${unit}/tasks/T1.md`]: null }),
+      'docs/frozen/README.md': catalog, [`docs/frozen/${unit}.md`]: copy,
+      ...(kind !== 'missing' && { [`docs/frozen/${unit}/tasks/T1.md`]: archived }),
+    },
+  })
+}
+
+test('landing verifies an unchanged retirement with its tasks against the new catalog', () => {
+  const s = retirement()
+  try {
+    const out = run(s.dir, 'tip')
+    assert.equal(out.status, 0, out.stdout + out.stderr)
+    assert.match(out.stdout, /GREEN .*files=5 artifact\+lock-drift=ok/)
+    assert.doesNotMatch(out.stderr, /UNPROVEN/)
+  } finally { s.cleanup() }
+})
+
+test('landing rejects an edited or incomplete retirement, an unrelated move and a broken seal', () => {
+  for (const kind of ['task', 'missing', 'left', 'record', 'foreign', 'broken']) {
+    const s = retirement(kind)
+    try {
+      const out = run(s.dir, 'tip')
+      assert.equal(out.status, 1, kind + ': ' + out.stdout + out.stderr)
+      assert.match(out.stdout, /RED .*artifact\+lock-drift=FAIL/)
+      if (kind === 'broken') assert.match(out.stderr, /SHA-256 does not match/)
+      else if (kind === 'left') assert.match(out.stderr, /could not classify .*ADR-040-old\.md/)
+      else assert.match(out.stderr, /could not classify .*T1\.md/)
+    } finally { s.cleanup() }
+  }
 })
 
 test('a removed task is judged by its surviving record and index', () => {

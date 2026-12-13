@@ -228,7 +228,7 @@ plugin. Run `qh sync-standalone --link` to preview repairs and add `--apply` to 
 | `strictFrom` | The first ADR number subject to strict content checks. Earlier records still need evidence. |
 
 For a small task, see the [compact example](docs/SHORT-TASK.md). Use
-[`qh adr-context --index` and `--audit`](docs/ADR-AUDIT.md) to explore an existing corpus.
+[`qh adr-context --index` and `--audit`](docs/DECISION-AUDIT.md) to explore an existing corpus.
 
 ## Developing the plugin
 

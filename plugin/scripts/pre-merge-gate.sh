@@ -38,21 +38,59 @@ git -C "$repo" worktree add --detach "$tree" "$tipsha" >/dev/null 2>&1 || { echo
 
 # 1. artifact pass + lock drift, once. The request is the batch contract of run-shell-hook.mjs. No delete filter and no rename
 # detection: a path that exists only at the base is judged too, or a landing that deletes a catalogued record passes with files=0.
-git -C "$tree" diff --raw -z --no-renames "$basesha" "$tipsha" >"$scratch/files" || { echo "pre-merge-gate: UNRUN could not list the changed paths"; exit 2; }
+git -C "$tree" diff --raw -z --no-renames --no-abbrev "$basesha" "$tipsha" >"$scratch/files" || { echo "pre-merge-gate: UNRUN could not list the changed paths"; exit 2; }
 request=$(node -e '
 const fs = require("fs"), path = require("path")
 const [tree, list, count] = process.argv.slice(1)
 const entries = fs.readFileSync(list, "utf8").split("\0")
-const paths = [], syntaxPaths = []
+const paths = [], syntaxPaths = [], readmes = []
+const removed = new Map(), added = new Map()
 // Without rename detection each raw entry is a header followed by one path. Only parse regular files present at the tip.
 for (let i = 0; i + 1 < entries.length; i += 2) {
   const file = path.join(tree, entries[i + 1])
   paths.push(file)
-  const tipMode = entries[i].split(" ")[1]
-  if ((tipMode === "100644" || tipMode === "100755") && /\.(?:mjs|cjs|sh|bash|json|py|php)$/.test(file)) syntaxPaths.push(file)
+  const [before, after, oldID, newID, status] = entries[i].slice(1).split(" ")
+  if (status === "D" && before === "100644") removed.set(file, oldID)
+  if (status === "A" && after === "100644") added.set(file, newID)
+  if (after !== "100644" && after !== "100755") continue
+  if (path.basename(file) === "README.md") readmes.push(file)
+  if (/\.(?:mjs|cjs|sh|bash|json|py|php)$/.test(file)) syntaxPaths.push(file)
 }
 fs.writeFileSync(count, String(paths.length))
-process.stdout.write(JSON.stringify({ paths, syntaxPaths, deadline: Date.now() + 300000, windowMs: 300000, timeoutMs: 30000, cwd: tree }))
+
+// Retirement moves a record and its tasks into a sibling archive. Prove the
+// source with the full Git blob IDs. The new catalog and every destination
+// still go through adr-retire-check, which verifies the seal and receipts.
+const units = new Map()
+if (removed.size && added.size) for (const readme of readmes) {
+  const lines = fs.readFileSync(readme, "utf8").split(/\r?\n/)
+  if (!lines.includes("**Lifecycle:** Frozen historical ADR records")) continue
+  const roots = lines.filter(line => line.startsWith("**Active corpus:**"))
+  const sibling = roots.length === 1 && /^\*\*Active corpus:\*\* \.\.\/([\w-]+)$/.exec(roots[0])
+  if (!sibling) continue
+  const archive = path.dirname(readme)
+  const active = path.join(path.dirname(archive), sibling[1])
+  for (const line of lines) {
+    const row = /^\| \[(ADR-\d+)\]\((\1-[\w.-]+)\.md\) \|/.exec(line)
+    if (!row) continue
+    const stem = path.join(active, row[2])
+    const target = path.join(archive, row[2])
+    const id = removed.get(stem + ".md")
+    if (!id || id !== added.get(target + ".md") || fs.lstatSync(stem, { throwIfNoEntry: false })) continue
+    units.set(stem, { target, sources: [stem + ".md"] })
+  }
+}
+for (const [file, id] of removed) {
+  const tasks = path.dirname(file)
+  if (path.basename(tasks) !== "tasks" || !file.endsWith(".md")) continue
+  const stem = path.dirname(tasks)
+  const unit = units.get(stem)
+  if (!unit) continue
+  if (added.get(path.join(unit.target, "tasks", path.basename(file))) === id) unit.sources.push(file)
+  else units.delete(stem)
+}
+const paired = new Set([...units.values()].flatMap(unit => unit.sources))
+process.stdout.write(JSON.stringify({ paths: paths.filter(file => !paired.has(file)), syntaxPaths, deadline: Date.now() + 300000, windowMs: 300000, timeoutMs: 30000, cwd: tree }))
 ' "$tree" "$scratch/files" "$scratch/count") || { echo "pre-merge-gate: UNRUN could not build the artifact request (node)"; exit 2; }
 files=$(cat "$scratch/count") || exit 2
 artifact=ok

@@ -130,13 +130,21 @@ var (
 // both scores observed as zero proves no work. Another package may have
 // scored tests in the same report. Accept both TAP and spec reporters.
 var (
-	nodeNoScore = regexp.MustCompile(`(?m)^(?:#|ℹ) tests [0-9]+\r?\n(?:(?:#|ℹ) suites [0-9]+\r?\n)?(?:#|ℹ) pass 0\r?\n(?:#|ℹ) fail 0\r?\n(?:(?:#|ℹ) cancelled [0-9]+\r?\n)?(?:#|ℹ) skipped [0-9]+\r?$`)
-	nodeScore   = regexp.MustCompile(`(?m)^(?:#|ℹ) (?:pass|fail) [1-9][0-9]*\r?$`)
-	// In a zero-score report, test titles, failure details and TODO lines
-	// are not scores. Accept only another runner's summary or result line.
-	mixedScore = regexp.MustCompile(`(?m)^(?:--- (?:PASS|FAIL): |(?:ok|PASS|FAIL)[ \t]+\S+[ \t]+(?:[\d.]+s|\(cached\))[ \t]*\r?$|` +
-		`(?:=+[ \t]*)?(?:[0-9]+ [a-z]+, )*[1-9]\d* (?:passed|failed)\b|[ \t]*[1-9]\d* (?:passing|failing) \(|` +
-		`test result: (?:ok|FAILED)\. [1-9]|OK \([1-9]|Tests:[ \t]+[1-9]|[1-9]\d* (?:examples?|tests?),)`)
+	nodeNoScore = regexp.MustCompile(`(?m)^[#ℹ] tests [0-9]+\r?\n(?:[#ℹ] suites [0-9]+\r?\n)?[#ℹ] pass 0\r?\n[#ℹ] fail 0\r?\n(?:[#ℹ] cancelled [0-9]+\r?\n)?[#ℹ] skipped [0-9]+\r?$`)
+	// A diagnostic from a test can itself be "# pass 1". Require a complete
+	// sequence of Node counters before treating it as another package's score.
+	nodeScore = regexp.MustCompile(`(?m)^[#ℹ] tests [1-9]\d*\r?\n[#ℹ] suites \d+\r?\n` +
+		`(?:[#ℹ] pass [1-9]\d*\r?\n[#ℹ] fail \d+|[#ℹ] pass 0\r?\n[#ℹ] fail [1-9]\d*)\r?\n` +
+		`[#ℹ] cancelled \d+\r?\n[#ℹ] skipped \d+\r?\n[#ℹ] todo \d+\r?$`)
+	// A spec title can span several lines. A bare "1 passed" is not
+	// a summary. Match Vitest's files and tests together, and pytest's
+	// count with its run duration.
+	vitestScore = regexp.MustCompile(`(?m)^[ \t]*Test Files[ \t]+[^\r\n]*\(\d+\)[ \t]*\r?\n` +
+		`[ \t]*Tests[ \t]+(?:\d+ [a-z]+ \| )*[1-9]\d* (?:passed|failed)(?: \| \d+ [a-z]+)* \(\d+\)[ \t]*\r?$`)
+	mixedScore = regexp.MustCompile(`(?m)^(?:--- (?:PASS|FAIL): \S+ \([\d.]+s\)|(?:ok|PASS|FAIL)[ \t]+\S+[ \t]+(?:[\d.]+s|\(cached\))|` +
+		`(?:=+[ \t]*)?(?:[0-9]+ [a-z]+, )*[1-9]\d* (?:passed|failed)(?:, [0-9]+ [a-z]+)* in [\d.]+s(?: +=+)?|` +
+		`[ \t]*[1-9]\d* (?:passing|failing) \([\d.]+m?s\)|test result: (?:ok|FAILED)\. [1-9]\d* passed; \d+ failed.*|` +
+		`OK \([1-9]\d* tests?, \d+ assertions?\)|Tests:[ \t]+[1-9]\d* (?:passed|failed), .* total|[1-9]\d* (?:examples?|tests?), \d+ failures?.*)[ \t]*\r?$`)
 )
 
 // NodeTestScores distinguishes an empty Node summary from a mixed report
@@ -149,7 +157,7 @@ func NodeTestScores(text string) (empty, scored bool) {
 		text = checkANSI.ReplaceAllString(text, "")
 	}
 	empty = nodeNoScore.MatchString(text)
-	return empty, nodeScore.MatchString(text) || empty && mixedScore.MatchString(text)
+	return empty, nodeScore.MatchString(text) || empty && (vitestScore.MatchString(text) || mixedScore.MatchString(text))
 }
 
 // A suite may include packages without tests. A passing package in the same

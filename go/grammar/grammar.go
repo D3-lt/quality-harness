@@ -323,6 +323,14 @@ func UnfencedLines(in UnfencedIn) UnfencedLinesOut {
 	return UnfencedLinesOut{out}
 }
 
+type IndentedCodeIn struct{ Line string }
+type IndentedCodeOut struct{ Indented bool }
+
+// IndentedCode tests for four leading columns. A tab reaches the next tab stop.
+func IndentedCode(in IndentedCodeIn) IndentedCodeOut {
+	return IndentedCodeOut{strings.HasPrefix(in.Line, "    ") || strings.HasPrefix(strings.TrimLeft(in.Line, " "), "\t")}
+}
+
 type HTMLCommentIn struct {
 	Line   string
 	Active bool

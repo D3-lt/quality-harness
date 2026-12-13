@@ -607,7 +607,7 @@ func dcDocumentLines(text string, audit bool) []dcLine {
 		// In the audit, four columns of indentation mark code. Leave a
 		// blank line before it can change fence or comment state. A comment
 		// already open can still end on an indented line.
-		if audit && !comment && (strings.HasPrefix(line, "    ") || strings.HasPrefix(strings.TrimLeft(line, " "), "\t")) {
+		if audit && !comment && adrgrammar.IndentedCode(adrgrammar.IndentedCodeIn{Line: line}).Indented {
 			continue
 		}
 		if audit && fence == "" && (comment || strings.Contains(line, "<!--") && !dcFenceMarker.MatchString(line)) {

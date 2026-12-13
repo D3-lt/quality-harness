@@ -328,12 +328,27 @@ func TestCheckCLINodeScore(t *testing.T) {
 	for _, prefix := range []string{"# ", "ℹ "} {
 		skipped := prefix + strings.Join([]string{"tests 1", "suites 0", "pass 0", "fail 0", "cancelled 0", "skipped 1", "todo 0"}, "\r\n"+prefix)
 		scored := strings.Replace(strings.Replace(skipped, "skipped 1", "skipped 0", 1), "pass 0", "pass 1", 1)
-		for _, report := range []string{skipped, strings.ReplaceAll(skipped, prefix, "\x1b[34m"+prefix+"\x1b[0m")} {
+		vitest := " Test Files  1 passed (1)\n      Tests  1 passed (1)\n"
+		for _, report := range []string{
+			skipped,
+			strings.ReplaceAll(skipped, prefix, "\x1b[34m"+prefix+"\x1b[0m"),
+			prefix + "pass 1\n" + skipped,
+			skipped + "\n" + prefix + "fail 1",
+			"﹣ case\n1 passed\ncontinued (0.25ms) # SKIP\n" + skipped,
+			" Test Files  1 skipped (1)\n      Tests  1 skipped (1)\n" + skipped,
+			"      Tests  1 passed (1)\n" + skipped,
+		} {
 			if got := checkVerdict(0, report, "node --test"); got != "no-work" {
 				t.Errorf("skipped report returned %s: %q", got, report)
 			}
 		}
-		for _, report := range []string{skipped + "\n" + scored, scored + "\n" + skipped, "ok pkg 0.21s\n" + skipped, "1 passed in 0.00s\n" + skipped, prefix + "skipped 1"} {
+		for _, report := range []string{
+			skipped + "\n" + scored, scored + "\n" + skipped,
+			"ok pkg 0.21s\n" + skipped, "1 passed in 0.00s\n" + skipped,
+			vitest + skipped, skipped + "\n" + vitest,
+			" Test Files  1 passed (1)\n      Tests  1 passed | 1 skipped (2)\n" + skipped,
+			prefix + "skipped 1",
+		} {
 			if got := checkVerdict(0, report, "node --test"); got != "passed" {
 				t.Errorf("misclassified a mixed or incomplete summary: %s: %q", got, report)
 			}
@@ -347,6 +362,7 @@ func TestCheckCLINodeAllSkipped(t *testing.T) {
 	}
 	root := checkFixture(t, `{"check":"node --test --test-reporter=tap skip.test.mjs"}`)
 	checkPut(t, "skip.test.mjs", `import test from 'node:test'
+console.log('pass 1')
 test.skip('not scored', () => {})
 `)
 	checkGit(t, "add", "skip.test.mjs")

@@ -204,7 +204,7 @@ func TestReproduceOnlyVisibleClaims(t *testing.T) {
 	path := fixture(t, probe)
 	t.Setenv("REPLAY_PROBE", "no")
 	const cmd = `printf '%s\n' '<!--literal-->'
-test -n '<!--'`
+    test -n '<!--'`
 	visible := filepath.Join(filepath.Dir(path), "T2-visible.md")
 	put(t, visible, taskText(cmd))
 	repo(t)
@@ -212,22 +212,26 @@ test -n '<!--'`
 	invoke(t, 0, visible)
 	original := read(t, path)
 	log, _ := section(original, verificationLog)
-	cases := []struct{ name, hide string }{
-		{"Acceptance heading", "## Acceptance"},
-		{"shell fence", "```bash\n" + probe + "\n```"},
-		{"Verification Log heading", "## Verification Log"},
-		{"claim", log[0]},
+	shell := "```bash\n" + probe + "\n```"
+	hide := func(s string) string { return "<!--\n" + s + "\n-->" }
+	cases := []struct{ name, from, to string }{
+		{"Acceptance heading", "## Acceptance", hide("## Acceptance")},
+		{"shell fence", shell, hide(shell)},
+		{"Verification Log heading", "## Verification Log", hide("## Verification Log")},
+		{"claim", log[0], hide(log[0])},
+		{"indented fence", shell, "    ```bash\n" + probe + "\n    ```"},
+		{"indented closer", log[0], "```text\n    ```\n" + log[0] + "\n\t```text\n```"},
 	}
 	hiddenPath := func(i int) string { return filepath.Join(filepath.Dir(path), fmt.Sprintf("T%d-hidden.md", i+3)) }
 	for i, tc := range cases {
-		put(t, hiddenPath(i), strings.Replace(original, tc.hide, "<!--\n"+tc.hide+"\n-->", 1))
+		put(t, hiddenPath(i), strings.Replace(original, tc.from, tc.to, 1))
 	}
 	// Hidden examples before a real fence must not shadow it. Comment
 	// markers inside the real fence and its logged command are literal.
 	task := read(t, visible)
 	visibleLog, _ := section(task, verificationLog)
-	example := "<!--\n## Acceptance\n```bash\n" + probe + "\n```\n## Verification Log\n-->\n"
-	goal := "## Goal\n\nThe output starts with `<!--`.\n\n"
+	example := "<!--\n## Acceptance\n" + shell + "\n## Verification Log\n    -->\n"
+	goal := "## Goal\n\nThe output starts with `<!--`.\n\n    <!--\n\n"
 	put(t, visible, strings.Replace(task, "## Acceptance\n", goal+"## Acceptance\n"+example, 1))
 	reproductionGit(t, "add", ".")
 	reproductionGit(t, "commit", "-qm", "commented claims and a visible claim")
@@ -252,6 +256,14 @@ test -n '<!--'`
 	if r := reproduce(t, visible, 0, "reproduced"); r["acceptance_sha256"] != hash(cmd) || r["row_sha256"] != hash(visibleLog[0]) {
 		t.Fatal(r)
 	}
+
+	// A marker in shell input is part of the command, even when it
+	// resembles the closing fence. Keep every byte of the body.
+	const heredoc = "cat <<'END'\n    ```\n    <!--\nEND"
+	lines, _ := section(reproductionView(taskText(heredoc)), "Acceptance")
+	if got := command(lines); got != heredoc {
+		t.Errorf("Acceptance body changed: %q", got)
+	}
 }
 
 func TestReproduceSeparatesOutputStreams(t *testing.T) {
@@ -273,7 +285,7 @@ func TestReproduceNodeAllSkipped(t *testing.T) {
 	}
 	path := fixture(t, "node --test --test-reporter=spec choice.test.mjs")
 	put(t, "choice.test.mjs", `import test from 'node:test'
-test('1 passed', {skip: process.env.QH_SKIP_CHOICE === '1'}, () => {})
+test('case\n1 passed\ncontinued', {skip: process.env.QH_SKIP_CHOICE === '1'}, () => {})
 `)
 	repo(t)
 	t.Setenv("QH_SKIP_CHOICE", "0")
@@ -298,6 +310,7 @@ func TestNodeEmptyScore(t *testing.T) {
 			t.Errorf("incorrect classification of skipped or incomplete summary: %q", skipped)
 		}
 		for _, label := range []string{
+			"﹣ case\n1 passed\ncontinued (0.25ms) # SKIP",
 			"# Subtest: 1 passed\nok 1 - 1 passed # SKIP",
 			"﹣ Tests: 19 (0.25ms) # SKIP",
 			"not ok 2 - 2 failed # TODO\n  error: '7 passed'",
@@ -307,13 +320,20 @@ func TestNodeEmptyScore(t *testing.T) {
 				t.Errorf("test descriptions or diagnostics counted as scores: %q", label)
 			}
 		}
-		for _, report := range []string{"ok  \tcommand-line-arguments\t0.185s", "1 passed in 0.00s"} {
+		for _, report := range []string{"ok  \tcommand-line-arguments\t0.185s", "1 passed in 0.00s", " Test Files  1 passed (1)\n      Tests  1 passed (1)"} {
 			if scoredNothing(report+"\n"+skipped) || scoredNothing(skipped+"\n"+report) {
 				t.Errorf("ignored the other suite: %s", report)
 			}
 		}
-		for _, score := range []string{"pass 3", "fail 1"} {
-			if scoredNothing(skipped+"\n"+prefix+score+"\n") || scoredNothing(zero+prefix+score+"\n") {
+		for _, score := range []string{"pass 1", "fail 1"} {
+			// A diagnostic can look like a single counter. It takes the
+			// surrounding summary to distinguish a real second run.
+			if !scoredNothing(prefix+score+"\n"+skipped) || !scoredNothing(zero+prefix+score+"\n") {
+				t.Errorf("a diagnostic became a test result: %q", score)
+			}
+			positive := strings.Replace(skipped, strings.TrimSuffix(score, "1")+"0", score, 1)
+			positive = strings.Replace(positive, "todo 1", "todo 0", 1)
+			if scoredNothing(skipped+"\n"+positive) || scoredNothing(positive+"\n"+skipped) {
 				t.Errorf("lost another package's actual score: %q", score)
 			}
 		}

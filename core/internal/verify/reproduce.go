@@ -143,20 +143,41 @@ func (v *run) reproduce(raw string) int {
 }
 
 // A comment can start before a heading and enclose entire fenced examples.
-// Keep original lines or blank them. Splicing around a comment could create
+// Keep commands and rows intact. Splicing around a comment could create
 // a heading, command or claim that was never present in the committed task.
 func reproductionView(text string) string {
 	lines := splitlines(text)
 	header := grammar.FrontmatterClose(grammar.FrontmatterCloseIn{Lines: lines})
 	var fence grammar.FenceOpenedOut
+	opener, inner := 0, 0
 	comment := false
 	for i, line := range lines {
 		if header.Found && i <= header.Index {
 			lines[i] = ""
 			continue
 		}
+		indented := grammar.IndentedCode(grammar.IndentedCodeIn{Line: line}).Indented
 		if fence.Opened {
-			fence.Opened = !grammar.FenceCloses(grammar.FenceClosesIn{Line: line, Marker: fence.Marker, Length: fence.Length}).Closes
+			if !grammar.FenceCloses(grammar.FenceClosesIn{Line: line, Marker: fence.Marker, Length: fence.Length}).Closes {
+				continue
+			}
+			if indented {
+				inner = max(inner, len(strings.Trim(line, " \t")))
+				continue
+			}
+			if inner > 0 {
+				// The legacy grammar accepts closers at any indentation.
+				// Widen only the surrounding delimiters in this view so it
+				// reads the original body (including heredocs) byte for byte.
+				marker := strings.Repeat(string(fence.Marker), inner+1)
+				lines[opener] = strings.Replace(lines[opener], marker[:fence.Length], marker, 1)
+				lines[i] = marker
+			}
+			fence.Opened = false
+			continue
+		}
+		if !comment && indented {
+			lines[i] = ""
 			continue
 		}
 		if comment {
@@ -164,10 +185,16 @@ func reproductionView(text string) string {
 		} else {
 			fence = grammar.FenceOpened(grammar.FenceOpenedIn{Line: line})
 			if fence.Opened {
+				opener, inner = i, 0
 				continue
 			}
 		}
 		comment = grammar.WithoutMarkdownComments(grammar.HTMLCommentIn{Line: line, Active: comment}).Active
+	}
+	if fence.Opened {
+		// Leave an unmatched opener for validation, even if an indented
+		// marker inside it would otherwise be taken as the closer.
+		lines = lines[:opener+1]
 	}
 	return strings.Join(lines, "\n")
 }

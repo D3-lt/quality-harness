@@ -301,3 +301,17 @@ func TestWithoutMarkdownComments(t *testing.T) {
 		}
 	}
 }
+
+func TestIndentedCode(t *testing.T) {
+	for _, tc := range []struct {
+		line string
+		want bool
+	}{
+		{"   <!--", false}, {"    <!--", true}, {"\t```", true},
+		{"  \t~~~", true}, {"text\t<!--", false},
+	} {
+		if got := IndentedCode(IndentedCodeIn{Line: tc.line}).Indented; got != tc.want {
+			t.Errorf("indentation of %q: got %t, want %t", tc.line, got, tc.want)
+		}
+	}
+}

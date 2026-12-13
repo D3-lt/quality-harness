@@ -264,8 +264,9 @@ type passedAlreadyResult struct {
 	*ledgerPassResult
 }
 
-// passedAlready answers whether the ledger already proves this tree (ADR-081). With `prose` (the project's declared paths) a pass
-// whose code tree is this tree's, under the same list, proves it too (ADR-094 T3).
+// passedAlready finds the recorded pass for this tree, including declared
+// prose changes (ADR-081, ADR-094 T3). Session history survives a scoring
+// change. Only the runner decides whether that pass can skip a new check.
 func passedAlready(root string, command string, prose []string) *passedAlreadyResult {
 	var now *Obj
 	if len(prose) > 0 {
@@ -287,9 +288,9 @@ func passedAlready(root string, command string, prose []string) *passedAlreadyRe
 	if id, ok := original.Get("reusedFrom").(string); ok {
 		original = pass.byID[id]
 	}
-	if original == nil || !strict(original.Get("scoreVersion"), checkScoreVersion) ||
-		!nullish(original.Get("reusedFrom")) || !strict(original.Get("command"), command) ||
-		!isTrue(original.Get("git")) || checkEventName(original) != "check.passed" {
+	if original == nil || !nullish(original.Get("reusedFrom")) ||
+		!strict(original.Get("command"), command) || !isTrue(original.Get("git")) ||
+		checkEventName(original) != "check.passed" {
 		return nil
 	}
 	return &passedAlreadyResult{now: now, original: original, ledgerPassResult: pass}

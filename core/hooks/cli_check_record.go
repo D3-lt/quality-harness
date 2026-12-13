@@ -36,7 +36,7 @@ func checkMillis(r any) float64 {
 
 func (c checkRunner) reuse() bool {
 	pass := passedAlready(c.root, c.command, c.prose)
-	if pass == nil {
+	if pass == nil || !strict(pass.original.Get("scoreVersion"), checkScoreVersion) {
 		return false
 	}
 	latest, original := pass.latest, pass.original

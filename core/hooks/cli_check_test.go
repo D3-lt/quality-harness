@@ -166,6 +166,9 @@ func TestCheckCLIRechecksOlderScores(t *testing.T) {
 				old.WriteString(stringify(row) + "\n")
 			}
 			checkPut(t, path, old.String())
+			if passedAlready(root, rows[0].Get("command").(string), []string{"*.md"}) == nil {
+				t.Fatal("the previous session lost its recorded pass after the upgrade")
+			}
 			var runner checkRunner
 			if code := runner.runCI(nil); code != 0 {
 				t.Fatalf("upgrade check exited %d", code)

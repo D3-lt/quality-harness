@@ -35,7 +35,10 @@ var (
 func scoredNothing(output string) bool {
 	output = ansi.ReplaceAllString(output, "")
 	empty, scored := hooks.NodeTestScores(output)
-	return !scored && (empty || noTests.MatchString(output)) && !someTests.MatchString(output)
+	if empty || scored {
+		return !scored
+	}
+	return noTests.MatchString(output) && !someTests.MatchString(output)
 }
 func abnormal(code int, output string) bool {
 	return code < 0 || code >= 129 && code <= 192 || int64(code) >= 0xc0000000 || crash.MatchString(ansi.ReplaceAllString(output, ""))

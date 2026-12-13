@@ -274,3 +274,30 @@ func TestProbes(t *testing.T) {
 	}
 	t.Logf("%d probes, %d normalize, %d section texts, %d fm values", len(f.Probes), len(f.Normalize), len(f.SectionTexts), len(f.FMValues))
 }
+
+func TestWithoutMarkdownComments(t *testing.T) {
+	const literal = "The output starts with `<!--`."
+	if got := WithoutHTMLComments(HTMLCommentIn{Line: literal}); got != (HTMLCommentOut{"The output starts with `", true}) {
+		t.Fatalf("plain HTML parser changed: %+v", got)
+	}
+	for _, tc := range []struct {
+		in   HTMLCommentIn
+		want HTMLCommentOut
+	}{
+		{HTMLCommentIn{literal, false}, HTMLCommentOut{literal, false}},
+		{HTMLCommentIn{"`left` <!--hide--> ``right``", false}, HTMLCommentOut{"`left`  ``right``", false}},
+		{HTMLCommentIn{"a ````b `<!--` ``c````<!--x-->d", false}, HTMLCommentOut{"a ````b `<!--` ``c````d", false}},
+		{HTMLCommentIn{"a `<!--`` b", false}, HTMLCommentOut{"a `", true}},
+		{HTMLCommentIn{"a `b ``<!--``", false}, HTMLCommentOut{"a `b ``<!--``", false}},
+		{HTMLCommentIn{"a \\`<!--` b", false}, HTMLCommentOut{"a \\`", true}},
+		{HTMLCommentIn{"a \\\\`<!--` b", false}, HTMLCommentOut{"a \\\\`<!--` b", false}},
+		{HTMLCommentIn{"a `<!--\\` b<!--gone-->", false}, HTMLCommentOut{"a `<!--\\` b", false}},
+		{HTMLCommentIn{"` -->a `<!--` b<!--hide-->c", true}, HTMLCommentOut{"a `<!--` bc", false}},
+		{HTMLCommentIn{"a<!-- ` -->b `<!--` c<!--", false}, HTMLCommentOut{"ab `<!--` c", true}},
+		{HTMLCommentIn{"¶ `<!--` <!-- one --> α <!-- two -->", false}, HTMLCommentOut{"¶ `<!--`  α ", false}},
+	} {
+		if got := WithoutMarkdownComments(tc.in); got != tc.want {
+			t.Errorf("%+v => %+v, want %+v", tc.in, got, tc.want)
+		}
+	}
+}

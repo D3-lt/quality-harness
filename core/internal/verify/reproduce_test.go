@@ -227,7 +227,8 @@ test -n '<!--'`
 	task := read(t, visible)
 	visibleLog, _ := section(task, verificationLog)
 	example := "<!--\n## Acceptance\n```bash\n" + probe + "\n```\n## Verification Log\n-->\n"
-	put(t, visible, strings.Replace(task, "## Acceptance\n", "## Acceptance\n"+example, 1))
+	goal := "## Goal\n\nThe output starts with `<!--`.\n\n"
+	put(t, visible, strings.Replace(task, "## Acceptance\n", goal+"## Acceptance\n"+example, 1))
 	reproductionGit(t, "add", ".")
 	reproductionGit(t, "commit", "-qm", "commented claims and a visible claim")
 	clone := t.TempDir()
@@ -272,7 +273,7 @@ func TestReproduceNodeAllSkipped(t *testing.T) {
 	}
 	path := fixture(t, "node --test --test-reporter=spec choice.test.mjs")
 	put(t, "choice.test.mjs", `import test from 'node:test'
-test('choice', {skip: process.env.QH_SKIP_CHOICE === '1'}, () => {})
+test('1 passed', {skip: process.env.QH_SKIP_CHOICE === '1'}, () => {})
 `)
 	repo(t)
 	t.Setenv("QH_SKIP_CHOICE", "0")
@@ -295,6 +296,21 @@ func TestNodeEmptyScore(t *testing.T) {
 		skipped := prefix + strings.Join([]string{"tests 2", "suites 0", "pass 0", "fail 0", "cancelled 0", "skipped 1", "todo 1"}, "\n"+prefix)
 		if !scoredNothing(skipped) || scoredNothing(prefix+"pass 0\n"+prefix+"fail 0") {
 			t.Errorf("incorrect classification of skipped or incomplete summary: %q", skipped)
+		}
+		for _, label := range []string{
+			"# Subtest: 1 passed\nok 1 - 1 passed # SKIP",
+			"﹣ Tests: 19 (0.25ms) # SKIP",
+			"not ok 2 - 2 failed # TODO\n  error: '7 passed'",
+			"⚠ 2 failed (0.05ms) # TODO\n  Error: 7 passed",
+		} {
+			if !scoredNothing(label+"\n"+skipped) || !scoredNothing(skipped+"\n"+label) {
+				t.Errorf("test descriptions or diagnostics counted as scores: %q", label)
+			}
+		}
+		for _, report := range []string{"ok  \tcommand-line-arguments\t0.185s", "1 passed in 0.00s"} {
+			if scoredNothing(report+"\n"+skipped) || scoredNothing(skipped+"\n"+report) {
+				t.Errorf("ignored the other suite: %s", report)
+			}
 		}
 		for _, score := range []string{"pass 3", "fail 1"} {
 			if scoredNothing(skipped+"\n"+prefix+score+"\n") || scoredNothing(zero+prefix+score+"\n") {

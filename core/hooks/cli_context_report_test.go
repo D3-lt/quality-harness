@@ -171,17 +171,29 @@ func TestContextAuditDeclarationBoundaries(t *testing.T) {
 func TestContextAuditIndentedCode(t *testing.T) {
 	for _, indent := range []string{"    ", "\t", "  \t"} {
 		before := "# ADR-010\n**Status:** Accepted\n\n"
-		h := readAuditHeader(before+indent+"## Example\n\n**Invalidates:** ADR-001\n", "Accepted")
-		if h.malformed || !slices.Equal(h.targets, []string{"ADR-001"}) {
-			t.Errorf("%q heading hid the real declaration: %+v", indent, h)
+		for _, marker := range []string{"## Example", "```bash", "~~~", "<!--"} {
+			h := readAuditHeader(before+indent+marker+"\n\n**Invalidates:** ADR-001\n", "Accepted")
+			if h.malformed || !slices.Equal(h.targets, []string{"ADR-001"}) {
+				t.Errorf("%q hid the real declaration: %+v", indent+marker, h)
+			}
 		}
-		h = readAuditHeader(before+indent+"**Current scope:** ADR-002\n"+indent+"**Invalidates:** ADR-003\n"+indent+"**Enforced-by:** check\n", "Accepted")
+		h := readAuditHeader(before+indent+"**Current scope:** ADR-002\n"+indent+"**Invalidates:** ADR-003\n"+indent+"**Enforced-by:** check\n", "Accepted")
 		// The title is the only visible reference.
 		if h.malformed || !slices.Equal(h.notices, []string{"ADR-010"}) || len(h.targets) != 0 || h.enforcement.Kind != "absent" {
 			t.Errorf("%q example became a header field: %+v", indent, h)
 		}
 	}
-	h := readAuditHeader("   **Current scope:** ADR-010\n**Invalidates:**\n  - ADR-001\n    details\n\n  - ADR-002\n\n   ## Context\n**Invalidates:** ADR-003\n", "")
+	for _, example := range []string{
+		"   ~~~\n    ~~~\n**Invalidates:** ADR-999\n   ~~~",
+		"   <!--\n**Invalidates:** ADR-999\n    -->",
+		"Use `<!--` to open a comment.",
+	} {
+		h := readAuditHeader(example+"\n\n**Invalidates:** ADR-001\n", "")
+		if h.malformed || !slices.Equal(h.targets, []string{"ADR-001"}) {
+			t.Errorf("%q confused the declaration boundary: %+v", example, h)
+		}
+	}
+	h := readAuditHeader("   **Current scope:** ADR-010\n**Invalidates:**\n  - ADR-001\n    details including <!--\n\n  - ADR-002\n\n   ## Context\n**Invalidates:** ADR-003\n", "")
 	if h.malformed || !slices.Equal(h.targets, []string{"ADR-001", "ADR-002"}) || !slices.Equal(h.notices, []string{"ADR-010"}) {
 		t.Fatalf("real declarations, loose list or section boundary lost: %+v", h)
 	}

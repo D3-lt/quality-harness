@@ -1,8 +1,9 @@
 package next
 
 import (
+	"errors"
 	"fmt"
-	"iter"
+	"io/fs"
 	"path/filepath"
 	"strings"
 
@@ -68,32 +69,15 @@ type owner struct {
 	unreadable *unreadableRecord // missing status alone does not mean a failed read
 }
 
-// Both conventional locations normally answer before the fallback scan.
-// Listing every sibling for each canonical owner makes a corpus quadratic.
-func (r *run) ownerCandidates(recordDir string) iter.Seq[string] {
-	return func(yield func(string) bool) {
-		if !yield(withSuffix(recordDir, ".md")) || !yield(pyJoin(recordDir, filepath.Base(recordDir)+".md")) {
-			return
-		}
-		up := filepath.Dir(recordDir)
-		list, err := r.env.ListDir(corpus.ListDirIn{Path: up})
-		if err != nil {
-			return
-		}
-		n := 0
-		for _, e := range list.Entries {
-			if strings.HasSuffix(pyLower(e.Name), ".md") {
-				n++
-				if !yield(pyJoin(up, e.Name)) || n == 200 {
-					return
-				}
-			}
-		}
-	}
+// The explicit input may also be the owner. CI has already read its bytes.
+type ownerCheck struct {
+	ci   bool
+	path string
+	data corpus.ReadFileOut
 }
 
 // owningRecord is owning_record(tasks_dir, record_dir); recordDir "" is None.
-func (r *run) owningRecord(tasksDir, recordDir string) owner {
+func (r *run) owningRecord(tasksDir, recordDir string, check ownerCheck) owner {
 	var err error
 	if recordDir != "" {
 		recordDir, err = filepath.Abs(recordDir)
@@ -106,57 +90,104 @@ func (r *run) owningRecord(tasksDir, recordDir string) owner {
 		return owner{}
 	}
 	name := filepath.Base(recordDir)
-	seen, why := false, ""
+	var own owner
 	because := func(s string) {
-		if why == "" {
-			why = s
+		if own.why == "" {
+			own.why = s
 		}
 	}
-	var failure *unreadableRecord
 	unreadable := func(path, reason string) {
 		because(reason)
-		if failure == nil {
-			failure = &unreadableRecord{path, reason}
+		if own.unreadable == nil {
+			own.unreadable = &unreadableRecord{path, reason}
 		}
 	}
-	for c := range r.ownerCandidates(recordDir) {
-		st, ok := r.stat(c)
-		if !ok {
-			continue
-		}
+	inspect := func(c string) {
 		cname := pyName(c)
 		if pyStem(cname) != name {
 			mine, okMine := recordNumber(name, true)
 			theirs, okTheirs := recordNumber(cname, false)
 			if !(okMine && okTheirs && mine == theirs) {
-				continue
+				return
 			}
 		}
-		seen = true
+		st, err := r.env.Stat(corpus.StatIn{Path: c})
+		if err != nil {
+			if check.ci && !errors.Is(err, fs.ErrNotExist) {
+				unreadable(c, osReason(err))
+			}
+			return
+		}
+		own.found = true
 		if !st.IsRegular {
 			unreadable(c, "it is not a regular file")
-			continue
+			return
 		}
-		data, err := r.env.ReadFile(corpus.ReadFileIn{Path: c})
-		if err != nil {
-			r.eprint(fmt.Sprintf("[adr-next] could not run: %s — %s", r.homeShown(c), osReason(err)))
-			r.exit(1)
+		data := check.data
+		if filepath.FromSlash(c) != check.path {
+			data, err = r.env.ReadFile(corpus.ReadFileIn{Path: c})
+			if err != nil {
+				if check.ci {
+					unreadable(c, osReason(err))
+					return
+				}
+				r.eprint(fmt.Sprintf("[adr-next] could not run: %s — %s", r.homeShown(c), osReason(err)))
+				r.exit(1)
+			}
 		}
 		text := universalNewlines(corpus.DecodeReplace(data.Data))
 		if strings.Contains(text, "\x00") {
 			unreadable(c, "it holds a NUL byte, so it is not text")
-			continue
+			return
+		}
+		if own.hasStatus {
+			return
 		}
 		if !recordfs.RecognisedAsRecord(recordfs.RecognisedIn{Env: r.env, Path: c, Text: text, Root: r.ownerRoot(pyParent(c))}).OK {
 			because("it is not recognised as a record")
-			continue
+			return
 		}
 		if s := rows.RecordStatus(rows.StatusIn{Text: text}); s.Found {
-			return owner{found: true, status: s.Value, hasStatus: true, unreadable: failure}
+			own.status, own.hasStatus = s.Value, true
+			return
 		}
 		because("it has no Status line")
 	}
-	return owner{found: seen, why: why, unreadable: failure}
+
+	// The first status wins. CI must still check both conventional inputs.
+	peer := withSuffix(recordDir, ".md")
+	inspect(peer)
+	if check.ci || !own.hasStatus {
+		inspect(pyJoin(recordDir, name+".md"))
+	}
+	if own.hasStatus {
+		return own
+	}
+
+	// Only the fallback needs a sibling listing. Preserve its 200-name limit.
+	up := filepath.Dir(recordDir)
+	list, err := r.env.ListDir(corpus.ListDirIn{Path: up})
+	if err != nil {
+		if check.ci {
+			unreadable(up, osReason(err))
+		}
+		return own
+	}
+	n := 0
+	for _, e := range list.Entries {
+		if !strings.HasSuffix(pyLower(e.Name), ".md") {
+			continue
+		}
+		n++
+		c := pyJoin(up, e.Name)
+		if !check.ci || filepath.FromSlash(c) != filepath.FromSlash(peer) {
+			inspect(c)
+		}
+		if own.hasStatus || n == 200 {
+			break
+		}
+	}
+	return own
 }
 
 // corpusRecord is one record directory corpus_records found holding tasks.

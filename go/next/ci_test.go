@@ -180,3 +180,78 @@ func TestCIIndirectOwnerText(t *testing.T) {
 		}
 	}
 }
+
+type ciOwnerReads struct {
+	ciUnreadable
+	peer, nested      string
+	peerReads, inside int
+	parentLists       int
+}
+
+func (e *ciOwnerReads) ReadFile(in corpus.ReadFileIn) (corpus.ReadFileOut, error) {
+	switch filepath.FromSlash(in.Path) {
+	case e.peer:
+		e.peerReads++
+	case e.nested:
+		e.inside++
+	}
+	return e.ciUnreadable.ReadFile(in)
+}
+
+func (e *ciOwnerReads) ListDir(in corpus.ListDirIn) (corpus.ListDirOut, error) {
+	if filepath.FromSlash(in.Path) == filepath.Dir(e.peer) {
+		e.parentLists++
+	}
+	return e.ciUnreadable.ListDir(in)
+}
+
+func TestCIConventionalOwnerPair(t *testing.T) {
+	root := scanRoot(t)
+	const name = "ADR-001-control"
+	tasks := scanTask(t, root, name)
+	dir := filepath.Dir(tasks)
+	peer, nested := filepath.Join(root, name+".md"), filepath.Join(dir, name+".md")
+	write := func(path, body string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(tasks, "T1-active.md"), "# T1: Test\n\n## Acceptance\n\n```bash\ntrue\n```\n")
+	const accepted = "# ADR-001: Gate\n\n**Status:** Accepted\n"
+	const binary = "# ADR-001: Gate\x00\n"
+	write(nested, binary)
+	for _, target := range []string{peer, dir, tasks, root} {
+		in := MainIn{Env: corpus.Real{}, Args: []string{target, "--json"}}
+		normal, ci := Main(in), CI(in)
+		if normal.Code != 0 || normal.Stderr != "" || ci.Code != 4 || !strings.Contains(ci.Stderr, "NUL") || ci.Stdout != normal.Stdout {
+			t.Errorf("%s: direct %d, CI %d (%q), want 4 and original report", target, normal.Code, ci.Code, ci.Stderr)
+		}
+	}
+	for _, tc := range []struct {
+		outer, inner string
+		deny         bool
+		want         int
+	}{
+		{binary, accepted, false, 4},
+		{accepted, "# ADR-001: Gate\n", false, 0},
+		{accepted, "# ADR-001: Gate\n\n**Status:** Proposed\n", false, 0},
+		{accepted, accepted, true, 4},
+	} {
+		write(peer, tc.outer)
+		write(nested, tc.inner)
+		env := &ciOwnerReads{peer: peer, nested: nested}
+		if tc.deny {
+			env.fail = nested
+		}
+		in := MainIn{Env: env, Args: []string{tasks, "--json"}}
+		got := CI(in)
+		if got.Code != tc.want || !strings.Contains(got.Stdout, "Accepted") || env.peerReads != 1 || env.inside != 1 || env.parentLists != 0 {
+			t.Errorf("want %d with first status, got %d (%q), reads %d/%d, fallback listings %d", tc.want, got.Code, got.Stderr, env.peerReads, env.inside, env.parentLists)
+		}
+	}
+	env := &ciOwnerReads{peer: peer, nested: nested}
+	if got := CI(MainIn{Env: env, Args: []string{peer}}); got.Code != 0 || env.peerReads != 1 || env.inside != 1 {
+		t.Errorf("explicit ADR: exit %d, reads %d/%d", got.Code, env.peerReads, env.inside)
+	}
+}

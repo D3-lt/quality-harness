@@ -333,7 +333,7 @@ func TestCheckCLINodeScore(t *testing.T) {
 				t.Errorf("skipped report returned %s: %q", got, report)
 			}
 		}
-		for _, report := range []string{skipped + "\n" + scored, scored + "\n" + skipped, "ok pkg 0.21s\n" + skipped, prefix + "skipped 1"} {
+		for _, report := range []string{skipped + "\n" + scored, scored + "\n" + skipped, "ok pkg 0.21s\n" + skipped, "1 passed in 0.00s\n" + skipped, prefix + "skipped 1"} {
 			if got := checkVerdict(0, report, "node --test"); got != "passed" {
 				t.Errorf("misclassified a mixed or incomplete summary: %s: %q", got, report)
 			}

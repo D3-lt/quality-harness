@@ -132,9 +132,15 @@ var (
 var (
 	nodeNoScore = regexp.MustCompile(`(?m)^(?:#|ℹ) tests [0-9]+\r?\n(?:(?:#|ℹ) suites [0-9]+\r?\n)?(?:#|ℹ) pass 0\r?\n(?:#|ℹ) fail 0\r?\n(?:(?:#|ℹ) cancelled [0-9]+\r?\n)?(?:#|ℹ) skipped [0-9]+\r?$`)
 	nodeScore   = regexp.MustCompile(`(?m)^(?:#|ℹ) (?:pass|fail) [1-9][0-9]*\r?$`)
+	// In a zero-score report, test titles, failure details and TODO lines
+	// are not scores. Accept only another runner's summary or result line.
+	mixedScore = regexp.MustCompile(`(?m)^(?:--- (?:PASS|FAIL): |(?:ok|PASS|FAIL)[ \t]+\S+[ \t]+(?:[\d.]+s|\(cached\))[ \t]*\r?$|` +
+		`(?:=+[ \t]*)?(?:[0-9]+ [a-z]+, )*[1-9]\d* (?:passed|failed)\b|[ \t]*[1-9]\d* (?:passing|failing) \(|` +
+		`test result: (?:ok|FAILED)\. [1-9]|OK \([1-9]|Tests:[ \t]+[1-9]|[1-9]\d* (?:examples?|tests?),)`)
 )
 
-// NodeTestScores reports zero and positive scores independently for mixed runs.
+// NodeTestScores distinguishes an empty Node summary from a mixed report
+// that also contains a positive count from Node or a different runner.
 func NodeTestScores(text string) (empty, scored bool) {
 	if !strings.Contains(text, "pass ") && !strings.Contains(text, "fail ") {
 		return false, false
@@ -142,7 +148,8 @@ func NodeTestScores(text string) (empty, scored bool) {
 	if strings.Contains(text, "\x1b") {
 		text = checkANSI.ReplaceAllString(text, "")
 	}
-	return nodeNoScore.MatchString(text), nodeScore.MatchString(text)
+	empty = nodeNoScore.MatchString(text)
+	return empty, nodeScore.MatchString(text) || empty && mixedScore.MatchString(text)
 }
 
 // A suite may include packages without tests. A passing package in the same

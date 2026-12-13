@@ -597,15 +597,21 @@ func dcFencedLines(text string) []dcLine {
 
 // The audit needs visible references. A fence inside a comment and a
 // comment inside a fence must not hide the rest of the document.
-func dcDocumentLines(text string, hideComments bool) []dcLine {
+func dcDocumentLines(text string, audit bool) []dcLine {
 	lines := dcSplitLines(text)
 	head := dcFrontmatterClose(lines)
 	out := make([]dcLine, len(lines))
 	fence := ""
 	comment := false
 	for index, line := range lines {
-		if hideComments && fence == "" && (comment || strings.Contains(line, "<!--") && !dcFenceMarker.MatchString(line)) {
-			part := adrgrammar.WithoutHTMLComments(adrgrammar.HTMLCommentIn{Line: line, Active: comment})
+		// In the audit, four columns of indentation mark code. Leave a
+		// blank line before it can change fence or comment state. A comment
+		// already open can still end on an indented line.
+		if audit && !comment && (strings.HasPrefix(line, "    ") || strings.HasPrefix(strings.TrimLeft(line, " "), "\t")) {
+			continue
+		}
+		if audit && fence == "" && (comment || strings.Contains(line, "<!--") && !dcFenceMarker.MatchString(line)) {
+			part := adrgrammar.WithoutMarkdownComments(adrgrammar.HTMLCommentIn{Line: line, Active: comment})
 			line, comment = part.Visible, part.Active
 		}
 		if head >= 0 && index <= head {

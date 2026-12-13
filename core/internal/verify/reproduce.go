@@ -163,16 +163,11 @@ func reproductionView(text string) string {
 			lines[i] = ""
 		} else {
 			fence = grammar.FenceOpened(grammar.FenceOpenedIn{Line: line})
-			if fence.Opened || !strings.Contains(line, "<!--") {
+			if fence.Opened {
 				continue
 			}
-			// A backticked command in a tool row is literal too. Never
-			// rewrite the row itself, whose original bytes are hashed.
-			if row := rows.MatchRow(rows.MatchIn{Kind: rows.VlogTimed, Line: line}); row.Matched {
-				line = strings.Replace(line, "`"+row.Groups["command"]+"`", "", 1)
-			}
 		}
-		comment = grammar.WithoutHTMLComments(grammar.HTMLCommentIn{Line: line, Active: comment}).Active
+		comment = grammar.WithoutMarkdownComments(grammar.HTMLCommentIn{Line: line, Active: comment}).Active
 	}
 	return strings.Join(lines, "\n")
 }

@@ -334,30 +334,69 @@ type HTMLCommentOut struct {
 
 // WithoutHTMLComments returns the visible part of one line and the comment state for the next line.
 func WithoutHTMLComments(in HTMLCommentIn) HTMLCommentOut {
+	return withoutComments(in, false)
+}
+
+// WithoutMarkdownComments also respects inline code spans on this line.
+// Callers walk fenced blocks separately, leaving their contents untouched.
+func WithoutMarkdownComments(in HTMLCommentIn) HTMLCommentOut {
+	return withoutComments(in, true)
+}
+
+func withoutComments(in HTMLCommentIn, markdown bool) HTMLCommentOut {
 	line, active := in.Line, in.Active
 	if !active && !strings.Contains(line, "<!--") {
 		return HTMLCommentOut{line, false}
 	}
+
+	// The last run of each width tells us if an opener has a mate,
+	// without rescanning the rest of the line for each unmatched run.
+	width := func(s string) int { return len(s) - len(strings.TrimLeft(s, "`")) }
+	last := map[int]int{}
+	if markdown {
+		for i := 0; i < len(line); {
+			if line[i] != '`' {
+				i++
+				continue
+			}
+			n := width(line[i:])
+			last[n] = i
+			i += n
+		}
+	}
 	var visible strings.Builder
-	offset := 0
-	for offset < len(line) {
-		if active {
-			c := strings.Index(line[offset:], "-->")
-			if c < 0 {
+	start, span := 0, 0
+	for i := 0; i < len(line); {
+		switch {
+		case active:
+			end := strings.Index(line[i:], "-->")
+			if end < 0 {
 				return HTMLCommentOut{visible.String(), true}
 			}
-			active = false
-			offset += c + 3
-			continue
+			i += end + 3
+			start, active = i, false
+		case markdown && line[i] == '`':
+			n := width(line[i:])
+			if span == n {
+				span = 0
+			} else if span == 0 && last[n] > i {
+				span = n
+			}
+			i += n
+		case span != 0:
+			i++
+		case markdown && line[i] == '\\' && i+1 < len(line):
+			i += 2
+		case strings.HasPrefix(line[i:], "<!--"):
+			visible.WriteString(line[start:i])
+			i += 4
+			active = true
+		default:
+			i++
 		}
-		o := strings.Index(line[offset:], "<!--")
-		if o < 0 {
-			visible.WriteString(line[offset:])
-			break
-		}
-		visible.WriteString(line[offset : offset+o])
-		active = true
-		offset += o + 4
+	}
+	if !active {
+		visible.WriteString(line[start:])
 	}
 	return HTMLCommentOut{visible.String(), active}
 }

@@ -84,10 +84,7 @@ func auditLines(text string) []string {
 	document := dcDocumentLines(text, true)
 	lines := make([]string, len(document))
 	for i, line := range document {
-		// Four columns of indentation mark code, including a tab after
-		// up to three spaces. Keep blank lines so lists and tables retain
-		// their boundaries when an example is hidden.
-		if !line.fenced && !strings.HasPrefix(line.text, "    ") && !strings.HasPrefix(strings.TrimLeft(line.text, " "), "\t") {
+		if !line.fenced {
 			lines[i] = line.text
 		}
 	}

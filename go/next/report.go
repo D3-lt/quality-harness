@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 	"unicode/utf8"
 
@@ -100,6 +101,7 @@ func (r *run) main(argv []string, ci bool) int {
 		return 1
 	}
 	target := pyPath(args[0])
+	check := ownerCheck{ci: ci}
 	// An explicit record can resolve by filename alone. CI must also know
 	// that it can read that input, even if no tasks directory is found.
 	if ci && r.isFile(target) {
@@ -111,6 +113,11 @@ func (r *run) main(argv []string, ci bool) int {
 		if bytes.IndexByte(data.Data, 0) >= 0 {
 			r.eprint("[adr-next] could not run: " + r.homeShown(target) + " holds a NUL byte, so it is not text")
 			return 4
+		}
+		// Cleaning a path through ".." can change the file behind a symlink.
+		if path := filepath.FromSlash(target); filepath.Clean(path) == path {
+			check.path, _ = filepath.Abs(path)
+			check.data = data
 		}
 	}
 	tasksDir, err := r.resolveTasksDir(target)
@@ -152,7 +159,7 @@ func (r *run) main(argv []string, ci bool) int {
 		}
 		return 1
 	}
-	own := r.owningRecord(tasksDir, "")
+	own := r.owningRecord(tasksDir, "", check)
 	ownerUnreadable := own.found && !own.hasStatus
 	ownerMissing := !own.found
 	undecided := recordUndecided(own.status, own.hasStatus)
@@ -290,7 +297,7 @@ func (r *run) reportCorpus(records []corpusRecord, unreadable []unreadableRecord
 	for _, rec := range records {
 		name := pyName(rec.dir)
 		b := r.classify(rec.set, r.corpusDir(rec.tasksDir))
-		own := r.owningRecord(rec.tasksDir, rec.dir)
+		own := r.owningRecord(rec.tasksDir, rec.dir, ownerCheck{ci: ci})
 		if ci && r.unreadableInputs(own, b) {
 			incomplete = true
 		}

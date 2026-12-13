@@ -138,19 +138,19 @@ export function landingClass(facts) {
   if (!onlyChange(root?.[0], root?.[1], PIN_DIR, '40000', width)) return run("the commit's tree differs from its parent's in more than the catalogue's directory, or could not be read")
   if (!onlyChange(dir?.[0], dir?.[1], PIN_FILE, '100644', width)) return run("the catalogue's directory differs in more than the catalogue file, a regular file on both sides, or could not be read")
   if (!pinOnly(before, after)) return run("the catalogue file changed in more than each plugin's version, url and sha256, or could not be read")
-  return { skip: true, reason: 'one commit on main changes only the pinned version, url and sha256 in the catalogue file' }
+  return { skip: true, catalogueOnly: true, reason: 'one commit on main changes only the pinned version, url and sha256 in the catalogue file' }
 }
 
 /** What git says here, each answer absent when its command failed. The trees are read raw, as stored. */
-export function readFacts(env, cwd, spawn = spawnSync) {
+export function readFacts(env, cwd, spawn = spawnSync, revision = 'HEAD') {
   const git = args => {
     const child = spawn('git', args, { cwd, timeout: CHILD_TIMEOUT_MS, windowsHide: true, maxBuffer: 64 * 1024 * 1024 })
     return !child.error && child.status === 0 && Buffer.isBuffer(child.stdout) ? child.stdout : null
   }
   // A line git printed whole ends in a newline; an answer without one was cut short and is no answer.
   const text = args => { const out = git(args)?.toString('latin1'); return out?.endsWith('\n') ? out.slice(0, -1) : null }
-  const head = text(['rev-parse', 'HEAD'])
-  const listed = text(['rev-list', '--parents', '-n', '1', 'HEAD'])?.split(' ') ?? null
+  const head = text(['rev-parse', revision])
+  const listed = text(['rev-list', '--parents', '-n', '1', revision])?.split(' ') ?? null
   const parents = listed && listed[0] === head ? listed.slice(1) : null
   const remote = text(['ls-remote', 'origin', 'refs/heads/main'])?.split('\n') ?? []
   const named = remote.length === 1 ? /^([0-9a-f]+)\trefs\/heads\/main$/.exec(remote[0]) : null
@@ -171,13 +171,13 @@ export function readFacts(env, cwd, spawn = spawnSync) {
  * when its command failed, timed out or was cut short. The manifest is the blob's bytes, strict UTF-8 JSON with or
  * without a final newline; the forge is asked only for a version of the released shape, and its answer is whole lines.
  */
-export function readRelease(cwd, spawn = spawnSync) {
+export function readRelease(cwd, spawn = spawnSync, revision = 'HEAD') {
   const answered = args => {
     const child = spawn('git', args, { cwd, timeout: CHILD_TIMEOUT_MS, windowsHide: true, maxBuffer: 64 * 1024 * 1024 })
     return child.error || child.status !== 0 || !Buffer.isBuffer(child.stdout) ? null : child.stdout
   }
   const none = { version: null, tags: null }
-  const manifest = answered(['cat-file', 'blob', `HEAD:${MANIFEST}`])
+  const manifest = answered(['cat-file', 'blob', `${revision}:${MANIFEST}`])
   if (!manifest) return none
   let version
   try {

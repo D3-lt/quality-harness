@@ -1,0 +1,104 @@
+{
+  "mutations": [
+    {
+      "label": "catalogue proof: code on a tagged release cannot reuse CI",
+      "file": "scripts/catalogue-proof.mjs",
+      "tests": [
+        "tests/catalogue-proof.test.mjs"
+      ],
+      "from": "if (!change.catalogueOnly) {",
+      "to": "if (false) {",
+      "only": "^unrelated landings, unreadable Git state and other events keep the ordinary checks$"
+    },
+    {
+      "label": "catalogue proof: the pinned URL and digest must match the public source",
+      "file": "scripts/catalogue-proof.mjs",
+      "tests": [
+        "tests/catalogue-proof.test.mjs"
+      ],
+      "from": " || !isDeepStrictEqual(source, entry.source)",
+      "to": "",
+      "only": "^incomplete or conflicting evidence cannot approve a promotion$"
+    },
+    {
+      "label": "catalogue proof: the CI archive is compared to the public ZIP",
+      "file": "scripts/catalogue-proof.mjs",
+      "tests": [
+        "tests/catalogue-proof.test.mjs"
+      ],
+      "from": "if (digest !== receipt.sha256)",
+      "to": "if (false)",
+      "only": "^a promotion matches a single public ZIP to the complete parent attempt and its artifact$"
+    },
+    {
+      "label": "catalogue proof: every job must be from the judged attempt",
+      "file": "scripts/catalogue-proof.mjs",
+      "tests": [
+        "tests/catalogue-proof.test.mjs"
+      ],
+      "from": " || job.run_attempt !== attempt",
+      "to": "",
+      "only": "^incomplete or conflicting evidence cannot approve a promotion$"
+    },
+    {
+      "label": "catalogue proof: a rerun while downloading invalidates the proof",
+      "file": "scripts/catalogue-proof.mjs",
+      "tests": [
+        "tests/catalogue-proof.test.mjs"
+      ],
+      "from": "if (observe().run_attempt !== attempt)",
+      "to": "if (false)",
+      "only": "^incomplete or conflicting evidence cannot approve a promotion$"
+    },
+    {
+      "label": "catalogue proof: a failed or skipped job cannot prove success",
+      "file": "scripts/catalogue-proof.mjs",
+      "tests": [
+        "tests/catalogue-proof.test.mjs"
+      ],
+      "from": "if (result.verdict !== 'success')",
+      "to": "if (false)",
+      "only": "^incomplete or conflicting evidence cannot approve a promotion$"
+    },
+    {
+      "label": "catalogue proof: an omitted job cannot be replaced with a duplicate",
+      "file": "scripts/catalogue-proof.mjs",
+      "tests": [
+        "tests/catalogue-proof.test.mjs"
+      ],
+      "from": " || missingJobs(expected, jobs).length",
+      "to": "",
+      "only": "^incomplete or conflicting evidence cannot approve a promotion$"
+    },
+    {
+      "label": "catalogue proof: a runner must be among the measured jobs",
+      "file": "scripts/catalogue-proof.mjs",
+      "tests": [
+        "tests/catalogue-proof.test.mjs"
+      ],
+      "from": " || !proof.jobs.includes(job)",
+      "to": "",
+      "only": "^each consumer checks its own job and checkout, and a local replay never writes CI outputs$"
+    },
+    {
+      "label": "catalogue proof: the consumer must check the actual parent",
+      "file": "scripts/catalogue-proof.mjs",
+      "tests": [
+        "tests/catalogue-proof.test.mjs"
+      ],
+      "from": "head !== proof.sha + ' ' + proof.parent",
+      "to": "false",
+      "only": "^each consumer checks its own job and checkout, and a local replay never writes CI outputs$"
+    },
+    {
+      "label": "catalogue proof: a replay cannot emit approval",
+      "file": "scripts/catalogue-proof.mjs",
+      "tests": [
+        "tests/catalogue-proof.test.mjs"
+      ],
+      "from": "if (ci) appendFileSync(env.GITHUB_OUTPUT,",
+      "to": "if (ci || replay) appendFileSync(env.GITHUB_OUTPUT,",
+      "only": "^each consumer checks its own job and checkout, and a local replay never writes CI outputs$"
+    }
+  ]
+}

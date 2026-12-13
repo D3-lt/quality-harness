@@ -17,7 +17,7 @@ async function download(request, url, limit, signal) {
   return Buffer.concat(chunks)
 }
 
-export async function publishedArchive(version, { request = fetch } = {}) {
+export async function publishedBundle(version, { request = fetch } = {}) {
   if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) throw new Error('invalid plugin version')
   const signal = AbortSignal.timeout(60_000)
   const base = 'https://github.com/D3-lt/quality-harness/releases/download/v' + version + '/'
@@ -30,7 +30,11 @@ export async function publishedArchive(version, { request = fetch } = {}) {
     || !Number.isSafeInteger(receipt.files) || receipt.files <= 0) throw new Error('public plugin receipt does not bind this release')
   const bytes = await download(request, base + 'quality-harness.zip', 64 << 20, signal)
   if (createHash('sha256').update(bytes).digest('hex') !== receipt.sha256) throw new Error('public plugin archive checksum differs from its CI receipt')
-  return { source: 'archive', url: base + 'quality-harness.zip', sha256: receipt.sha256 }
+  return { source: { source: 'archive', url: base + 'quality-harness.zip', sha256: receipt.sha256 }, receipt }
+}
+
+export async function publishedArchive(version, options) {
+  return (await publishedBundle(version, options)).source
 }
 
 if (isMainModule(import.meta.url)) {

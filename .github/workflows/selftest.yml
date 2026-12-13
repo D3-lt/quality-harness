@@ -32,6 +32,7 @@ concurrency:
 jobs:
   selftest:
     name: selftest (${{ matrix.os }})
+    needs: plugin-validate
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -52,16 +53,25 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
+      - name: Check the release evidence for this job
+        id: catalogue
+        if: needs.plugin-validate.outputs.catalogue != ''
+        env:
+          QH_CATALOGUE_PROOF: ${{ needs.plugin-validate.outputs.catalogue }}
+        run: node scripts/catalogue-proof.mjs --confirm 'selftest (${{ matrix.os }})'
       - uses: actions/setup-go@v7
         with:
           go-version-file: core/go.mod
           cache-dependency-path: core/go.mod
+        if: steps.catalogue.outputs.verified != 'true'
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+        if: steps.catalogue.outputs.verified != 'true'
       # The gates are `#!/usr/bin/env python3` scripts invoked by name through
       # PATH, so the interpreter has to answer to that exact name.
       - name: Confirm the toolchain the gates assume
+        if: steps.catalogue.outputs.verified != 'true'
         run: |
           node --version
           python3 --version
@@ -72,18 +82,20 @@ jobs:
       # the flag without this step is what made both selftest jobs red on
       # b144d22. PARTIAL is for a laptop, not for CI.
       - name: Install the ruff scripts/unused-names.sh pins
+        if: steps.catalogue.outputs.verified != 'true'
         run: python3 -m pip install ruff==0.15.6
       - name: Install the Claude Code CLI
+        if: steps.catalogue.outputs.verified != 'true'
         run: npm install -g @anthropic-ai/claude-code@"$CLAUDE_CODE_VERSION"
       - name: Run the project's own check
-        if: matrix.os != 'ubuntu-latest' || !contains(github.event.pull_request.body, '[compare-python-coverage]')
+        if: steps.catalogue.outputs.verified != 'true' && (matrix.os != 'ubuntu-latest' || !contains(github.event.pull_request.body, '[compare-python-coverage]'))
         env:
           QUALITY_HARNESS_REQUIRE_CLI: '1'
         run: bash scripts/selftest.sh
       # Exercise the historical Python finding sites with their own assertions.
       # The native Go payload has separate mutation and conformance checks.
       - name: Check postmortem findings for missing assertions
-        if: matrix.os == 'ubuntu-latest'
+        if: steps.catalogue.outputs.verified != 'true' && (matrix.os == 'ubuntu-latest')
         run: >-
           node scripts/unasserted.mjs plugin/bin/postmortem-verify tests/gate-rules.test.mjs
           --only "every postmortem-verify rule has a case that makes it fire"
@@ -105,6 +117,7 @@ jobs:
 
   coverage:
     name: coverage floor
+    needs: plugin-validate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -121,18 +134,28 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
+      - name: Check the release evidence for this job
+        id: catalogue
+        if: needs.plugin-validate.outputs.catalogue != ''
+        env:
+          QH_CATALOGUE_PROOF: ${{ needs.plugin-validate.outputs.catalogue }}
+        run: node scripts/catalogue-proof.mjs --confirm 'coverage floor'
       - uses: actions/setup-go@v7
         with:
           go-version-file: core/go.mod
           cache-dependency-path: core/go.mod
+        if: steps.catalogue.outputs.verified != 'true'
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+        if: steps.catalogue.outputs.verified != 'true'
       - name: Install coverage.py
+        if: steps.catalogue.outputs.verified != 'true'
         run: python3 -m pip install --upgrade "coverage>=7.17.1" ruff==0.15.6
       # STRICT=1 turns "the gates could not be measured" into a failure. A
       # coverage job that silently measures nothing is worse than no job.
       - name: Hold the coverage floor
+        if: steps.catalogue.outputs.verified != 'true'
         env:
           QUALITY_HARNESS_COVERAGE_STRICT: '1'
         run: bash scripts/coverage.sh --js
@@ -141,6 +164,7 @@ jobs:
   # strictness; required on main beside it.
   coverage-python:
     name: coverage floor (python)
+    needs: plugin-validate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -150,16 +174,26 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
+      - name: Check the release evidence for this job
+        id: catalogue
+        if: needs.plugin-validate.outputs.catalogue != ''
+        env:
+          QH_CATALOGUE_PROOF: ${{ needs.plugin-validate.outputs.catalogue }}
+        run: node scripts/catalogue-proof.mjs --confirm 'coverage floor (python)'
       - uses: actions/setup-go@v7
         with:
           go-version-file: core/go.mod
           cache-dependency-path: core/go.mod
+        if: steps.catalogue.outputs.verified != 'true'
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+        if: steps.catalogue.outputs.verified != 'true'
       - name: Install coverage.py
+        if: steps.catalogue.outputs.verified != 'true'
         run: python3 -m pip install --upgrade "coverage>=7.17.1" ruff==0.15.6
       - name: Hold the Python gates' coverage floor
+        if: steps.catalogue.outputs.verified != 'true'
         env:
           QUALITY_HARNESS_COVERAGE_STRICT: '1'
           QH_COVERAGE_JSON: ${{ contains(github.event.pull_request.body, '[compare-python-coverage]') && format('{0}/reference.json', runner.temp) || '' }}
@@ -173,6 +207,7 @@ jobs:
 
   windows:
     name: windows
+    needs: plugin-validate
     runs-on: windows-latest
     # Blocking since 2026-08-25 (run 32885379301), the first green Windows run
     # this project has ever had. It went 13 -> 4 -> 1 -> 0 failures: most were
@@ -200,18 +235,29 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
+      - name: Check the release evidence for this job
+        id: catalogue
+        if: needs.plugin-validate.outputs.catalogue != ''
+        env:
+          QH_CATALOGUE_PROOF: ${{ needs.plugin-validate.outputs.catalogue }}
+        run: node scripts/catalogue-proof.mjs --confirm 'windows'
       - uses: actions/setup-go@v7
         with:
           go-version-file: core/go.mod
           cache-dependency-path: core/go.mod
+        if: steps.catalogue.outputs.verified != 'true'
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+        if: steps.catalogue.outputs.verified != 'true'
       - name: Install the ruff scripts/unused-names.sh pins
+        if: steps.catalogue.outputs.verified != 'true'
         run: python3 -m pip install ruff==0.15.6
       - name: Install the Claude Code CLI
+        if: steps.catalogue.outputs.verified != 'true'
         run: npm install -g @anthropic-ai/claude-code@"$CLAUDE_CODE_VERSION"
       - name: Run the project's own check under Git Bash
+        if: steps.catalogue.outputs.verified != 'true'
         env:
           QUALITY_HARNESS_REQUIRE_CLI: '1'
           # BACKLOG §49: a Windows run failed once naming no subtest at all. The
@@ -472,6 +518,11 @@ jobs:
   plugin-validate:
     name: plugin validate
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      catalogue: ${{ steps.promotion.outputs.catalogue }}
     # Answered 2026-08-25: `claude plugin validate --strict` passes with no
     # credentials (run 32882955305 logged three `✔ Validation passed`). It is a
     # blocking job now, and selftest.sh runs with QUALITY_HARNESS_REQUIRE_CLI=1
@@ -502,6 +553,17 @@ jobs:
           claude plugin validate --strict .
           claude plugin validate --strict plugin/.claude-plugin/plugin.json
           claude plugin validate --strict plugin/skills
+      # Only a verified pin can reuse the parent. The mutation exemption also
+      # covers code changes at a tagged version and cannot authorize this.
+      - name: Verify the public catalogue against the release attempt
+        id: promotion
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/catalogue-proof.mjs --ci
+      - name: Exercise the catalogue and its package checks
+        if: steps.promotion.outputs.catalogue != ''
+        run: node --test tests/plugin-bundle.test.mjs tests/catalogue-proof.test.mjs tests/catalogue-workflow.test.mjs
 
   # ADR-110 T1: the Go core answers every hook golden as the Node hooks do, and agrees with them where the goldens do not
   # look (tests/qh-core-parity.test.mjs: the classifier over its own tests' literals, and what a session leaves outside the
@@ -509,6 +571,7 @@ jobs:
   # goldens skip by name, as they do in every job, and the parity test's classifier half still runs.
   core:
     name: go core (${{ matrix.os }})
+    needs: plugin-validate
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -516,22 +579,34 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
+      - name: Check the release evidence for this job
+        id: catalogue
+        if: needs.plugin-validate.outputs.catalogue != ''
+        env:
+          QH_CATALOGUE_PROOF: ${{ needs.plugin-validate.outputs.catalogue }}
+        run: node scripts/catalogue-proof.mjs --confirm 'go core (${{ matrix.os }})'
       - uses: actions/setup-go@v7
         with:
           go-version-file: core/go.mod
           cache-dependency-path: core/go.mod
+        if: steps.catalogue.outputs.verified != 'true'
       - name: Build qh
+        if: steps.catalogue.outputs.verified != 'true'
         # Windows runs only a file named .exe: an extensionless qh there was ENOENT (the go core job of 4db47214).
         run: go build -C core -o bin/qh${{ runner.os == 'Windows' && '.exe' || '' }} ./cmd/qh
       - name: Check amendment notices in the active decision corpus
-        if: matrix.os == 'ubuntu-latest'
+        if: steps.catalogue.outputs.verified != 'true' && (matrix.os == 'ubuntu-latest')
         run: ./core/bin/qh adr-context --audit
       - name: Exercise ADR transactions, task checks, grammar and writer locking
+        if: steps.catalogue.outputs.verified != 'true'
         run: go test -C go ./cli/adr ./cli/lint ./next ./inputs ./ixfile ./checks/task ./grammar ./grammar/rows
       - name: Run the goldens and the parity test against the Go core
+        if: steps.catalogue.outputs.verified != 'true'
         env:
           QUALITY_HARNESS_HOOK_IMPL: go
           QUALITY_HARNESS_REQUIRE: go
@@ -539,6 +614,9 @@ jobs:
 
   core-assets:
     name: core assets
+    # A proven promotion already has the measured assets and outside run.
+    needs: plugin-validate
+    if: needs.plugin-validate.outputs.catalogue == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

@@ -146,3 +146,30 @@ Since 2026-11-26 the forge refuses an update or a deletion of a `v*` tag (`.gith
 bypass actors), which closes the seconds between the command's tag push and its creation of the release. Creating a tag
 and pushing it again at the same commit still succeed, which the resume path needs. A mistaken release tag is removed
 only by disabling that ruleset in the forge settings.
+
+## Checking the catalogue promotion
+
+The [v5 release](https://github.com/D3-lt/quality-harness/actions/runs/49121294387) and its
+[catalogue update](https://github.com/D3-lt/quality-harness/actions/runs/49125412930) both measured the same
+source. The ZIP embeds the release commit, so its digest can only be committed afterwards (ADR-132).
+Preserve the cold install, the checked commit, the local pre-merge gate and the protected landing.
+
+Run `node scripts/catalogue-proof.mjs` at the candidate pin to check the published ZIP and its release evidence
+before landing. It reads committed Git objects, GitHub through authenticated `gh`, and the public download.
+Exit 0 confirms the evidence, 1 means verification failed, and 2 means the candidate is ineligible or usage
+was wrong. For a historical comparison, `node scripts/catalogue-proof.mjs --replay <full-pin-sha>` treats the
+parent as the former tip of main. Replay needs the original workflow artifact to still be available and can
+never supply an Actions output.
+
+The required plugin validation job checks a push to `land/<sha>` once. The commit must sit directly on main
+and change only the pinned catalogue values. The plugin version, tag, public receipt, public ZIP, workflow run,
+complete job list and matching attempt's ZIP must agree on their identities. An inconsistent package or
+incomplete evidence at this point fails validation. Code changes, other events and unrecognized landings
+retain the ordinary checks. The mutation exemption for an already tagged version (ADR-147) grants no such proof.
+
+For a proven promotion, the validation job also exercises the package and catalogue tests. Every other
+required job checks its own name, checkout and parent against the result from that job in the same workflow.
+Its log names the original measurement. This deliberately changes the work inside those jobs for a proven
+pin only. The optional asset build and its outside run have already run on the release. A promotion cannot
+qualify as a release. The first live use must confirm that every required context ran and record the time
+from the first job starting to the last required job finishing. Local replay cannot measure hosted runner time.

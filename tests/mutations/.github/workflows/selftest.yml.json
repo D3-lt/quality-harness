@@ -127,6 +127,36 @@
       "from": "        working-directory: landing\n",
       "to": "",
       "only": "^the campaign is skipped only on the seed job's positive answer$"
+    },
+    {
+      "label": "catalogue proof: production verifies the live landing",
+      "file": ".github/workflows/selftest.yml",
+      "tests": [
+        "tests/catalogue-workflow.test.mjs"
+      ],
+      "from": "run: node scripts/catalogue-proof.mjs --ci",
+      "to": "run: node scripts/catalogue-proof.mjs --replay",
+      "only": "^the catalogue proof is produced once and every required job checks its own inputs$"
+    },
+    {
+      "label": "catalogue proof: the Windows job verifies its own name",
+      "file": ".github/workflows/selftest.yml",
+      "tests": [
+        "tests/catalogue-workflow.test.mjs"
+      ],
+      "from": "--confirm 'windows'",
+      "to": "--confirm 'coverage floor'",
+      "only": "^the catalogue proof is produced once and every required job checks its own inputs$"
+    },
+    {
+      "label": "catalogue proof: the ordinary Python floor is the default when no evidence arrives",
+      "file": ".github/workflows/selftest.yml",
+      "tests": [
+        "tests/catalogue-workflow.test.mjs"
+      ],
+      "from": "        if: steps.catalogue.outputs.verified != 'true'\n        env:\n          QUALITY_HARNESS_COVERAGE_STRICT: '1'\n          QH_COVERAGE_JSON: ${{ contains",
+      "to": "        if: false\n        env:\n          QUALITY_HARNESS_COVERAGE_STRICT: '1'\n          QH_COVERAGE_JSON: ${{ contains",
+      "only": "^the catalogue proof is produced once and every required job checks its own inputs$"
     }
   ]
 }

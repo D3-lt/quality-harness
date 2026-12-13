@@ -143,39 +143,54 @@ function retirement(kind = 'intact') {
   const catalog = example['docs/adr-archive/README.md']
     .replace('superseded by ADR-041', 'withdrawn')
     .replace('../adr', '../live')
-    .replace(/[0-9a-f]{64}/, kind === 'broken' ? '0'.repeat(64) : hash.digest('hex'))
+    .replace(/[0-9a-f]{64}/, kind.endsWith('broken') ? '0'.repeat(64) : hash.digest('hex'))
   const from = kind === 'foreign' ? 'docs/other' : 'docs/live'
-  return stack({
-    seed: { 'docs/live/README.md': '# Decisions\n', [`${from}/${unit}.md`]: record, [`${from}/${unit}/tasks/T1.md`]: task },
-    files: {
-      [`${from}/${unit}.md`]: null,
-      ...(kind !== 'left' && { [`${from}/${unit}/tasks/T1.md`]: null }),
-      'docs/frozen/README.md': catalog, [`docs/frozen/${unit}.md`]: copy,
-      ...(kind !== 'missing' && { [`docs/frozen/${unit}/tasks/T1.md`]: archived }),
-    },
-  })
+  const seed = {
+    '.gitattributes': '*.md text eol=' + (kind.startsWith('checkout') ? 'crlf' : 'lf') + '\n',
+    'docs/live/README.md': '# Decisions\n', [`${from}/${unit}.md`]: record, [`${from}/${unit}/tasks/T1.md`]: task,
+  }
+  const files = {
+    [`${from}/${unit}.md`]: null,
+    ...(kind !== 'left' && { [`${from}/${unit}/tasks/T1.md`]: null }),
+    'docs/frozen/README.md': catalog, [`docs/frozen/${unit}.md`]: copy,
+    ...(kind !== 'missing' && { [`docs/frozen/${unit}/tasks/T1.md`]: archived }),
+  }
+  if (kind === 'record') {
+    // One intact move selects this archive. It cannot prove the other move.
+    const peer = record.replace('ADR-040', 'ADR-041')
+    const seal = createHash('sha256').update(`ADR-041-peer.md\0${peer}\0`).digest('hex')
+    seed['docs/live/ADR-041-peer.md'] = peer
+    files['docs/live/ADR-041-peer.md'] = null
+    files['docs/frozen/ADR-041-peer.md'] = peer
+    files['docs/frozen/README.md'] += `| [ADR-041](ADR-041-peer.md) | peer | withdrawn | 2026-09-01 | retired | none | ${seal} |\n`
+  }
+  return stack({ seed, files })
 }
 
 test('landing verifies an unchanged retirement with its tasks against the new catalog', () => {
-  const s = retirement()
-  try {
-    const out = run(s.dir, 'tip')
-    assert.equal(out.status, 0, out.stdout + out.stderr)
-    assert.match(out.stdout, /GREEN .*files=5 artifact\+lock-drift=ok/)
-    assert.doesNotMatch(out.stderr, /UNPROVEN/)
-  } finally { s.cleanup() }
+  for (const kind of ['intact', 'checkout']) {
+    const s = retirement(kind)
+    try {
+      assert.doesNotMatch(git(s.dir, 'show', 'tip:docs/frozen/README.md'), /\r/)
+      const out = run(s.dir, 'tip')
+      assert.equal(out.status, 0, kind + ': ' + out.stdout + out.stderr)
+      assert.match(out.stdout, /GREEN .*files=5 artifact\+lock-drift=ok/)
+      assert.doesNotMatch(out.stderr, /UNPROVEN/)
+    } finally { s.cleanup() }
+  }
 })
 
 test('landing rejects an edited or incomplete retirement, an unrelated move and a broken seal', () => {
-  for (const kind of ['task', 'missing', 'left', 'record', 'foreign', 'broken']) {
+  for (const kind of ['task', 'missing', 'left', 'record', 'foreign', 'broken', 'checkout-broken']) {
     const s = retirement(kind)
     try {
       const out = run(s.dir, 'tip')
       assert.equal(out.status, 1, kind + ': ' + out.stdout + out.stderr)
       assert.match(out.stdout, /RED .*artifact\+lock-drift=FAIL/)
-      if (kind === 'broken') assert.match(out.stderr, /SHA-256 does not match/)
+      if (kind.endsWith('broken')) assert.match(out.stderr, /SHA-256 does not match/)
       else if (kind === 'left') assert.match(out.stderr, /could not classify .*ADR-040-old\.md/)
       else assert.match(out.stderr, /could not classify .*T1\.md/)
+      if (kind === 'record') assert.doesNotMatch(out.stderr, /could not classify .*ADR-041|adr-retire-check is not satisfied/)
     } finally { s.cleanup() }
   }
 })

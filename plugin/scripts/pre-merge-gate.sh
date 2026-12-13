@@ -43,7 +43,7 @@ request=$(node -e '
 const fs = require("fs"), path = require("path")
 const [tree, list, count] = process.argv.slice(1)
 const entries = fs.readFileSync(list, "utf8").split("\0")
-const paths = [], syntaxPaths = [], readmes = []
+const paths = [], syntaxPaths = [], readmes = new Map()
 const removed = new Map(), added = new Map()
 // Without rename detection each raw entry is a header followed by one path. Only parse regular files present at the tip.
 for (let i = 0; i + 1 < entries.length; i += 2) {
@@ -53,7 +53,7 @@ for (let i = 0; i + 1 < entries.length; i += 2) {
   if (status === "D" && before === "100644") removed.set(file, oldID)
   if (status === "A" && after === "100644") added.set(file, newID)
   if (after !== "100644" && after !== "100755") continue
-  if (path.basename(file) === "README.md") readmes.push(file)
+  if (path.basename(file) === "README.md") readmes.set(path.dirname(file), newID)
   if (/\.(?:mjs|cjs|sh|bash|json|py|php)$/.test(file)) syntaxPaths.push(file)
 }
 fs.writeFileSync(count, String(paths.length))
@@ -61,15 +61,22 @@ fs.writeFileSync(count, String(paths.length))
 // Retirement moves a record and its tasks into a sibling archive. Prove the
 // source with the full Git blob IDs. The new catalog and every destination
 // still go through adr-retire-check, which verifies the seal and receipts.
-const units = new Map()
-if (removed.size && added.size) for (const readme of readmes) {
-  // Match archiveHistory and is_archive_catalog exactly, including the line ending.
-  const lines = fs.readFileSync(readme, "utf8").split("\n")
+const units = new Map(), archives = new Set(), oldIDs = new Set(removed.values())
+for (const [file, id] of added) {
+  if (oldIDs.has(id) && /^ADR-\d+-.*\.md$/.test(path.basename(file))) archives.add(path.dirname(file))
+}
+for (const archive of archives) {
+  const blob = readmes.get(archive)
+  if (!blob) continue
+  // Git can check out an LF marker as CRLF. Read the same committed
+  // bytes as archiveHistory once per candidate archive, never per task.
+  const options = { encoding: "utf8", windowsHide: true, timeout: 5000, maxBuffer: 4 * 1024 * 1024 }
+  const catalog = require("node:child_process").execFileSync("git", ["-C", tree, "cat-file", "blob", blob], options)
+  const lines = catalog.split("\n")
   if (!lines.includes("**Lifecycle:** Frozen historical ADR records")) continue
   const roots = lines.filter(line => line.startsWith("**Active corpus:**"))
   const sibling = roots.length === 1 && /^\*\*Active corpus:\*\* \.\.\/([\w-]+)$/.exec(roots[0])
   if (!sibling) continue
-  const archive = path.dirname(readme)
   const active = path.join(path.dirname(archive), sibling[1])
   for (const line of lines) {
     const row = /^\| \[(ADR-\d+)\]\((\1-[\w.-]+)\.md\) \|/.exec(line)

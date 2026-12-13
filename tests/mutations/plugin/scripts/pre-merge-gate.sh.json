@@ -116,9 +116,19 @@
       "tests": [
         "tests/pre-merge-gate.test.mjs"
       ],
-      "from": "fs.readFileSync(readme, \"utf8\").split(\"\\n\")",
-      "to": "fs.readFileSync(readme, \"utf8\").split(/\\r?\\n/)",
+      "from": "catalog.split(\"\\n\")",
+      "to": "catalog.split(/\\r?\\n/)",
       "only": "^a CRLF marker cannot hide the deletion behind an unchecked archive seal$"
+    },
+    {
+      "label": "pre-merge-gate: checkout conversion hides a committed archive marker",
+      "file": "plugin/scripts/pre-merge-gate.sh",
+      "tests": [
+        "tests/pre-merge-gate.test.mjs"
+      ],
+      "from": "const catalog = require(\"node:child_process\").execFileSync(\"git\", [\"-C\", tree, \"cat-file\", \"blob\", blob], options)",
+      "to": "const catalog = fs.readFileSync(path.join(archive, \"README.md\"), \"utf8\")",
+      "only": "^landing verifies an unchanged retirement with its tasks against the new catalog$"
     }
   ]
 }

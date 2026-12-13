@@ -170,7 +170,7 @@ func (r *run) main(argv []string, ci bool) int {
 	if len(b.ready) > 0 {
 		verdict = 0
 	}
-	if ci && r.unreadableTasks(b) {
+	if ci && r.unreadableInputs(own, b) {
 		verdict = 4
 	}
 	if flags["--json"] {
@@ -202,7 +202,7 @@ func (r *run) main(argv []string, ci bool) int {
 	if len(b.ready) == 0 {
 		if len(b.blocked) == 0 && len(b.stopped) == 0 {
 			r.print(fmt.Sprintf("All %d task(s) carry exit-0 evidence for their current Acceptance.", len(b.done)))
-			return 3
+			return verdict
 		}
 		switch {
 		case len(b.stopped) > 0 && len(b.blocked) > 0:
@@ -290,10 +290,10 @@ func (r *run) reportCorpus(records []corpusRecord, unreadable []unreadableRecord
 	for _, rec := range records {
 		name := pyName(rec.dir)
 		b := r.classify(rec.set, r.corpusDir(rec.tasksDir))
-		if ci && r.unreadableTasks(b) {
+		own := r.owningRecord(rec.tasksDir, rec.dir)
+		if ci && r.unreadableInputs(own, b) {
 			incomplete = true
 		}
-		own := r.owningRecord(rec.tasksDir, rec.dir)
 		undecided := recordUndecided(own.status, own.hasStatus)
 		answers = append(answers, answer{name, b})
 		recordsJSON = append(recordsJSON, member{name, object{{"tasks_dir", rec.tasksDir}, {"ready", infoList(b.ready)},

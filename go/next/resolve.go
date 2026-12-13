@@ -61,10 +61,11 @@ func recordUndecided(status string, found bool) *bool {
 
 // owner is owning_record's answer: found, the Status (hasStatus false for None), and why a found owner gave none.
 type owner struct {
-	found     bool
-	status    string
-	hasStatus bool
-	why       string
+	found      bool
+	status     string
+	hasStatus  bool
+	why        string
+	unreadable *unreadableRecord // missing status alone does not mean a failed read
 }
 
 // Both conventional locations normally answer before the fallback scan.
@@ -111,6 +112,13 @@ func (r *run) owningRecord(tasksDir, recordDir string) owner {
 			why = s
 		}
 	}
+	var failure *unreadableRecord
+	unreadable := func(path, reason string) {
+		because(reason)
+		if failure == nil {
+			failure = &unreadableRecord{path, reason}
+		}
+	}
 	for c := range r.ownerCandidates(recordDir) {
 		st, ok := r.stat(c)
 		if !ok {
@@ -126,7 +134,7 @@ func (r *run) owningRecord(tasksDir, recordDir string) owner {
 		}
 		seen = true
 		if !st.IsRegular {
-			because("it is not a regular file")
+			unreadable(c, "it is not a regular file")
 			continue
 		}
 		data, err := r.env.ReadFile(corpus.ReadFileIn{Path: c})
@@ -136,7 +144,7 @@ func (r *run) owningRecord(tasksDir, recordDir string) owner {
 		}
 		text := universalNewlines(corpus.DecodeReplace(data.Data))
 		if strings.Contains(text, "\x00") {
-			because("it holds a NUL byte, so it is not text")
+			unreadable(c, "it holds a NUL byte, so it is not text")
 			continue
 		}
 		if !recordfs.RecognisedAsRecord(recordfs.RecognisedIn{Env: r.env, Path: c, Text: text, Root: r.ownerRoot(pyParent(c))}).OK {
@@ -144,11 +152,11 @@ func (r *run) owningRecord(tasksDir, recordDir string) owner {
 			continue
 		}
 		if s := rows.RecordStatus(rows.StatusIn{Text: text}); s.Found {
-			return owner{found: true, status: s.Value, hasStatus: true}
+			return owner{found: true, status: s.Value, hasStatus: true, unreadable: failure}
 		}
 		because("it has no Status line")
 	}
-	return owner{found: seen, why: why}
+	return owner{found: seen, why: why, unreadable: failure}
 }
 
 // corpusRecord is one record directory corpus_records found holding tasks.

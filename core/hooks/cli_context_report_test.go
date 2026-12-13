@@ -168,6 +168,25 @@ func TestContextAuditDeclarationBoundaries(t *testing.T) {
 	}
 }
 
+func TestContextAuditIndentedCode(t *testing.T) {
+	for _, indent := range []string{"    ", "\t", "  \t"} {
+		before := "# ADR-010\n**Status:** Accepted\n\n"
+		h := readAuditHeader(before+indent+"## Example\n\n**Invalidates:** ADR-001\n", "Accepted")
+		if h.malformed || !slices.Equal(h.targets, []string{"ADR-001"}) {
+			t.Errorf("%q heading hid the real declaration: %+v", indent, h)
+		}
+		h = readAuditHeader(before+indent+"**Current scope:** ADR-002\n"+indent+"**Invalidates:** ADR-003\n"+indent+"**Enforced-by:** check\n", "Accepted")
+		// The title is the only visible reference.
+		if h.malformed || !slices.Equal(h.notices, []string{"ADR-010"}) || len(h.targets) != 0 || h.enforcement.Kind != "absent" {
+			t.Errorf("%q example became a header field: %+v", indent, h)
+		}
+	}
+	h := readAuditHeader("   **Current scope:** ADR-010\n**Invalidates:**\n  - ADR-001\n    details\n\n  - ADR-002\n\n   ## Context\n**Invalidates:** ADR-003\n", "")
+	if h.malformed || !slices.Equal(h.targets, []string{"ADR-001", "ADR-002"}) || !slices.Equal(h.notices, []string{"ADR-010"}) {
+		t.Fatalf("real declarations, loose list or section boundary lost: %+v", h)
+	}
+}
+
 func TestContextIndexScale(t *testing.T) {
 	root := t.TempDir()
 	c := &dcCorpus{tracked: &dcPathSet{}}
@@ -225,7 +244,23 @@ func TestContextAuditNeedsCatalogTable(t *testing.T) {
 	checkFixture(t, "{}")
 	checkPut(t, "ADR-010-new.md", "# ADR-010\n**Status:** Accepted\n**Invalidates:** ADR-001\n")
 	checkPut(t, "ADR-001-old.md", "# ADR-001\n**Status:** Accepted\n**Current scope:** ADR-010 changed this\n")
-	checkPut(t, "README.md", "ADR-007 | patch notes\n")
+	contextQuery(t, 0, "--audit")
+	const header = "| ADR | Title |\n|---|---|\n"
+	for _, text := range []string{
+		"ADR-007 | patch notes\n",
+		"| ADR | Title |\n",
+		"| Owner | Title |\n|---|---|\n",
+		"~~~\n" + header + "~~~\n",
+		"    | ADR | Title |\n    |---|---|\n",
+	} {
+		checkPut(t, "README.md", text)
+		contextQuery(t, 0, "--audit")
+	}
+	checkPut(t, "README.md", header)
+	if out := contextQuery(t, 1, "--audit", "--json"); !strings.Contains(out, `"kind": "catalog"`) || !strings.Contains(out, `"target": "ADR-001"`) {
+		t.Fatal(out)
+	}
+	checkPut(t, "README.md", header+"| ADR-001 | after ADR-010 |\n")
 	contextQuery(t, 0, "--audit")
 }
 

@@ -125,15 +125,21 @@ func (s workState) text() string {
 		say("\n%d ready task%s exit-0 evidence, held back only by a moved test lock — once the change to the test is reviewed, `adr-verify --relock --replace-hashes <task file>`; bare `adr-verify` is refused again:\n", n, pick(n, " carries", "s carry"))
 		paths(held, "")
 	}
+	gatePrefix := ""
+	if s.coreOnly {
+		gatePrefix = "qh "
+	}
 	for _, archive := range s.UnmarkedArchives {
-		say("\n%s looks like an archive but has no Lifecycle marker, so it is read as live; `adr-retire-check --adopt <active> <archive>` reports what adopting it needs; it changes nothing.\n", pathInCode(archive))
+		say("\n%s looks like an archive but has no Lifecycle marker, so it is read as live; `%sadr-retire-check --adopt <active> <archive>` reports what adopting it needs; it changes nothing.\n", pathInCode(archive), gatePrefix)
 	}
 	if s.Next == nil {
 		switch {
+		case s.coreOnly && s.Tasks > 0 && !s.usesLog:
+			say("\nNo exit-0 Verification Log entry was found in %d task file(s). Check the project’s evidence before selecting a task.\n", s.Tasks)
 		case s.Tasks > 0 && !s.usesLog:
 			say("\n%d task file(s) and not one exit-0 Verification Log entry: this corpus records evidence some other way, so the execution stages cannot see it. Everything below is still the flow; only the state reading is blind here.\n", s.Tasks)
 		case s.Records == 0 && s.Undecided > 0:
-			say("\nA QH corpus is in use here: %d record(s) were found, and none carries a status this reader acts on (unreadable, missing, or not yet Accepted), so this is not \"no corpus\" and not an all-clear. Read them with `adr-state` or `adr-lint <record>`.\n", s.Undecided)
+			say("\nA QH corpus is in use here: %d record(s) were found, and none carries a status this reader acts on (unreadable, missing, or not yet Accepted), so this is not \"no corpus\" and not an all-clear. Read them with `%sadr-state` or `adr-lint <record>`.\n", s.Undecided, gatePrefix)
 		case len(s.ReadinessUnproven) > 0 || len(s.NestedSpecs) > 0:
 			what := "spec files"
 			if len(s.ReadinessUnproven) > 0 {
@@ -142,6 +148,9 @@ func (s workState) text() string {
 			say("\nNothing this reader could see is waiting; the %s above were not read, so this is not an all-clear.\n", what)
 		default:
 			say("\nNothing in the QH corpus is waiting.\n")
+		}
+		if s.coreOnly {
+			return terminalText(b.String())
 		}
 		for _, stage := range s.Stages {
 			say("  %-36s %s\n", stage.Entry, stage.When)

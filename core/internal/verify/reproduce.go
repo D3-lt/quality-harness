@@ -82,13 +82,17 @@ func (v *run) reproduce(raw string) int {
 	if _, err := inspect(root, configName); err != nil {
 		return finish(4, "cannot safely read the fence timeout configuration")
 	}
-	lines, _ := section(text, "Acceptance")
+	task := run{name: filepath.Base(r.Task), out: io.Discard, text: reproductionView(text)}
+	if task.validateTask() != 0 {
+		return finish(4, "the committed task is malformed")
+	}
+	lines, _ := section(task.text, "Acceptance")
 	cmd := command(lines)
 	if runsNothing(cmd) {
 		return finish(4, "no runnable Acceptance fence")
 	}
 	r.AcceptanceSHA256 = hash(cmd)
-	log, _ := section(text, verificationLog)
+	log, _ := section(task.text, verificationLog)
 	format := "sha1"
 	if len(r.Head) == 64 {
 		format = "sha256"
@@ -138,6 +142,41 @@ func (v *run) reproduce(raw string) int {
 	return finish(0, "")
 }
 
+// A comment can start before a heading and enclose entire fenced examples.
+// Keep original lines or blank them. Splicing around a comment could create
+// a heading, command or claim that was never present in the committed task.
+func reproductionView(text string) string {
+	lines := splitlines(text)
+	header := grammar.FrontmatterClose(grammar.FrontmatterCloseIn{Lines: lines})
+	var fence grammar.FenceOpenedOut
+	comment := false
+	for i, line := range lines {
+		if header.Found && i <= header.Index {
+			lines[i] = ""
+			continue
+		}
+		if fence.Opened {
+			fence.Opened = !grammar.FenceCloses(grammar.FenceClosesIn{Line: line, Marker: fence.Marker, Length: fence.Length}).Closes
+			continue
+		}
+		if comment {
+			lines[i] = ""
+		} else {
+			fence = grammar.FenceOpened(grammar.FenceOpenedIn{Line: line})
+			if fence.Opened || !strings.Contains(line, "<!--") {
+				continue
+			}
+			// A backticked command in a tool row is literal too. Never
+			// rewrite the row itself, whose original bytes are hashed.
+			if row := rows.MatchRow(rows.MatchIn{Kind: rows.VlogTimed, Line: line}); row.Matched {
+				line = strings.Replace(line, "`"+row.Groups["command"]+"`", "", 1)
+			}
+		}
+		comment = grammar.WithoutHTMLComments(grammar.HTMLCommentIn{Line: line, Active: comment}).Active
+	}
+	return strings.Join(lines, "\n")
+}
+
 // Status can hide assume-unchanged and skip-worktree entries. Require the
 // normal cached tag and check the task itself, allowing checkout line endings.
 func (r reproduction) checkoutProblem(root, text string) string {
@@ -145,9 +184,9 @@ func (r reproduction) checkoutProblem(root, text string) string {
 	if err != nil {
 		return "task must be a regular file without links"
 	}
-	task := run{task: path, name: filepath.Base(path), out: io.Discard, errOut: io.Discard}
-	if task.readTask() != 0 || task.text != text {
-		return "task is unreadable, malformed or differs from HEAD"
+	data, err := readFile(path)
+	if err != nil || normalize(string(data)) != text {
+		return "task is unreadable or differs from HEAD"
 	}
 	entries, warning, ok := observeGit(root, "ls-files", "-v", "--stage", "-z")
 	if !ok || warning != "" {

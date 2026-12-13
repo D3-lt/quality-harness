@@ -80,6 +80,40 @@ func TestWorkNextAcceptedOwnership(t *testing.T) {
 	}
 }
 
+func TestWorkNextInstalledCommands(t *testing.T) {
+	root, files := workFixture(t, map[string]string{
+		"docs/adr/ADR-001-first.md": workRecord("ADR-001: first", "Accepted"),
+	})
+	bundle, _ := workFixture(t, map[string]string{".claude-plugin/bundle.json": "{}"})
+	t.Setenv("CLAUDE_PLUGIN_ROOT", bundle)
+	core := workObserve(root, files, nil)
+	if core.Next == nil || core.Next.ID != "adr-write-no-tasks" || !strings.Contains(core.Next.Entry, "tasks") {
+		t.Fatalf("core must give a usable next step: %+v", core.Next)
+	}
+	for _, stage := range core.Stages {
+		if strings.Contains(stage.Entry, "/quality-harness:") {
+			t.Errorf("missing skill in core: %s", stage.Entry)
+		}
+		if stage.ID == "adr-execute" && !strings.Contains(stage.Entry, "adr-verify") {
+			t.Errorf("ready task needs an installed command: %s", stage.Entry)
+		}
+	}
+	core.UnmarkedArchives = []string{"old"}
+	core.Next = nil
+	core.Records, core.Accepted, core.Undecided = 0, 0, 1
+	out := core.text()
+	if !strings.Contains(out, "qh adr-retire-check --adopt") || !strings.Contains(out, "qh adr-state") || strings.Contains(out, "/quality-harness:") || strings.Contains(out, "implement a ready task") {
+		t.Fatalf("unavailable command in core guidance: %s", out)
+	}
+	if err := os.Mkdir(filepath.Join(bundle, "skills"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	full := workObserve(root, files, nil)
+	if full.Next == nil || full.Next.Entry != "/quality-harness:adr-write" {
+		t.Fatalf("core changed the full workflow: %+v", full.Next)
+	}
+}
+
 func TestWorkNextObservationStates(t *testing.T) {
 	root, listing := workFixture(t, map[string]string{
 		"docs/adr/0001-record.md":           workRecord("1. A", "Accepted"),

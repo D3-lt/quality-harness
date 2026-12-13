@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"adrlint/grammar/rows"
 )
 
 type contextAudit struct {
@@ -82,7 +84,10 @@ func auditLines(text string) []string {
 	document := dcDocumentLines(text, true)
 	lines := make([]string, len(document))
 	for i, line := range document {
-		if !line.fenced {
+		// Four columns of indentation mark code, including a tab after
+		// up to three spaces. Keep blank lines so lists and tables retain
+		// their boundaries when an example is hidden.
+		if !line.fenced && !strings.HasPrefix(line.text, "    ") && !strings.HasPrefix(strings.TrimLeft(line.text, " "), "\t") {
 			lines[i] = line.text
 		}
 	}
@@ -181,16 +186,21 @@ type auditCatalogRow struct {
 // Only an ADR table beside the target is its catalog. An unrelated README
 // or a reference in the title of a different decision is not a notice.
 func auditCatalog(text string) map[string][]auditCatalogRow {
-	rows := map[string][]auditCatalogRow{}
-	for _, table := range dcGfmTableRows(auditLines(text)) {
-		// The shared scanner also returns loose pipe lines and table headers.
-		if table.width < 0 {
+	catalog := map[string][]auditCatalogRow{}
+	width, adrHeader := 0, false
+	for _, table := range rows.GFMRows(rows.RowsIn{Lines: auditLines(text)}).Rows {
+		if !table.Found.InTable || table.Delimiter {
 			continue
 		}
-		cells := table.cells
-		if table.width < len(cells) {
-			cells = cells[:table.width]
+		cells := table.Cells
+		if table.Header {
+			width = len(cells)
+			if width >= 2 && strings.EqualFold(cells[0], "ADR") {
+				adrHeader = true
+			}
+			continue
 		}
+		cells = cells[:min(width, len(cells))]
 		if len(cells) < 2 {
 			continue
 		}
@@ -204,9 +214,14 @@ func auditCatalog(text string) map[string][]auditCatalogRow {
 			href, _, _ := strings.Cut(link[1], "#")
 			row.href = path.Clean(posixListed(href))
 		}
-		rows[id] = append(rows[id], row)
+		catalog[id] = append(catalog[id], row)
 	}
-	return rows
+	// A recognized, empty catalog still owes a row for every target.
+	// Keep recognizing populated catalogs with other column names.
+	if !adrHeader && len(catalog) == 0 {
+		return nil
+	}
+	return catalog
 }
 
 func auditRecords(root string, c *dcCorpus, snapshot contextSnapshot) contextAudit {
@@ -318,7 +333,7 @@ func auditRecords(root string, c *dcCorpus, snapshot contextSnapshot) contextAud
 				}
 				catalogs[catalog] = rows
 			}
-			if len(rows) == 0 {
+			if rows == nil {
 				continue
 			}
 			item.File = catalog

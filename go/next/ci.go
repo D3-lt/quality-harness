@@ -38,10 +38,14 @@ func CI(in MainIn) (out MainOut) {
 	return out
 }
 
-// A ready sibling can hide a stopped task in text mode. Keep the original
-// report and say why CI could not trust the complete set of tasks.
-func (r *run) unreadableTasks(b buckets) bool {
+// A ready task can hide another failed input. Keep the original report
+// and say why CI could not trust the result.
+func (r *run) unreadableInputs(own owner, b buckets) bool {
 	failed := false
+	if bad := own.unreadable; bad != nil {
+		r.eprint(fmt.Sprintf("[adr-next] could not run: %s — %s", r.homeShown(bad.name), bad.why))
+		failed = true
+	}
 	for _, task := range b.stopped {
 		if task.Unreadable {
 			r.eprint(fmt.Sprintf("[adr-next] could not run: %s — %s", r.homeShown(task.Path), deref(task.StoppedBy)))

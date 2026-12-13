@@ -126,6 +126,25 @@ var (
 	goCheckedPackage = regexp.MustCompile(`^ok\s+\S+\s+(?:\d+(?:\.\d+)?s|\(cached\))(?:\s|$)`)
 )
 
+// Node's test count includes skipped and todo tests. Only a summary with
+// both scores observed as zero proves no work. Another package may have
+// scored tests in the same report. Accept both TAP and spec reporters.
+var (
+	nodeNoScore = regexp.MustCompile(`(?m)^(?:#|ℹ) tests [0-9]+\r?\n(?:(?:#|ℹ) suites [0-9]+\r?\n)?(?:#|ℹ) pass 0\r?\n(?:#|ℹ) fail 0\r?\n(?:(?:#|ℹ) cancelled [0-9]+\r?\n)?(?:#|ℹ) skipped [0-9]+\r?$`)
+	nodeScore   = regexp.MustCompile(`(?m)^(?:#|ℹ) (?:pass|fail) [1-9][0-9]*\r?$`)
+)
+
+// NodeTestScores reports zero and positive scores independently for mixed runs.
+func NodeTestScores(text string) (empty, scored bool) {
+	if !strings.Contains(text, "pass ") && !strings.Contains(text, "fail ") {
+		return false, false
+	}
+	if strings.Contains(text, "\x1b") {
+		text = checkANSI.ReplaceAllString(text, "")
+	}
+	return nodeNoScore.MatchString(text), nodeScore.MatchString(text)
+}
+
 // A suite may include packages without tests. A passing package in the same
 // report rules out an inference that the whole suite did no work.
 func checkRanNoTests(text, command string) bool {
@@ -143,7 +162,8 @@ func checkRanNoTests(text, command string) bool {
 			return true
 		}
 	}
-	if !checkZero.MatchString(text) || cargoNonzero.MatchString(text) {
+	empty, scored := NodeTestScores(text)
+	if scored || !empty && !checkZero.MatchString(text) || cargoNonzero.MatchString(text) {
 		return false
 	}
 	goCmd := goTestCmd.MatchString(command)

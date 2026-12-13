@@ -2,6 +2,7 @@ package hooks
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -320,6 +321,43 @@ func TestCheckCLITimeoutAndLeases(t *testing.T) {
 	}
 	if runtime.GOOS != "windows" && leasePID(float64(os.Getpid()), false) != "alive" {
 		t.Fatal("own process reported absent")
+	}
+}
+
+func TestCheckCLINodeScore(t *testing.T) {
+	for _, prefix := range []string{"# ", "ℹ "} {
+		skipped := prefix + strings.Join([]string{"tests 1", "suites 0", "pass 0", "fail 0", "cancelled 0", "skipped 1", "todo 0"}, "\r\n"+prefix)
+		scored := strings.Replace(strings.Replace(skipped, "skipped 1", "skipped 0", 1), "pass 0", "pass 1", 1)
+		for _, report := range []string{skipped, strings.ReplaceAll(skipped, prefix, "\x1b[34m"+prefix+"\x1b[0m")} {
+			if got := checkVerdict(0, report, "node --test"); got != "no-work" {
+				t.Errorf("skipped report returned %s: %q", got, report)
+			}
+		}
+		for _, report := range []string{skipped + "\n" + scored, scored + "\n" + skipped, "ok pkg 0.21s\n" + skipped, prefix + "skipped 1"} {
+			if got := checkVerdict(0, report, "node --test"); got != "passed" {
+				t.Errorf("misclassified a mixed or incomplete summary: %s: %q", got, report)
+			}
+		}
+	}
+}
+
+func TestCheckCLINodeAllSkipped(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("Node is needed for this runner fixture")
+	}
+	root := checkFixture(t, `{"check":"node --test --test-reporter=tap skip.test.mjs"}`)
+	checkPut(t, "skip.test.mjs", `import test from 'node:test'
+test.skip('not scored', () => {})
+`)
+	checkGit(t, "add", "skip.test.mjs")
+	checkRun(t, 0)         // The direct command returns the child's status.
+	var runner checkRunner // A test binary cannot dispatch its own qh-drift subcommand.
+	if got := runner.runCI(nil); got != 3 {
+		t.Fatalf("CI returned %d for an all-skipped suite, want 3", got)
+	}
+	rows := checkRows(t, root, "checks")
+	if len(rows) != 2 || checkEventName(rows[0]) != "check.no-work" || checkEventName(rows[1]) != "check.no-work" {
+		t.Fatalf("the skipped suite must run twice without certifying a pass: %s", checkGet(t, filepath.Join(stateDir(root), "checks.jsonl")))
 	}
 }
 

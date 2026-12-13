@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -198,6 +199,60 @@ func TestReproduceRefusesInvalidClaims(t *testing.T) {
 	}
 }
 
+func TestReproduceOnlyVisibleClaims(t *testing.T) {
+	const probe = `if [ "$REPLAY_PROBE" = yes ]; then echo unexpected > .git/ran; fi`
+	path := fixture(t, probe)
+	t.Setenv("REPLAY_PROBE", "no")
+	const cmd = `printf '%s\n' '<!--literal-->'
+test -n '<!--'`
+	visible := filepath.Join(filepath.Dir(path), "T2-visible.md")
+	put(t, visible, taskText(cmd))
+	repo(t)
+	invoke(t, 0, path)
+	invoke(t, 0, visible)
+	original := read(t, path)
+	log, _ := section(original, verificationLog)
+	cases := []struct{ name, hide string }{
+		{"Acceptance heading", "## Acceptance"},
+		{"shell fence", "```bash\n" + probe + "\n```"},
+		{"Verification Log heading", "## Verification Log"},
+		{"claim", log[0]},
+	}
+	hiddenPath := func(i int) string { return filepath.Join(filepath.Dir(path), fmt.Sprintf("T%d-hidden.md", i+3)) }
+	for i, tc := range cases {
+		put(t, hiddenPath(i), strings.Replace(original, tc.hide, "<!--\n"+tc.hide+"\n-->", 1))
+	}
+	// Hidden examples before a real fence must not shadow it. Comment
+	// markers inside the real fence and its logged command are literal.
+	task := read(t, visible)
+	visibleLog, _ := section(task, verificationLog)
+	example := "<!--\n## Acceptance\n```bash\n" + probe + "\n```\n## Verification Log\n-->\n"
+	put(t, visible, strings.Replace(task, "## Acceptance\n", "## Acceptance\n"+example, 1))
+	reproductionGit(t, "add", ".")
+	reproductionGit(t, "commit", "-qm", "commented claims and a visible claim")
+	clone := t.TempDir()
+	reproductionGit(t, "clone", "--quiet", "--no-local", ".", clone)
+	t.Chdir(clone)
+	t.Setenv("REPLAY_PROBE", "yes")
+	for i, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Cleanup(func() {
+				probePath := filepath.Join(".git", "ran")
+				if _, err := os.Stat(probePath); !os.IsNotExist(err) {
+					t.Error("ran a command without visible evidence")
+					os.Remove(probePath)
+				}
+			})
+			if r := reproduce(t, hiddenPath(i), 4, "unproven"); r["exit"] != nil || r["row_sha256"] != nil {
+				t.Fatal(r)
+			}
+		})
+	}
+	if r := reproduce(t, visible, 0, "reproduced"); r["acceptance_sha256"] != hash(cmd) || r["row_sha256"] != hash(visibleLog[0]) {
+		t.Fatal(r)
+	}
+}
+
 func TestReproduceSeparatesOutputStreams(t *testing.T) {
 	path := fixture(t, `printf progress
 if [ "$REPLAY_PROBE" = empty ]; then echo 'no tests ran' >&2; fi`)
@@ -211,6 +266,25 @@ if [ "$REPLAY_PROBE" = empty ]; then echo 'no tests ran' >&2; fi`)
 	}
 }
 
+func TestReproduceNodeAllSkipped(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("Node is needed for this runner fixture")
+	}
+	path := fixture(t, "node --test --test-reporter=spec choice.test.mjs")
+	put(t, "choice.test.mjs", `import test from 'node:test'
+test('choice', {skip: process.env.QH_SKIP_CHOICE === '1'}, () => {})
+`)
+	repo(t)
+	t.Setenv("QH_SKIP_CHOICE", "0")
+	invoke(t, 0, path)
+	reproductionGit(t, "commit", "-qam", "claim")
+	t.Setenv("QH_SKIP_CHOICE", "1")
+	if r := reproduce(t, path, 1, "failed"); r["exit"] != float64(0) || !strings.Contains(fmt.Sprint(r["reason"]), "scored no tests") {
+		t.Fatal(r)
+	}
+	require(t, invoke(t, 1, path), "scored NO tests")
+}
+
 func TestNodeEmptyScore(t *testing.T) {
 	// Node 24, --test-isolation=none --test-name-pattern with no matches.
 	for _, prefix := range []string{"# ", "ℹ "} {
@@ -218,8 +292,12 @@ func TestNodeEmptyScore(t *testing.T) {
 		if !scoredNothing(zero) {
 			t.Errorf("accepted an empty test selection: %q", zero)
 		}
+		skipped := prefix + strings.Join([]string{"tests 2", "suites 0", "pass 0", "fail 0", "cancelled 0", "skipped 1", "todo 1"}, "\n"+prefix)
+		if !scoredNothing(skipped) || scoredNothing(prefix+"pass 0\n"+prefix+"fail 0") {
+			t.Errorf("incorrect classification of skipped or incomplete summary: %q", skipped)
+		}
 		for _, score := range []string{"pass 3", "fail 1"} {
-			if scoredNothing(zero + prefix + score + "\n") {
+			if scoredNothing(skipped+"\n"+prefix+score+"\n") || scoredNothing(zero+prefix+score+"\n") {
 				t.Errorf("lost another package's actual score: %q", score)
 			}
 		}

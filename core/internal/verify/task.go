@@ -123,6 +123,10 @@ func (v *run) readTask() int {
 		return v.couldNotRead(v.task, err)
 	}
 	v.text = decode(data)
+	return v.validateTask()
+}
+
+func (v *run) validateTask() int {
 	duplicate := grammar.RepeatedHeadings(grammar.RepeatedHeadingsIn{Text: v.text}).Headings
 	if len(duplicate) > 0 {
 		heading, verb := "heading", "appears"

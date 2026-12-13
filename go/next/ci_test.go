@@ -140,3 +140,43 @@ func TestCIExplicitRecordText(t *testing.T) {
 		}
 	}
 }
+
+func TestCIIndirectOwnerText(t *testing.T) {
+	root := scanRoot(t)
+	const name = "ADR-001-control"
+	tasks := scanTask(t, root, name)
+	if err := os.WriteFile(filepath.Join(tasks, "T1-active.md"), []byte("# T1: Test\n\n## Acceptance\n\n```bash\ntrue\n```\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	record := filepath.Join(root, name+".md")
+	for _, tc := range []struct {
+		state string
+		body  string
+		want  int
+	}{
+		{"accepted", "# ADR-001: Gate\n\n**Status:** Accepted\n", 0},
+		{"no status", "# ADR-001: Gate\n", 0},
+		{"binary", "# ADR-001: Gate\x00\n", 4},
+		{"absent", "", 0},
+	} {
+		if tc.body == "" {
+			if err := os.Remove(record); err != nil {
+				t.Fatal(err)
+			}
+		} else if err := os.WriteFile(record, []byte(tc.body), 0600); err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range []string{tasks, root} {
+			for _, args := range [][]string{{path}, {path, "--json"}} {
+				in := MainIn{Env: corpus.Real{}, Args: args}
+				direct, ci := Main(in), CI(in)
+				if direct.Code != 0 || ci.Code != tc.want || ci.Stdout == "" || ci.Stdout != direct.Stdout {
+					t.Errorf("%s owner %q: direct %d, CI %d, want %d with original report", tc.state, args, direct.Code, ci.Code, tc.want)
+				}
+				if tc.want == 4 && !strings.Contains(ci.Stderr, "NUL") {
+					t.Errorf("%q: missing unreadable owner reason in %q", args, ci.Stderr)
+				}
+			}
+		}
+	}
+}

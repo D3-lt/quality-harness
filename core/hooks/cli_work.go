@@ -2,7 +2,9 @@ package hooks
 
 import (
 	"fmt"
+	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -13,25 +15,32 @@ type workStage struct {
 	When   string `json:"when"`
 	Remedy string `json:"remedy,omitempty"`
 	why    string
+	core   string
 }
 
 var workStages = []workStage{
 	{ID: "adr-verify", Entry: "adr-verify <task file>", When: "a task is marked done, or claims passing work, with no tool-written exit-0 entry",
 		why: "The corpus's whole claim is that `done` means a tool wrote the evidence. This is the stage no skill description claimed, and the one an eval caught firing nothing."},
 	{ID: "adr-execute", Entry: "/quality-harness:adr-execute <adr>", When: "an Accepted ADR has tasks that are ready and not yet done",
-		why: "The decision is made and the work is not. Execute it task by task."},
+		core: "implement a ready task, then run adr-verify <task file>",
+		why:  "The decision is made and the work is not. Execute it task by task."},
 	{ID: "adr-retire", Entry: "/quality-harness:adr-retire", When: "a record is Superseded or Withdrawn but still sits in the active corpus",
-		why: "A retired decision left active still governs, and adr-context will hand it to whoever edits those files next."},
+		core: "review retired decisions for archiving",
+		why:  "A retired decision left active still governs, and adr-context will hand it to whoever edits those files next."},
 	{ID: "arch-write", Entry: "/quality-harness:arch-write", When: "a structural decision lands and the repository has no architecture document — judged by the work skill's class D; this reader cannot tell a structural record from any other, so it never selects this stage itself",
-		why: "A structural decision with no map to change is a map nobody will write later."},
+		core: "update the architecture document",
+		why:  "A structural decision with no map to change is a map nobody will write later."},
 	{ID: "adr-write", Entry: "/quality-harness:adr-write", When: "a spec is Ready-for-ADR and no record Covers its facts",
-		why: "Requirements are settled and nothing has decided how to meet them."},
+		core: "draft an ADR for the uncovered requirements",
+		why:  "Requirements are settled and nothing has decided how to meet them."},
 	{ID: "adr-write-no-tasks", Entry: "/quality-harness:adr-write", When: "accepted records have no task files",
-		why: "The records are classified and there is no task inventory to execute."},
+		core: "add tasks to the accepted ADR",
+		why:  "The records are classified and there is no task inventory to execute."},
 	{ID: "core", Entry: "verify or execute the current work", When: "no QH corpus is in use",
 		why: "Claim verification does not require a decision corpus."},
 	{ID: "spec-write", Entry: "/quality-harness:spec-write", When: "the work is not yet decided",
-		why: "Nothing downstream can be verified against requirements nobody wrote."},
+		core: "write down the requirements",
+		why:  "Nothing downstream can be verified against requirements nobody wrote."},
 }
 
 type workState struct {
@@ -62,6 +71,7 @@ type workState struct {
 	Layer               string       `json:"layer,omitempty"`
 	Stages              []workStage  `json:"stages"`
 	usesLog             bool
+	coreOnly            bool
 	relock              []string
 }
 
@@ -107,6 +117,18 @@ func workObserve(root string, listing []string, run workNextRun) workState {
 		Unbacked: []string{}, Ready: []string{}, NotYetDecided: []string{}, Retirable: []string{},
 		ReadinessUnproven: []string{}, Ownerless: []string{}, LockUnreadable: []string{}, UnmarkedArchives: []string{},
 		ReadyButClaimedDone: []string{}, NestedSpecs: []string{}, Uncovered: []string{}, UnprovenSpecs: []string{},
+	}
+	// Both profiles use this binary. Keep stage IDs stable, but only offer
+	// slash commands when the installed bundle includes the skills.
+	bundle := pluginRoot()
+	if exists(filepath.Join(bundle, ".claude-plugin", "bundle.json")) && !exists(filepath.Join(bundle, "skills")) {
+		state.coreOnly = true
+		state.Stages = slices.Clone(workStages)
+		for i, stage := range state.Stages {
+			if stage.core != "" {
+				state.Stages[i].Entry = stage.core
+			}
+		}
 	}
 	if state.Look == "ok" && (len(files.aliases) > 0 || len(dangling) > 0 || len(failed) > 0) {
 		state.Look = "PARTIAL"
@@ -176,7 +198,7 @@ func workObserve(root string, listing []string, run workNextRun) workState {
 		if next == "core" {
 			state.Layer = "core"
 		}
-		for _, stage := range workStages {
+		for _, stage := range state.Stages {
 			if stage.ID != next {
 				continue
 			}

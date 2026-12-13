@@ -26,8 +26,8 @@
       "tests": [
         "tests/installed.test.mjs"
       ],
-      "from": "      .map(entry => `installed ${version} is missing ${entry}, which every release ships`),",
-      "to": "      .map(entry => `an installed copy is missing ${entry}, which every release ships`),",
+      "from": "      .map(entry => `installed ${version} is missing ${entry}, required by this profile`),",
+      "to": "      .map(entry => `an installed copy is missing ${entry}, required by this profile`),",
       "only": "^(?:an absent install is UNRUN, not a pass and not a finding)$"
     },
     {
@@ -39,6 +39,46 @@
       "from": "    .filter(name => !/^---\\r?\\n[\\s\\S]*?\\r?\\n---/.test(readFileSync(join(directory, name), 'utf8')))",
       "to": "    .filter(() => false)",
       "only": "^(?:an absent install is UNRUN, not a pass and not a finding)$"
+    },
+    {
+      "label": "installed: the guard registration identifies Core",
+      "file": "tests/installed.test.mjs",
+      "tests": [
+        "tests/installed.test.mjs"
+      ],
+      "from": "args[3] === '--guards'",
+      "to": "false",
+      "only": "^the installed profile follows the guard registration and checks native launcher pairs$"
+    },
+    {
+      "label": "installed: missing native launcher is a finding",
+      "file": "tests/installed.test.mjs",
+      "tests": [
+        "tests/installed.test.mjs"
+      ],
+      "from": "  for (const name of required) {",
+      "to": "  for (const name of []) {",
+      "only": "^the installed profile follows the guard registration and checks native launcher pairs$"
+    },
+    {
+      "label": "installed: missing native Windows companion is a finding",
+      "file": "tests/installed.test.mjs",
+      "tests": [
+        "tests/installed.test.mjs"
+      ],
+      "from": "assert.ok(files.includes(name + '.cmd'),",
+      "to": "assert.ok(true,",
+      "only": "^the installed profile follows the guard registration and checks native launcher pairs$"
+    },
+    {
+      "label": "installed: a native launcher must identify its version",
+      "file": "tests/installed.test.mjs",
+      "tests": [
+        "tests/installed.test.mjs"
+      ],
+      "from": "assert.ok(matches,",
+      "to": "assert.ok(true,",
+      "only": "^the installed profile follows the guard registration and checks native launcher pairs$"
     }
   ]
 }

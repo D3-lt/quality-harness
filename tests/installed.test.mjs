@@ -8,13 +8,16 @@
 // It never writes to the installed copy. A test that repaired what it found would
 // make a green run depend on having damaged something.
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { runPython } from '../scripts/python-interpreter.mjs'
 import { checkWorkflowSource } from '../plugin/scripts/workflow-parse.mjs'
+import { testBash } from './helpers/bash.mjs'
+import { remove } from './helpers/remove.mjs'
 
 const testDir = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(testDir, '..')
@@ -25,9 +28,10 @@ const LOCATOR = join(repoRoot, 'plugin', 'bin', 'qh-root')
 // Named INDEPENDENTLY of what the install happens to hold. Deriving the
 // expectation from the tree being checked passes against any tree at all, which
 // is this repository's own signature defect (ADR-003, ADR-006) and is called out
-// in tests/package.test.mjs for the same reason. Version-independent on purpose:
-// every one of these has shipped since long before any install a developer has.
-const FLOOR = ['.claude-plugin/plugin.json', 'bin', 'hooks', 'scripts', 'skills', 'templates', 'workflows']
+// in tests/package.test.mjs for the same reason.
+const COMMON = ['.claude-plugin/plugin.json', 'bin', 'hooks', 'scripts']
+const FULL_ONLY = ['skills', 'templates', 'workflows']
+const FLOOR = [...COMMON, ...FULL_ONLY]
 const WITHHELD = ['tests', 'docs', '.github', '.claude-plugin/marketplace.json']
 
 /**
@@ -57,6 +61,33 @@ function locate(run) {
   return { status: 'FOUND', root, version: root.split(/[\\/]/).filter(Boolean).pop() }
 }
 
+// Both profiles share a version. Only Core registers the single guards-only
+// event. Missing skills alone must never reclassify a damaged Full install.
+function guardsOnly(hooks) {
+  const groups = hooks.PreToolUse
+  const args = groups?.[0]?.hooks?.[0]?.args
+  return Object.keys(hooks).length === 1 && groups?.length === 1 && groups[0].hooks.length === 1
+    && args?.length === 4 && args[0] === '${CLAUDE_PLUGIN_ROOT}/scripts/qh-hook.sh'
+    && args[1] === 'hook' && args[2] === 'PreToolUse' && args[3] === '--guards'
+}
+
+function checkNative(files, core, version, probe) {
+  const required = ['qh', 'adr-lint', 'adr-next', 'adr-verify', 'qh-check']
+  if (!core) required.push('adr', 'qh-root', 'qh-mcp')
+  for (const name of required) {
+    assert.ok(files.includes(name), `${version}: missing launcher ${name}`)
+  }
+  for (const name of files.filter(name => !name.endsWith('.cmd'))) {
+    assert.ok(files.includes(name + '.cmd'), `${version}: missing launcher ${name}.cmd`)
+    // The adr dispatcher prints usage. The standalone gates identify themselves.
+    const run = probe(name, name === 'adr' ? '--help' : '--version')
+    assert.equal(run.status, 0, `${version}: ${name} failed to start: ${run.error ?? run.stderr}`)
+    const prefix = name === 'adr' ? 'adr ' : name + ' ' + version + ' ('
+    const matches = name === 'qh' ? run.stdout.trim() === 'qh version ' + version : run.stdout.startsWith(prefix)
+    assert.ok(matches, `${version}: unexpected ${name} identity: ${run.stdout.slice(0, 120)}`)
+  }
+}
+
 /**
  * What the installed tree is missing, is leaking, and is merely behind on.
  *
@@ -65,15 +96,17 @@ function locate(run) {
  * note is release lag, which is `qh-doctor`'s and `sync-standalone`'s question
  * and would be a second answer to it here (ADR-005, ADR-030 Primitives Audit).
  */
-function surfaceReport({ version, present, checkoutShips }) {
+function surfaceReport({ version, present, checkoutShips, core = false, native = false }) {
   const held = new Set(present)
+  const required = core ? [...COMMON, 'native'] : FLOOR
+  const withheld = core ? [...WITHHELD, ...FULL_ONLY, 'agents', 'evals', 'lib'] : WITHHELD
   const findings = [
-    ...FLOOR.filter(entry => !held.has(entry))
-      .map(entry => `installed ${version} is missing ${entry}, which every release ships`),
-    ...WITHHELD.filter(entry => held.has(entry))
-      .map(entry => `installed ${version} carries ${entry}, which ADR-008 withholds from the plugin`),
+    ...required.filter(entry => !held.has(entry))
+      .map(entry => `installed ${version} is missing ${entry}, required by this profile`),
+    ...withheld.filter(entry => held.has(entry))
+      .map(entry => `installed ${version} carries ${entry}, which is excluded from this profile`),
   ]
-  const notes = checkoutShips.filter(entry => !held.has(entry) && !WITHHELD.includes(entry))
+  const notes = checkoutShips.filter(entry => !held.has(entry) && !withheld.includes(entry) && !(native && entry === 'lib'))
     .map(entry => `the checkout ships ${entry} and installed ${version} does not`
       + ` — release lag, not a defect of the install`)
   return { findings, notes }
@@ -166,12 +199,43 @@ test('an absent install is UNRUN, not a pass and not a finding', () => {
   assert.equal(bad.length, 1, `only the unparseable definition is a finding: ${bad}`)
   assert.match(bad[0], /qh-bad\.md/)
   assert.match(bad[0], /2\.59\.0/, 'every finding names the version it was measured against')
-  rmSync(fixture, { recursive: true, force: true })
+  remove(fixture)
 
   const lagging = surfaceReport({ version: '2.59.0', present: FLOOR, checkoutShips: [...FLOOR, 'agents'] })
   assert.deepEqual(lagging.findings, [], 'release lag is not a defect of the install')
   assert.ok(lagging.notes.some(line => line.includes('agents') && line.includes('2.59.0')),
     `the lag is reported, naming the version: ${lagging.notes}`)
+})
+
+test('the installed profile follows the guard registration and checks native launcher pairs', () => {
+  const version = '5.0.0'
+  const registration = (...args) => ({ PreToolUse: [{ hooks: [{ args }] }] })
+  const command = ['${CLAUDE_PLUGIN_ROOT}/scripts/qh-hook.sh', 'hook', 'PreToolUse']
+  const core = guardsOnly(registration(...command, '--guards'))
+  assert.equal(core, true)
+  const full = guardsOnly(registration(...command))
+  assert.equal(full, false)
+  assert.equal(guardsOnly(registration('--guards')), false)
+  const present = ['.claude-plugin/plugin.json', 'bin', 'hooks', 'scripts', 'native']
+  const profile = { version, present, checkoutShips: [...FLOOR, 'lib', 'agents'], core }
+  assert.deepEqual(surfaceReport(profile), { findings: [], notes: [] })
+  assert.match(surfaceReport({ ...profile, core: full }).findings.join(' '), /skills/)
+  assert.match(surfaceReport({ ...profile, present: [...present, 'tests'] }).findings.join(' '), /tests/)
+  assert.match(surfaceReport({ ...profile, present: [...present, 'skills'] }).findings.join(' '), /skills/)
+
+  const files = ['qh', 'adr-lint', 'adr-next', 'adr-verify', 'qh-check'].flatMap(name => [name, name + '.cmd'])
+  const probe = (name, flag) => {
+    assert.equal(flag, '--version')
+    return { status: 0, stdout: name === 'qh' ? 'qh version 5.0.0' : name + ' 5.0.0 (root)' }
+  }
+  checkNative(files, core, version, probe)
+  for (const missing of ['adr-next', 'qh.cmd']) {
+    assert.throws(() => checkNative(files.filter(name => name !== missing), core, version, probe), { message: new RegExp(missing) })
+  }
+  assert.throws(() => checkNative(files, full, version, probe), /adr/)
+  assert.throws(() => checkNative(files, core, '5.0.1', probe), /5\.0\.1/)
+  assert.throws(() => checkNative(files, core, version, () => ({ status: 0, stdout: 'qh version 5.0.01' })), /qh identity/)
+  assert.throws(() => checkNative(files, core, version, () => ({ status: 1, stderr: 'damaged binary' })), /damaged binary/)
 })
 
 test('every shipped surface is reachable from the installed plugin', () => {
@@ -182,7 +246,7 @@ test('every shipped surface is reachable from the installed plugin', () => {
     console.log(`UNRUN: ${install.reason}`)
     return
   }
-  const { root, version } = install
+  const { root } = install
   const present = readdirSync(root, { withFileTypes: true })
     .filter(entry => entry.isDirectory() || entry.isFile()).map(entry => entry.name)
     .concat(existsSync(join(root, '.claude-plugin', 'plugin.json')) ? ['.claude-plugin/plugin.json'] : [])
@@ -190,23 +254,30 @@ test('every shipped surface is reachable from the installed plugin', () => {
 
   const checkoutShips = readdirSync(join(repoRoot, 'plugin'), { withFileTypes: true })
     .filter(entry => entry.isDirectory()).map(entry => entry.name)
-  const report = surfaceReport({ version, present, checkoutShips })
+  const files = readdirSync(join(root, 'bin'), { withFileTypes: true })
+    .filter(entry => entry.isFile()).map(entry => entry.name)
+  const core = guardsOnly(JSON.parse(readFileSync(join(root, 'hooks', 'hooks.json'), 'utf8')).hooks)
+  const native = core || files.includes('qh') || files.includes('qh.cmd') || files.includes('adr')
+  const version = JSON.parse(readFileSync(join(root, '.claude-plugin', 'plugin.json'), 'utf8')).version
+  const report = surfaceReport({ version, present, checkoutShips, core, native })
   for (const note of report.notes) console.log(`NOTE: ${note}`)
   assert.deepEqual(report.findings, [], report.findings.join('\n'))
 
-  // A gate is reachable when its interpreter STARTS and its module IMPORTS. Not
-  // an exit code: measured 2026-09-04, `--help` exits 1 from adr-lint and 2 from
-  // adr-verify, so a status assertion would encode a per-gate quirk rather than
-  // reachability. Spawned through runPython, never a bare `python3` — CLAUDE.md
-  // §7's WindowsApps alias and the un-exec'able `#!` are both live there.
-  const gates = readdirSync(join(root, 'bin'), { withFileTypes: true })
-    .filter(entry => entry.isFile() && !entry.name.endsWith('.cmd')).map(entry => entry.name)
-  assert.ok(gates.length > 5, `${version}: the sweep must have found real gates, read ${gates.length}`)
-  for (const gate of gates) {
-    const run = runPython([join(root, 'bin', gate), '--help'], { encoding: 'utf8' })
-    assert.notEqual(run.status, null, `${version}: ${gate} did not start at all`)
-    assert.doesNotMatch(run.stderr ?? '', /Traceback \(most recent call last\)|SyntaxError|ModuleNotFoundError/,
-      `${version}: ${gate} is installed but does not import: ${(run.stderr ?? '').slice(0, 400)}`)
+  if (native) {
+    checkNative(files, core, version, (name, flag) =>
+      spawnSync(testBash(), [join(root, 'bin', name), flag], { encoding: 'utf8', windowsHide: true, timeout: 30_000 }))
+    if (core) return
+  } else {
+    // Older Python gates return different statuses for --help. Check that they
+    // start and import, as in the original ADR-030 reachability check.
+    const gates = files.filter(name => !name.endsWith('.cmd'))
+    assert.ok(gates.length > 5, `${version}: the sweep must have found real gates, read ${gates.length}`)
+    for (const gate of gates) {
+      const run = runPython([join(root, 'bin', gate), '--help'], { encoding: 'utf8' })
+      assert.notEqual(run.status, null, `${version}: ${gate} did not start at all`)
+      assert.doesNotMatch(run.stderr ?? '', /Traceback \(most recent call last\)|SyntaxError|ModuleNotFoundError/,
+        `${version}: ${gate} is installed but does not import: ${(run.stderr ?? '').slice(0, 400)}`)
+    }
   }
 
   const skills = readdirSync(join(root, 'skills'), { withFileTypes: true })

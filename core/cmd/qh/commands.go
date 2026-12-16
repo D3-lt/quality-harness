@@ -71,6 +71,9 @@ const ciHelp = `usage: qh ci <gate> [arguments]
   3 unproven evidence or no work
   4 could not run, read an input or finish the check
 
+For a numbered corpus, qh ci adr-next docs/adr --brief returns a summary.
+Use qh ci adr-next docs/adr --task ADR-112/T1 to inspect one task.
+
 Use one adr-lint record or one adr-next target. The record gates also accept
 adr-debt, adr-judge, adr-retire-check, arch-lint, postmortem-verify and
 spec-verify. Use qh-root to check for an installation. For project commands:

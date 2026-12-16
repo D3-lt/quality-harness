@@ -12,12 +12,13 @@ import (
 )
 
 // Validation: every distinct input is asked again, of the process itself (Real, no cache), concurrently; a Recorded
-// set stands only when each of its inputs answers what it answered when it was Recorded. Two kinds are asked more
-// cheaply, with the same answer:
+// set stands only when each of its inputs answers what it answered when it was Recorded. Some Git queries can be
+// asked more cheaply with the same answer:
 //   - `git show HEAD:<path>` answers from HEAD's tree alone: while the tree is the one the set Recorded, its answer
 //     stands; when the tree moved, each is asked again.
 //   - `git check-ignore` answers each path on its own: the calls with one directory and one argument list are asked
 //     as one call over the union of their paths, and each call's answer is rebuilt from the per-path records.
+//   - Literal lock path queries share bounded ls-files calls, retaining their individual answers.
 
 func Valid(inputs []Recorded, run map[ID]string, now map[ID]string, shows *Shows) bool {
 	treeKept := map[string]bool{} // dir -> HEAD's tree is the one this entry Recorded
@@ -96,6 +97,7 @@ func Ask(todo map[ID]Recorded) map[ID]string {
 		}
 		ids = append(ids, id)
 	}
+	locks := planLocks(corpus.Real{}, ids)
 	vals := make([]string, len(ids))
 	var mu sync.Mutex
 	var wg sync.WaitGroup
@@ -107,6 +109,8 @@ func Ask(todo map[ID]Recorded) map[ID]string {
 			for i := range next {
 				if n := todo[ids[i]]; n.Sig != "" && StatSig(n.ID.Key) == n.Sig {
 					vals[i] = n.Val // the file is the one that was read: same size, mtime, ctime, inode
+				} else if out, ok := locks.get(ids[i]); ok {
+					vals[i] = ValGit(out, nil)
 				} else {
 					vals[i] = CurrentVal(ids[i])
 				}

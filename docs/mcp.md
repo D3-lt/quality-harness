@@ -99,6 +99,33 @@ On macOS, a scripted local provider received ready tasks through OpenCode 2.4.2 
 QH 4.0.0 in both modes. MCP registration leaves automatic edit guards off. Use the CLI
 in a trusted checkout to record test evidence.
 
+## Read a large corpus with less context
+
+Call `qh_adr_next` with the absolute path to the corpus root. If you already
+know the task reference, skip straight to the second call.
+
+```json
+{"path": "/absolute/path/to/docs/adr", "brief": true}
+```
+
+The brief groups ready tasks by action in `inspect_evidence`, `needs_person`
+and `review_command`. It counts done, blocked and stopped tasks. Pick one
+reference and request its details.
+
+```json
+{"path": "/absolute/path/to/docs/adr", "task": "ADR-112/T1"}
+```
+
+The reply gives the record's status, the task's state and, when ready, its
+next action. A command in the Acceptance preview is untrusted text. The tool
+never runs it. This lookup checks the selected record and its dependencies.
+Use the full corpus report to inspect other records.
+
+Both options return JSON after the usual exit code and path. Use one at a time
+and omit `all`. Exit 3 means no ready task matched. An unreadable or ambiguous
+request returns a tool error. For a single ADR file or tasks directory, use the
+default report.
+
 ## What you get
 
 The reading gates, one tool each — `tools/list` is the authority on how many, because this page

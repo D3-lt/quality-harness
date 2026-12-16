@@ -8,21 +8,23 @@ import (
 // CI keeps the single query's report but distinguishes invocation errors,
 // no work and incomplete reads. It never needs a second query or JSON mode.
 func CI(in MainIn) (out MainOut) {
-	const usage = "usage: qh ci adr-next PATH [--all] [--json]\n"
-	paths := 0
-	for _, arg := range in.Args {
-		switch {
-		case arg == "--all" || arg == "--json":
-		case strings.HasPrefix(arg, "-"):
-			return MainOut{Stderr: fmt.Sprintf("qh ci adr-next: unsupported option: %q\n", arg), Code: 2}
-		case arg == "":
-			return MainOut{Stderr: usage, Code: 2}
-		default:
-			paths++
+	if !compactRequest(in.Args) {
+		const usage = "usage: qh ci adr-next PATH [--all] [--json]\n"
+		paths := 0
+		for _, arg := range in.Args {
+			switch {
+			case arg == "--all" || arg == "--json":
+			case strings.HasPrefix(arg, "-"):
+				return MainOut{Stderr: fmt.Sprintf("qh ci adr-next: unsupported option: %q\n", arg), Code: 2}
+			case arg == "":
+				return MainOut{Stderr: usage, Code: 2}
+			default:
+				paths++
+			}
 		}
-	}
-	if paths != 1 {
-		return MainOut{Stderr: usage, Code: 2}
+		if paths != 1 {
+			return MainOut{Stderr: usage, Code: 2}
+		}
 	}
 	defer func() {
 		if p := recover(); p != nil {

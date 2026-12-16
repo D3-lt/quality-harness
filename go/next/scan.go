@@ -88,7 +88,7 @@ func (r *run) indexDirs(root string) *trackedDirs {
 			dirs.locks = append(dirs.locks, strings.Clone(item))
 			continue
 		}
-		if pyLower(filepath.Ext(pastMD(item))) != ".md" {
+		if !strings.EqualFold(filepath.Ext(pastMD(item)), ".md") {
 			continue
 		}
 		dir, name := ".", item
@@ -160,7 +160,6 @@ func (r *run) scannedNames(root, dir string) ([]string, bool) {
 	if index.world.Run == nil {
 		index.world = r.world(root)
 		index.world.Corpus.ObserveIndex(corpus.ObserveIndexIn{Root: index.world.Root, Paths: index.locks})
-		index.locks = nil
 	} else {
 		r.worldMu.Lock()
 		r.worlds[root] = index.world

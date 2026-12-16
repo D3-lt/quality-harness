@@ -51,14 +51,16 @@ func (r *run) foreignState(pointer, corpusDir string) string {
 			if len(grammar.ConflictMarkers(grammar.ConflictMarkersIn{Text: text}).Lines) > 0 {
 				return "unknown"
 			}
-			a := acceptance(text)
+			if terminal, _ := statusStops(text); terminal != nil {
+				return "pending"
+			}
+			if _, foreign := foreignStop(text, number, true); foreign {
+				return "pending"
+			}
+			a := readEvidence(text)
 			root := r.gitRoot(tasks)
-			if _, t := terminalStop(text); !t {
-				if _, f := foreignStop(text, number, true); !f {
-					if _, h := r.humanStop(text, root); !h && r.isDone(declPath, text, a, root) {
-						return "done"
-					}
-				}
+			if _, stop := r.humanStop(a, root); !stop && r.isDone(declPath, text, a, root) {
+				return "done"
 			}
 			return "pending"
 		}

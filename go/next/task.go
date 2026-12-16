@@ -87,14 +87,31 @@ func (r *run) shaFits(row, root string) bool {
 	return rows.ShaFits(in).Fits
 }
 
-// section is sections_of(text).get(name): its lines, and whether it is there.
-func section(text, name string) ([]string, bool) {
-	for _, s := range grammar.SectionsOf(grammar.SectionsOfIn{Text: text}).Sections {
-		if s.Heading == name {
-			return s.Lines, true
+// All evidence checks on a task share one fence-aware scan. The last occurrence
+// of a repeated heading wins, as in grammar.SectionsOf.
+type taskEvidence struct {
+	acceptanceOut
+	lines, vlog []string
+	present     bool
+	unreadable  *string
+}
+
+func readEvidence(text string) taskEvidence {
+	var e taskEvidence
+	scan := grammar.Scan(grammar.ScanIn{Text: text})
+	for _, section := range scan.Sections {
+		switch section.Heading {
+		case "Acceptance":
+			e.lines, e.present = section.Lines, true
+		case "Verification Log":
+			e.vlog = section.Lines
 		}
 	}
-	return nil, false
+	e.acceptanceOut = acceptance(e.lines)
+	if scan.Open {
+		e.unreadable = ptr(fmt.Sprintf("has a code fence opened at line %d (%s) that never closes, so its Acceptance and Verification Log could not be read; close the fence", scan.OpenLine, pyStrip(scan.OpenOpener)))
+	}
+	return e
 }
 
 // logRows is "\n".join(lines).split("\n"): no lines is one empty line.
@@ -107,6 +124,9 @@ func logRows(lines []string) []string {
 
 // headerVal is header_val: the stripped value, "" for None.
 func headerVal(text, name string) string {
+	if !strings.Contains(text, name) {
+		return ""
+	}
 	return grammar.HeaderVal(grammar.HeaderValIn{Text: text, Name: name}).Value
 }
 
@@ -126,6 +146,9 @@ func in(list []string, s string) bool {
 
 // taskStatus is task_status: the task's own Status word, lowercased, from its header block; false for None.
 func taskStatus(text string) (string, bool) {
+	if !strings.Contains(text, "Status") {
+		return "", false
+	}
 	m := statusLine.FindStringSubmatch(strings.Join(grammar.HeaderLines(grammar.HeaderLinesIn{Text: text}).Lines, "\n"))
 	if m == nil {
 		return "", false
@@ -163,25 +186,18 @@ func acceptanceStop(text string) (string, bool) {
 	return "it has no `## Acceptance` section, so nothing can prove it done and it is not offered as ready; adr-lint names what a task file needs", true
 }
 
-// terminalStop is terminal_stop: why the task's own Status says it will never be built.
-func terminalStop(text string) (string, bool) {
+// A terminal status also overrides completion. An unknown status only stops
+// a task without proof, so preserve both decisions from the same header.
+func statusStops(text string) (terminal, stopped *string) {
 	status, first, ok := statusWords(text)
 	if ok && (in(terminalStatuses, status) || in(terminalStatuses, first)) {
-		return fmt.Sprintf("its own **Status:** says `%s` — %s", first, status), true
+		why := ptr(fmt.Sprintf("its own **Status:** says `%s` — %s", first, status))
+		return why, why
 	}
-	return "", false
-}
-
-// statusStop is status_stop: a terminal status, or one this router does not recognise.
-func statusStop(text string) (string, bool) {
-	if t, ok := terminalStop(text); ok {
-		return t, true
-	}
-	status, first, ok := statusWords(text)
 	if !ok || in(buildableStatuses, status) || in(buildableStatuses, first) {
-		return "", false
+		return nil, nil
 	}
-	return fmt.Sprintf("its own **Status:** reads `%s`, which this router does not recognise — it is not offered as ready, because an unknown status is not evidence that the work is wanted", status), true
+	return nil, ptr(fmt.Sprintf("its own **Status:** reads `%s`, which this router does not recognise — it is not offered as ready, because an unknown status is not evidence that the work is wanted", status))
 }
 
 // acceptanceOut is acceptance(text): the fence (or None), its first command line ("human-observed" or None without a
@@ -193,8 +209,7 @@ type acceptanceOut struct {
 
 func (a acceptanceOut) human() bool { return a.hasFirst && a.first == "human-observed" }
 
-func acceptance(text string) acceptanceOut {
-	lines, _ := section(text, "Acceptance")
+func acceptance(lines []string) acceptanceOut {
 	body := strings.Join(lines, "\n")
 	raw := grammar.AcceptanceFence(grammar.AcceptanceFenceIn{Text: body})
 	if !raw.Found {
@@ -236,8 +251,7 @@ func digestRow(line string) rows.MatchOut {
 }
 
 // isDone is is_done: tool-written evidence only.
-func (r *run) isDone(path, text string, a acceptanceOut, root string) bool {
-	vlog, _ := section(text, "Verification Log")
+func (r *run) isDone(path, text string, a taskEvidence, root string) bool {
 	wantLegacy, haveLegacy := "", false
 	if a.hasFence && a.hasFirst && !strings.Contains(a.fence, "\n") {
 		wantLegacy, haveLegacy = strings.ReplaceAll(a.first, "`", "'"), true
@@ -245,10 +259,9 @@ func (r *run) isDone(path, text string, a acceptanceOut, root string) bool {
 	human := a.human()
 	var current checksio.SignoffDigestOut
 	if human {
-		acc, present := section(text, "Acceptance")
-		current = checksio.SignoffDigest(checksio.SignoffDigestIn{Lines: acc, Present: present})
+		current = checksio.SignoffDigest(checksio.SignoffDigestIn{Lines: a.lines, Present: a.present})
 	}
-	for _, line := range logRows(vlog) {
+	for _, line := range logRows(a.vlog) {
 		line = pyStrip(line)
 		if rows.RowDateProblem(rows.DateProblemIn{Line: line, Env: r.env}).Problem != "" {
 			continue
@@ -288,8 +301,8 @@ func (r *run) isDone(path, text string, a acceptanceOut, root string) bool {
 }
 
 // unprovableEvidence is unprovable_evidence: why a NOT-done task nonetheless carries an exit-0 entry.
-func (r *run) unprovableEvidence(path, text string, a acceptanceOut, root string) (string, bool) {
-	vlog, _ := section(text, "Verification Log")
+func (r *run) unprovableEvidence(path, text string, a taskEvidence, root string) (string, bool) {
+	vlog := a.vlog
 	if !a.hasFence && !a.human() && strings.Contains(strings.Join(vlog, "\n"), "· exit 0 ·") {
 		return "this task carries exit-0 evidence but no runnable Acceptance fence was read — a `## Acceptance` heading needs a plain space after `##`, and the section a ```bash fence — so adr-verify has nothing to run until the task file says what to run", true
 	}
@@ -332,34 +345,22 @@ func (r *run) unprovableEvidence(path, text string, a acceptanceOut, root string
 	return "", false
 }
 
-// unreadableNote is unreadable_note: a code fence that never closes.
-func unreadableNote(text string) (string, bool) {
-	u := grammar.UnterminatedFence(grammar.UnterminatedFenceIn{Text: text})
-	if !u.Open {
-		return "", false
-	}
-	return fmt.Sprintf("has a code fence opened at line %d (%s) that never closes, so its Acceptance and Verification Log could not be read; close the fence", u.Line, pyStrip(u.Opener)), true
-}
-
 // humanStop is human_stop: the LAST sign-off note when it says STOP and no later exit-0 row for this fence clears it.
-func (r *run) humanStop(text, root string) (string, bool) {
-	vlog, _ := section(text, "Verification Log")
-	all := logRows(vlog)
-	stripped := make([]string, len(all))
+func (r *run) humanStop(a taskEvidence, root string) (string, bool) {
 	last, lastNote := -1, ""
-	for i, row := range all {
-		stripped[i] = pyStrip(row)
-		if note, ok := humanSignoff(stripped[i]); ok {
+	for i := len(a.vlog) - 1; i >= 0; i-- {
+		if note, ok := humanSignoff(pyStrip(a.vlog[i])); ok {
 			last, lastNote = i, note
+			break
 		}
 	}
 	if last < 0 {
 		return "", false
 	}
-	a := acceptance(text)
 	if a.hasFence {
-		day := textx.Slice(stripped[last], 2, 12)
-		for _, row := range stripped[last+1:] {
+		day := textx.Slice(pyStrip(a.vlog[last]), 2, 12)
+		for _, raw := range a.vlog[last+1:] {
+			row := pyStrip(raw)
 			d := digestRow(row)
 			if d.Matched && d.Groups["exit"] == "0" && d.Groups["digest"] == a.digest &&
 				!strings.HasPrefix(d.Groups["command"], "adr-verify --relock") && r.shaFits(row, root) && textx.Slice(row, 2, 12) >= day {

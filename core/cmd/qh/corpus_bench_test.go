@@ -53,18 +53,15 @@ func BenchmarkCorpus(b *testing.B) {
 	b.Setenv("QH_PLUGIN_ROOT", "")
 	b.Setenv("QUALITY_HARNESS_NO_MRW", "1")
 	list := benchmarkFixture(b, root, n)
-	for _, args := range [][]string{
-		{"--version"}, {"orientation"}, {"adr-context", "--json", "src/p001.go"},
-		{"adr-state", "--json"}, {"work-next", "--json"}, {"adr-next", "docs/adr", "--all", "--json"},
-		{"adr-lint", "--batch", list}, {"corpus-probe", "--json"},
-	} {
-		b.Run(strings.TrimPrefix(args[0], "--"), func(b *testing.B) {
+	before := os.Getenv("QH_BENCH_COMPARE")
+	bench := func(name string, args ...string) {
+		b.Run(name, func(b *testing.B) {
 			// A prior sub-benchmark (or comparison executable) must not warm
 			// this command's on-disk verdict index.
 			index := filepath.Join(b.TempDir(), "adr.index")
 			b.Setenv("QH_ADR_LINT_INDEX_FILE", index+".comparison")
 			var samples []float64
-			var peak int64
+			var peak, stdoutBytes int64
 			var reference []byte
 			run := func(program string) ([]byte, float64) {
 				ctx, cancel := context.WithTimeout(b.Context(), 3*time.Minute)
@@ -86,9 +83,9 @@ func BenchmarkCorpus(b *testing.B) {
 				peak = max(peak, rss)
 				return out, elapsed
 			}
-			if before := os.Getenv("QH_BENCH_COMPARE"); before != "" {
+			if before != "" {
 				old, _ := run(before)
-				reference = benchmarkResult(b, args[0], old, n)
+				reference = benchmarkResult(b, name, old, n)
 				peak = 0
 			}
 			b.Setenv("QH_ADR_LINT_INDEX_FILE", index)
@@ -96,22 +93,36 @@ func BenchmarkCorpus(b *testing.B) {
 				out, elapsed := run(bin)
 				b.StopTimer()
 				samples = append(samples, elapsed)
-				got := benchmarkResult(b, args[0], out, n)
+				stdoutBytes += int64(len(out))
+				got := benchmarkResult(b, name, out, n)
 				if reference == nil {
 					reference = got
 				} else if !bytes.Equal(reference, got) {
-					b.Fatalf("%s changed its answer", args[0])
+					b.Fatalf("%s changed its answer", name)
 				}
 				b.StartTimer()
 			}
 			b.ReportMetric(samples[0], "first-sec")
 			b.ReportMetric(float64(peak)/(1<<20), "peak-MiB")
+			b.ReportMetric(float64(stdoutBytes)/float64(len(samples)), "stdout-B")
 			if len(samples) > 1 {
 				repeat := samples[1:]
 				slices.Sort(repeat)
 				b.ReportMetric((repeat[(len(repeat)-1)/2]+repeat[len(repeat)/2])/2, "repeat-sec")
 			}
 		})
+	}
+	for _, args := range [][]string{
+		{"--version"}, {"orientation"}, {"adr-context", "--json", "src/p001.go"},
+		{"adr-state", "--json"}, {"work-next", "--json"}, {"adr-next", "docs/adr", "--all", "--json"},
+		{"adr-lint", "--batch", list}, {"corpus-probe", "--json"},
+	} {
+		bench(strings.TrimPrefix(args[0], "--"), args...)
+	}
+	// Older comparison binaries only support the full adr-next report.
+	if before == "" {
+		bench("adr-next-brief", "adr-next", "docs/adr", "--brief")
+		bench("adr-next-task", "adr-next", "docs/adr", "--task", "ADR-001/T1")
 	}
 }
 
@@ -129,11 +140,70 @@ func TestCorpusBenchmarkKeepsVerdicts(t *testing.T) {
 	}
 }
 
+func checkNextBenchmark(name string, out []byte, n int) error {
+	var fields map[string]any
+	if err := json.Unmarshal(out, &fields); err != nil {
+		return err
+	}
+	if name == "adr-next-task" {
+		task, _ := fields["task"].(map[string]any)
+		if fields["ref"] != "ADR-001/T1" || fields["state"] != "ready" || fields["status"] != "Accepted" ||
+			fields["action"] != "review_command" || task["id"] != "T1" {
+			return fmt.Errorf("unexpected task answer: %s", out)
+		}
+		return nil
+	}
+	for _, key := range []string{"inspect_evidence", "needs_person"} {
+		if group, ok := fields[key].([]any); !ok || len(group) != 0 {
+			return fmt.Errorf("want an empty %s array, got %v", key, fields[key])
+		}
+	}
+	if fields["done"] != float64(0) || fields["stopped"] != float64(0) || fields["blocked"] != float64(2*n) {
+		return fmt.Errorf("got done=%v stopped=%v blocked=%v, want 0, 0, %d", fields["done"], fields["stopped"], fields["blocked"], 2*n)
+	}
+	ready, _ := fields["review_command"].([]any)
+	if len(ready) != n {
+		return fmt.Errorf("got %d review_command tasks, want %d", len(ready), n)
+	}
+	for i, ref := range ready {
+		if want := fmt.Sprintf("ADR-%03d/T1", i+1); ref != want {
+			return fmt.Errorf("review_command[%d] = %v, want %s", i, ref, want)
+		}
+	}
+	return nil
+}
+
+func TestCorpusBenchmarkChecksNextModes(t *testing.T) {
+	const brief = `{"review_command":["ADR-001/T1","ADR-002/T1"],"inspect_evidence":[],"needs_person":[],"done":0,"stopped":0,"blocked":4}`
+	const task = `{"ref":"ADR-001/T1","state":"ready","status":"Accepted","action":"review_command","task":{"id":"T1"}}`
+	benchmarkResult(t, "adr-next-brief", []byte(brief), 2)
+	benchmarkResult(t, "adr-next-task", []byte(task), 2)
+	for _, tc := range []struct{ name, body, from, to string }{
+		{"adr-next-brief", brief, "ADR-002/T1", "ADR-001/T1"},
+		{"adr-next-brief", brief, `"blocked":4`, `"blocked":3`},
+		{"adr-next-brief", brief, "[]", "null"},
+		{"adr-next-brief", brief, `"needs_person":[]`, `"needs_person":["ADR-001/T1"]`},
+		{"adr-next-brief", brief, `"done":0,`, ""},
+		{"adr-next-task", task, "ready", "blocked"},
+		{"adr-next-task", task, "review_command", "inspect_evidence"},
+		{"adr-next-task", task, `"id":"T1"`, `"id":"T2"`},
+	} {
+		bad := strings.Replace(tc.body, tc.from, tc.to, 1)
+		if err := checkNextBenchmark(tc.name, []byte(bad), 2); err == nil {
+			t.Errorf("%s accepted %s", tc.name, bad)
+		}
+	}
+}
+
 // Refuse a fast but incomplete read. Probe provenance and timings naturally
 // vary across builds and calls, so compare only the observations.
 func benchmarkResult(b testing.TB, name string, out []byte, n int) []byte {
 	b.Helper()
 	switch name {
+	case "adr-next-brief", "adr-next-task":
+		if err := checkNextBenchmark(name, out, n); err != nil {
+			b.Fatal(err)
+		}
 	case "adr-next":
 		var v struct {
 			Records    map[string]struct{ Ready, Blocked []json.RawMessage }

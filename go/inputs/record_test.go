@@ -1,6 +1,8 @@
 package inputs
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"testing"
@@ -36,5 +38,18 @@ func TestAdoptedInputsAreAskedAgain(t *testing.T) {
 	}
 	if ch := Changed(ChangedIn{Env: corpus.Real{}, Inputs: rec.Inputs()}); !ch.Changed || ch.ID.Key != p {
 		t.Fatalf("a changed file the kept answer read is not seen: %+v", ch)
+	}
+}
+
+func TestSum256MatchesRawBytes(t *testing.T) {
+	for _, size := range []int{0, 1, 32, 33, 4095, 4096, 4097, 8192, 16391} {
+		data := make([]byte, size)
+		for i := range data {
+			data[i] = byte(i * 19)
+		}
+		want := sha256.Sum256(data)
+		if got := Sum256(string(data)); got != hex.EncodeToString(want[:]) {
+			t.Fatalf("digest of %d bytes: got %s, want %x", size, got, want)
+		}
 	}
 }

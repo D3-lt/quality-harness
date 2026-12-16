@@ -209,7 +209,23 @@ func ParseGitKey(k string) (dir string, args []string, stdin string) {
 // GitTimeout is the longest budget any caller gives a git call (the tracked list and check-ignore: 30 s).
 func GitTimeout([]string) time.Duration { return 30 * time.Second }
 
-func Sum256(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }
+// Hash long strings in bounded chunks so a digest does not need a second
+// allocation the size of the task. Sum256 treats every byte literally.
+func Sum256(s string) string {
+	if len(s) <= 32 {
+		h := sha256.Sum256([]byte(s))
+		return hex.EncodeToString(h[:])
+	}
+	digest := sha256.New()
+	var block [4096]byte
+	for len(s) > 0 {
+		n := copy(block[:], s)
+		digest.Write(block[:n])
+		s = s[n:]
+	}
+	var sum [sha256.Size]byte
+	return hex.EncodeToString(digest.Sum(sum[:0]))
+}
 
 // blobSHA is git's object id of a blob with these bytes, so a clean tracked file is checked against the index
 // git already holds, without reading the file.

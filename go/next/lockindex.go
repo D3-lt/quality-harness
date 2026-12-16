@@ -34,6 +34,7 @@ type lockIndex struct {
 
 // lockRoot is one root's index: where it is, the run inputs, what stood at the start, what this query computed.
 type lockRoot struct {
+	batch  corpus.Env // fresh lock listings shared only by this query's recorders
 	at     inputs.Where
 	run    []inputs.Recorded
 	valid  map[string]*inputs.Entry
@@ -104,6 +105,14 @@ func (r *run) openLocks(jobs []pendingTask) {
 		ix := inputs.Load(w.Path)
 		v := ix.Validate(ks, run)
 		lr := &lockRoot{at: w, run: run, valid: v.Valid, groups: map[string][]inputs.Recorded{}, newSet: map[string][]inputs.Recorded{}}
+		// Record each logical ls-files query even when several share a Git
+		// process. A caller's own recorder must still see its original calls.
+		if r.scan != nil && r.adopt == nil {
+			index := r.scan.tracked[root]
+			if _, real := r.scan.lockEnv.(*scanReads); real && index != nil && len(index.locks) > 1 && index.stamp.current(root) {
+				lr.batch = inputs.NewLockBatchGit(r.scan.lockEnv, filepath.ToSlash(root), index.locks)
+			}
+		}
 		for _, e := range v.Valid {
 			lr.groups[e.Group] = ix.Groups[e.Group]
 		}
@@ -141,7 +150,11 @@ func (r *run) lockAnswer(kind, root, path, text string, compute func(checksio.Wo
 		}
 	}
 	shared := r.world(root)
-	rec := inputs.NewRec(shared.Env)
+	env := shared.Env
+	if lr.batch != nil {
+		env = lr.batch
+	}
+	rec := inputs.NewRec(env)
 	w := checksio.World{Env: rec, Corpus: corpus.New(corpus.NewIn{Env: rec, Root: root}), Root: shared.Root, Run: shared.Run}
 	blocks := compute(w)
 	if rec.Impure() != "" {

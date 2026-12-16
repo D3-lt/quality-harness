@@ -272,6 +272,11 @@ type UnsignedStepsOut struct{ Steps []string }
 
 // UnsignedHumanProofSteps is unsigned_human_proof_steps(text) (record.py 1260, ADR-074 T4).
 func UnsignedHumanProofSteps(in UnsignedStepsIn) UnsignedStepsOut {
+	// Most tasks have no human proof marker. A marker cannot cross a line,
+	// so those tasks can skip both section scans.
+	if !humanProofRe.MatchString(in.Text) {
+		return UnsignedStepsOut{}
+	}
 	text := in.Text
 	signed := map[string]bool{}
 	for _, line := range section(text, "Verification Log") {

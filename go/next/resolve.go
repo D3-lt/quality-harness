@@ -143,12 +143,13 @@ func (r *run) owningRecord(tasksDir, recordDir string, check ownerCheck) owner {
 		if own.hasStatus {
 			return
 		}
-		if !recordfs.RecognisedAsRecord(recordfs.RecognisedIn{Env: r.env, Path: c, Text: text, Root: r.ownerRoot(pyParent(c))}).OK {
+		record := recordfs.RecognisedAsRecord(recordfs.RecognisedIn{Env: r.env, Path: c, Text: text, Root: r.ownerRoot(pyParent(c))})
+		if !record.OK {
 			because("it is not recognised as a record")
 			return
 		}
-		if s := rows.RecordStatus(rows.StatusIn{Text: text}); s.Found {
-			own.status, own.hasStatus = s.Value, true
+		if record.HasStatus {
+			own.status, own.hasStatus = record.Status, true
 			return
 		}
 		because("it has no Status line")
@@ -199,16 +200,21 @@ type corpusRecord struct {
 // unreadableRecord is one (name, why) corpus_records could not read.
 type unreadableRecord struct{ name, why string }
 
-// corpusRecords is corpus_records(target).
-func (r *run) corpusRecords(target string) ([]corpusRecord, []unreadableRecord) {
-	if !r.isDir(target) {
+// A single-task query narrows the walk before it opens any record. It uses
+// the same loader and dependency checks, without indexing the whole corpus.
+func (r *run) corpusRecords(target string, pick *int) ([]corpusRecord, []unreadableRecord) {
+	info, err := r.env.Stat(corpus.StatIn{Path: target})
+	if err != nil {
+		return nil, []unreadableRecord{{pyName(target), osReason(err)}}
+	}
+	if !info.IsDir {
 		return nil, nil
 	}
 	list, err := r.env.ListDir(corpus.ListDirIn{Path: target})
 	if err != nil {
 		return nil, []unreadableRecord{{pyName(target), osReason(err)}}
 	}
-	if r.scan == nil {
+	if pick == nil && r.scan == nil {
 		r.scan = newQueryScan(r.env)
 	}
 	var found []corpusRecord
@@ -218,29 +224,47 @@ func (r *run) corpusRecords(target string) ([]corpusRecord, []unreadableRecord) 
 		if strings.HasPrefix(e.Name, ".") {
 			continue
 		}
+		if pick != nil {
+			if n, ok := recordNumber(e.Name, false); !ok || n != *pick {
+				continue
+			}
+		}
 		child := pyJoin(target, e.Name)
-		if !r.isDir(child) {
+		st, err := r.env.Stat(corpus.StatIn{Path: child})
+		if err != nil {
+			if e.IsDir || !errors.Is(err, fs.ErrNotExist) {
+				unreadable = append(unreadable, unreadableRecord{e.Name, osReason(err)})
+			}
 			continue
 		}
-		if _, err := r.env.ListDir(corpus.ListDirIn{Path: child}); err != nil {
+		if !st.IsDir {
+			continue
+		}
+		files, err := r.env.ListDir(corpus.ListDirIn{Path: child})
+		if err != nil {
 			unreadable = append(unreadable, unreadableRecord{e.Name, osReason(err)})
 			continue
 		}
-		tasksDir, _ := r.resolveTasksDir(child) // child is a directory, so no sibling lookup
-		if tasksDir == "" {
+		tasksDir := child
+		nested := pyJoin(child, "tasks")
+		st, err = r.env.Stat(corpus.StatIn{Path: nested})
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			unreadable = append(unreadable, unreadableRecord{e.Name, osReason(err)})
 			continue
 		}
-		if tasksDir != child {
-			if _, err := r.env.ListDir(corpus.ListDirIn{Path: tasksDir}); err != nil {
+		if st.IsDir {
+			tasksDir = nested
+			files, err = r.env.ListDir(corpus.ListDirIn{Path: tasksDir})
+			if err != nil {
 				unreadable = append(unreadable, unreadableRecord{e.Name, osReason(err)})
 				continue
 			}
 		}
-		if set := r.loadDeferred(tasksDir); set.len() > 0 {
+		if set := r.loadEntries(tasksDir, files.Entries); set.len() > 0 {
 			found = append(found, corpusRecord{child, tasksDir, set})
 			sets = append(sets, set)
 		}
 	}
-	r.settle(sets, true)
+	r.settle(sets, pick == nil)
 	return found, unreadable
 }

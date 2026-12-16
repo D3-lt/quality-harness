@@ -75,6 +75,17 @@ func contains(list []string, s string) bool {
 
 // main is main().
 func (r *run) main(argv []string, ci bool) int {
+	if compactRequest(argv) && (ci || !contains(argv, "--version")) {
+		path, ref, ok := compactArgs(argv)
+		if !ok {
+			r.eprint("usage: adr-next CORPUS (--brief | --task ADR-001/T1) [--json]")
+			if ci {
+				return 2
+			}
+			return 1
+		}
+		return r.compact(pyPath(path), ref)
+	}
 	if contains(argv, "--version") {
 		r.print(recordfs.GateIdentity(recordfs.GateIdentityIn{Env: r.env, Tool: "adr-next", Exe: r.exe}).Text)
 		return 0
@@ -148,7 +159,7 @@ func (r *run) main(argv []string, ci bool) int {
 	}
 	set := r.load(tasksDir)
 	if set.len() == 0 && tasksDir == target {
-		if records, unreadable := r.corpusRecords(target); len(records) > 0 || len(unreadable) > 0 {
+		if records, unreadable := r.corpusRecords(target, nil); len(records) > 0 || len(unreadable) > 0 {
 			return r.reportCorpus(records, unreadable, flags, ci)
 		}
 	}
@@ -302,10 +313,13 @@ func (r *run) reportCorpus(records []corpusRecord, unreadable []unreadableRecord
 			incomplete = true
 		}
 		undecided := recordUndecided(own.status, own.hasStatus)
-		answers = append(answers, answer{name, b})
-		recordsJSON = append(recordsJSON, member{name, object{{"tasks_dir", rec.tasksDir}, {"ready", infoList(b.ready)},
-			{"done", infoList(b.done)}, {"blocked", infoList(b.blocked)}, {"stopped", infoList(b.stopped)},
-			{"status", statusValue(own)}, {"undecided", boolOrNull(undecided)}}})
+		if flags["--json"] {
+			recordsJSON = append(recordsJSON, member{name, object{{"tasks_dir", rec.tasksDir}, {"ready", infoList(b.ready)},
+				{"done", infoList(b.done)}, {"blocked", infoList(b.blocked)}, {"stopped", infoList(b.stopped)},
+				{"status", statusValue(own)}, {"undecided", boolOrNull(undecided)}}})
+		} else {
+			answers = append(answers, answer{name, b})
+		}
 		if undecided != nil && *undecided && len(b.ready) > 0 {
 			r.eprint(fmt.Sprintf("adr-next: %s is **%s**, not Accepted — its task(s) below are a reading of its PLAN, not work anyone has decided to do.", name, own.status))
 		}

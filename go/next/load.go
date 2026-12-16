@@ -191,26 +191,25 @@ func tidOf(name string) string {
 
 // load is load(tasksDir): the directory read and every task's dict built.
 func (r *run) load(tasksDir string) *taskSet {
-	set := r.loadDeferred(tasksDir)
-	r.settle([]*taskSet{set}, false)
-	return set
-}
-
-// loadDeferred is load without building the dicts of the task files it read: each holds a placeholder (its ID and
-// Path, all that load's own duplicate and odd-name rules read of it) until settle builds it. What it prints, and
-// where it exits, is load's: building a dict prints nothing.
-func (r *run) loadDeferred(tasksDir string) *taskSet {
-	set := newTaskSet()
-	root := r.gitRoot(tasksDir)
-	abs, _ := filepath.Abs(tasksDir)
-	owner, hasOwner := recordNumber(pyName(pyParent(abs)), false)
-
 	list, err := r.env.ListDir(corpus.ListDirIn{Path: tasksDir})
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		r.eprint(fmt.Sprintf("[adr-next] could not run: %s — %s", r.homeShown(tasksDir), osReason(err)))
 		r.exit(1)
 	}
-	for _, e := range list.Entries {
+	set := r.loadEntries(tasksDir, list.Entries)
+	r.settle([]*taskSet{set}, false)
+	return set
+}
+
+// Reuse the directory listing that established readability. Each task remains
+// a placeholder until settle resolves duplicates and checks the evidence.
+func (r *run) loadEntries(tasksDir string, entries []corpus.Entry) *taskSet {
+	set := newTaskSet()
+	root := r.gitRoot(tasksDir)
+	abs, _ := filepath.Abs(tasksDir)
+	owner, hasOwner := recordNumber(pyName(pyParent(abs)), false)
+
+	for _, e := range entries {
 		lower := pyLower(e.Name)
 		if !strings.HasSuffix(lower, ".md") || lower == "readme.md" {
 			continue
@@ -253,7 +252,7 @@ func (r *run) loadDeferred(tasksDir string) *taskSet {
 		set.set(tid, Info{shape: shapeLoad, ID: tid, Path: path, pending: true})
 		set.pending = append(set.pending, pendingTask{tid, path, text, root, owner, hasOwner})
 	}
-	r.loadOddNames(tasksDir, set, list.Entries)
+	r.loadOddNames(tasksDir, set, entries)
 	r.loadAbsent(tasksDir, root, set)
 	return set
 }
@@ -323,26 +322,26 @@ func (r *run) settle(sets []*taskSet, keep bool) {
 
 // task is the dict load builds for a task file it read.
 func (r *run) task(tid, path, text, root string, owner int, hasOwner bool) Info {
-	a := acceptance(text)
-	human := a.human()
-	conflicted := grammar.ConflictMarkers(grammar.ConflictMarkersIn{Text: text}).Lines
-	_, foreign := foreignStop(text, owner, hasOwner)
-	done := len(conflicted) == 0 && !foreign
-	if done {
-		_, stop := r.humanStop(text, root)
-		done = !stop && r.isDone(path, text, a, root)
+	a := readEvidence(text)
+	why, foreign := foreignStop(text, owner, hasOwner)
+	stop := opt(why, foreign)
+	if stop == nil {
+		stop = opt(conflictStop(grammar.ConflictMarkers(grammar.ConflictMarkersIn{Text: text}).Lines))
 	}
-	inf := Info{shape: shapeLoad, ID: tid, Path: path, HumanObserved: human, Done: done, Foreign: foreign}
-	first := strings.SplitN(strings.TrimLeft(text, bom), "\n", 2)[0]
+	if stop == nil {
+		stop = opt(r.humanStop(a, root))
+	}
+	done := stop == nil && r.isDone(path, text, a, root)
+	inf := Info{shape: shapeLoad, ID: tid, Path: path, HumanObserved: a.human(), Done: done, Foreign: foreign, StoppedBy: stop}
+	first, _, _ := strings.Cut(strings.TrimLeft(text, bom), "\n")
 	inf.Goal = pyStrip(goalHash.ReplaceAllString(first, ""))
 	inf.DependsOn, inf.Consumes, inf.Produces = headerVal(text, "Depends-on"), headerVal(text, "Consumes"), headerVal(text, "Produces")
-	if !human {
+	if !inf.HumanObserved {
 		inf.Acceptance = opt(a.first, a.hasFirst)
 	}
 	if !done {
-		if note, ok := unreadableNote(text); ok {
-			inf.Unproven = ptr(note)
-		} else {
+		inf.Unproven = a.unreadable
+		if inf.Unproven == nil {
 			inf.Unproven = opt(r.unprovableEvidence(path, text, a, root))
 		}
 		inf.UnsignedHumanProof = []string{}
@@ -352,19 +351,14 @@ func (r *run) task(tid, path, text, root string, owner int, hasOwner bool) Info 
 			inf.UnsignedHumanProof = []string{}
 		}
 	}
-	for _, stop := range []func() (string, bool){
-		func() (string, bool) { return foreignStop(text, owner, hasOwner) },
-		func() (string, bool) { return conflictStop(conflicted) },
-		func() (string, bool) { return r.humanStop(text, root) },
-		func() (string, bool) { return statusStop(text) },
-		func() (string, bool) { return acceptanceStop(text) },
-	} {
-		if why, ok := stop(); ok {
-			inf.StoppedBy = ptr(why)
-			break
-		}
+	terminal, status := statusStops(text)
+	inf.TerminalStop = terminal
+	if inf.StoppedBy == nil {
+		inf.StoppedBy = status
 	}
-	inf.TerminalStop = opt(terminalStop(text))
+	if inf.StoppedBy == nil {
+		inf.StoppedBy = opt(acceptanceStop(text))
+	}
 	if b := headerVal(text, "Blocked-on"); b != "" {
 		inf.BlockedOn = ptr(b)
 	}

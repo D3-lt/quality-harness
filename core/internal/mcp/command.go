@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"adrlint/corpus"
+	"adrlint/next"
 	"adrlint/recordfs"
 	"github.com/D3-lt/quality-harness/core/hooks"
 )
@@ -16,6 +17,7 @@ import (
 type invocation struct {
 	gate, dir   string
 	args, paths []string
+	compactNext bool
 }
 
 func shown(path string) string {
@@ -103,8 +105,25 @@ func prepare(name string, args object) (invocation, error) {
 		}
 	case "qh_adr_next":
 		c.gate = "adr-next"
-		err = paths("path")
-		for _, key := range []string{"all", "json"} {
+		_, hasTask := args["task"]
+		brief := args["brief"] == true
+		c.compactNext = brief || hasTask
+		if brief && hasTask || c.compactNext && args["all"] == true {
+			return c, errors.New("qh_adr_next accepts only one of 'brief', 'task' or 'all'")
+		}
+		if hasTask && !next.ValidTaskRef(arg("task")) {
+			return c, errors.New("qh_adr_next needs a task reference such as ADR-112/T1")
+		}
+		p, err := existing(arg("path"), c.compactNext)
+		if err != nil {
+			return c, err
+		}
+		c.paths = []string{p}
+		c.args = []string{p}
+		if hasTask {
+			c.args = append(c.args, "--task", arg("task"))
+		}
+		for _, key := range []string{"brief", "all", "json"} {
 			if args[key] == true {
 				c.args = append(c.args, "--"+key)
 			}
@@ -232,7 +251,8 @@ func execute(c invocation) (string, error) {
 }
 
 func report(c invocation, code int, stdout, stderr string) (string, error) {
-	if code == 2 {
+	// Compact adr-next uses exit 1 for an unavailable or ambiguous answer.
+	if code == 2 || c.compactNext && code == 1 {
 		why := strings.TrimSpace(stderr)
 		if why == "" {
 			why = strings.TrimSpace(stdout)

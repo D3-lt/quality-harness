@@ -67,13 +67,24 @@ func TestLocalTreeKeepsPluginPathsInsidePlugin(t *testing.T) {
 			t.Fatalf("git %v: %v: %s", args, err, out)
 		}
 	}
+	for _, name := range []string{"NOTICE", "plugin/hooks/hooks.json"} {
+		if err := os.WriteFile(filepath.FromSlash(name), []byte("working "+name), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err := os.Mkdir("core", 0755); err != nil {
 		t.Fatal(err)
 	}
 	t.Chdir("core")
 	files, err := localTree()
-	if err != nil || string(files["NOTICE"].data) != "NOTICE" || string(files["hooks/hooks.json"].data) != "plugin/hooks/hooks.json" {
-		t.Fatalf("ordinary local install: %v", err)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(files["NOTICE"].data); got != "working NOTICE" {
+		t.Errorf("local notice = %q, want working bytes", got)
+	}
+	if got := string(files["hooks/hooks.json"].data); got != "working plugin/hooks/hooks.json" {
+		t.Errorf("local hook = %q, want working bytes", got)
 	}
 
 	hooks := filepath.Join(dir, "plugin", "hooks")

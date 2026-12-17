@@ -267,7 +267,10 @@ test('a native release binds launcher generation to its revision and excludes ma
     writeFileSync(sums, readFileSync(sums, 'utf8').replace(f.at, next))
     f.at = next
   }
-  for (const relative of ['LICENSE', 'NOTICE', 'core/cmd/qh-stage/main.go', 'core/cmd/qh-stage/install.go',
+  writeFileSync(path.join(f.root, 'LICENSE'), 'release license')
+  writeFileSync(path.join(f.root, 'NOTICE'), 'release notice')
+  f.git('add', 'LICENSE', 'NOTICE')
+  for (const relative of ['core/cmd/qh-stage/main.go', 'core/cmd/qh-stage/install.go',
     'core/cmd/qh-stage/profile.go', 'core/cmd/qh-stage/THIRD_PARTY_NOTICES.txt',
     'core/internal/plugin/gates.go', 'core/go.mod', 'core/go.sum',
     'scripts/plugin-bundle.py', 'plugin/scripts/qh-hook.sh', 'plugin/hooks/hooks.json',
@@ -286,10 +289,9 @@ test('a native release binds launcher generation to its revision and excludes ma
   assert.deepEqual(pluginBundle(f.assets, f.output, { ...f, verify: true }), built)
   const checked = runPython(['-c', [
     'import sys,zipfile',
-    'from pathlib import Path',
     'with zipfile.ZipFile(sys.argv[1]) as z:',
-    ' for name in ("LICENSE", "NOTICE"):',
-    '  assert z.read(name) == (Path(sys.argv[2]) / name).read_bytes()',
+    ' assert z.read("LICENSE") == b"release license"',
+    ' assert z.read("NOTICE") == b"release notice"',
     ' assert "scripts/host-review.mjs" not in z.namelist()',
     ' assert z.read("bin/qh-mcp").startswith(b"#!/bin/sh")',
     ' assert b"Get-FileHash" in z.read("bin/qh-mcp.cmd")',
@@ -297,7 +299,7 @@ test('a native release binds launcher generation to its revision and excludes ma
     ' assert z.read("scripts/qh-hook.sh").startswith(b"#!/bin/sh")',
     ' assert b"host-review.mjs" not in z.read("workflows/quality-cycle.js")',
     ' assert b"host-review --host codex" in z.read("skills/codex-advise/SKILL.md")',
-  ].join('\n'), f.output, fileURLToPath(new URL('..', import.meta.url))], { encoding: 'utf8', timeout: 10_000, windowsHide: true })
+  ].join('\n'), f.output], { encoding: 'utf8', timeout: 10_000, windowsHide: true })
   assert.equal(checked.status, 0, checked.stderr)
   // The committed version alone selects marketplace defaults. A different
   // working copy cannot turn on skills or lifecycle hooks in the release.
@@ -305,6 +307,8 @@ test('a native release binds launcher generation to its revision and excludes ma
   writeFileSync(path.join(f.root, manifest), '{"name":"quality-harness","version":"5.0.0","license":"Apache-2.0"}\n')
   f.git('add', manifest)
   pin()
+  // Advance HEAD without changing the release revision or its checksums.
+  f.git('commit', '-qm', 'change notices after the release', '--', 'LICENSE', 'NOTICE')
   writeFileSync(path.join(f.root, manifest), '{"name":"quality-harness","version":"4.0.0"}\n')
   const core = path.join(f.dist, 'core.zip')
   const receipt = pluginBundle(f.assets, core, f)
@@ -316,7 +320,7 @@ test('a native release binds launcher generation to its revision and excludes ma
     ' assert json.loads(z.read(".claude-plugin/plugin.json"))["license"] == "Apache-2.0"',
     ' with zipfile.ZipFile(sys.argv[2]) as full:',
     '  for name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt"):',
-    '   assert z.read(name) == full.read(name) and z.read(name)',
+    '   assert z.read(name) == full.read(name) and z.read(name), name',
     ' hooks = json.loads(z.read("hooks/hooks.json"))["hooks"]',
     ' assert list(hooks) == ["PreToolUse"] and hooks["PreToolUse"][0]["hooks"][0]["args"][-1] == "--guards"',
     ' assert not any(n.startswith(("skills/", "agents/", "workflows/", "templates/", "evals/")) for n in z.namelist())',

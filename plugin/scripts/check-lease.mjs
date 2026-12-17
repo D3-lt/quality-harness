@@ -22,7 +22,31 @@ export async function takeTurn({ lease, env, wait, command, root, stderr }) {
       return undefined
     }
   }
-  let held = lease.take(leases, { command: `qh-check: ${command}`, root, state: waiting ? 'waiting' : 'running' })
+  // A parent can signal the waiter the moment take publishes its file.
+  let held
+  let turn
+  let stopped = null
+  const stop = signal => { stopped = signal }
+  if (waiting) {
+    process.on('SIGINT', stop)
+    process.on('SIGTERM', stop)
+  }
+  try {
+    held = lease.take(leases, { command: `qh-check: ${command}`, root, state: waiting ? 'waiting' : 'running' })
+    if (waiting && !held.error) {
+      try {
+        turn = await lease.admit(leases, held, { maxMs: lease.waitMaxMs(env), stopped: () => stopped })
+      } catch (failure) {
+        stderr.write(`qh-check: could not wait for its turn (${failure.code ?? failure.message}), so it runs now.\n`)
+        turn = { admitted: false, waitedMs: 0, stopped: null, failed: true }
+      }
+    }
+  } finally {
+    if (waiting) {
+      process.off('SIGINT', stop)
+      process.off('SIGTERM', stop)
+    }
+  }
   if (held.error) {
     stderr.write(`qh-check: could not use the lease: ${held.error}; running without one.\n`)
     held = null
@@ -38,21 +62,6 @@ export async function takeTurn({ lease, env, wait, command, root, stderr }) {
   }
   let waitedMs = 0
   if (held && waiting) {
-    // A signal while waiting ends the wait, releases the lease and runs nothing.
-    let stopped = null
-    const stop = signal => { stopped = signal }
-    process.on('SIGINT', stop)
-    process.on('SIGTERM', stop)
-    let turn
-    try {
-      turn = await lease.admit(leases, held, { maxMs: lease.waitMaxMs(env), stopped: () => stopped })
-    } catch (failure) {
-      stderr.write(`qh-check: could not wait for its turn (${failure.code ?? failure.message}), so it runs now.\n`)
-      turn = { admitted: false, waitedMs: 0, stopped: null, failed: true }
-    } finally {
-      process.off('SIGINT', stop)
-      process.off('SIGTERM', stop)
-    }
     waitedMs = turn.waitedMs
     if (turn.stopped) {
       leaseStep('release', () => lease.release(held))

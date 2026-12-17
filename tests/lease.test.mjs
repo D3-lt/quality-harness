@@ -342,6 +342,29 @@ test('a campaign signalled while waiting its turn runs nothing', posixOnly, asyn
   assert.equal(sidecarLines(side).length, 0, 'the campaign ran its suite after it was signalled')
 })
 
+test('a check accepts interruption as soon as its waiting lease is visible', async () => {
+  const real = await leaseModule()
+  const { dir, leases } = project('process.exit(3)')
+  const signals = () => [process.listeners('SIGINT'), process.listeners('SIGTERM')]
+  const before = signals()
+  for (const [signal, expected] of [['SIGTERM', 143], ['SIGINT', 130]]) {
+    const lease = {
+      ...real,
+      take(...args) {
+        const held = real.take(...args)
+        assert.ok(existsSync(held.file))
+        // Deliver at publication, without racing a polling parent against listener registration.
+        process.emit(signal, signal)
+        return held
+      },
+    }
+    const code = await runCheck({ cwd: dir, env: env(leases), wait: true, lease, stdout: sink(), stderr: sink() })
+    assert.equal(code, expected, signal)
+    assert.deepEqual(leaseFiles(leases), [])
+    assert.deepEqual(signals(), before)
+  }
+})
+
 // Finding 4: a lease operation that fails is a diagnostic; the check's exit and record stand.
 test('a lease that cannot be released leaves the check\'s own exit and record', async () => {
   const real = await leaseModule()

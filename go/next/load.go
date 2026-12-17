@@ -37,6 +37,7 @@ type Info struct {
 	Foreign                       bool
 	TerminalStop                  *string
 	BlockedOn                     *string
+	decision                      *string // pending owner choice, after prerequisites clear
 	Unreadable                    bool
 	Duplicate                     []string // nil is None
 	BlockedBy                     []string // set by classify for a blocked task (appended last)
@@ -351,7 +352,7 @@ func (r *run) task(tid, path, text, root string, owner int, hasOwner bool) Info 
 			inf.UnsignedHumanProof = []string{}
 		}
 	}
-	terminal, status := statusStops(text)
+	terminal, status := statusStops(a.header)
 	inf.TerminalStop = terminal
 	if inf.StoppedBy == nil {
 		inf.StoppedBy = status
@@ -361,6 +362,8 @@ func (r *run) task(tid, path, text, root string, owner int, hasOwner bool) Info 
 	}
 	if b := headerVal(text, "Blocked-on"); b != "" {
 		inf.BlockedOn = ptr(b)
+	} else if !inf.Done && inf.StoppedBy == nil {
+		inf.decision = decisionStop(a.header)
 	}
 	return inf
 }

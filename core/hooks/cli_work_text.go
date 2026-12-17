@@ -132,6 +132,17 @@ func (s workState) text() string {
 	for _, archive := range s.UnmarkedArchives {
 		say("\n%s looks like an archive but has no Lifecycle marker, so it is read as live; `%sadr-retire-check --adopt <active> <archive>` reports what adopting it needs; it changes nothing.\n", pathInCode(archive), gatePrefix)
 	}
+	if n := len(s.Awaiting); n > 0 {
+		say("\n%d task%s a human choice. Read the Awaiting-decision header in each listed file.\n", n, pick(n, " needs", "s need"))
+		paths(s.Awaiting, "")
+		if s.Next == nil {
+			if len(s.Ready) > 0 && !s.usesLog {
+				say("\nNo exit-0 Verification Log entry was found. Check the project’s evidence before selecting an independent task.\n")
+				paths(s.Ready, "")
+			}
+			return terminalText(b.String())
+		}
+	}
 	if s.Next == nil {
 		switch {
 		case s.coreOnly && s.Tasks > 0 && !s.usesLog:

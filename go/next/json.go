@@ -162,6 +162,11 @@ func (inf Info) value() object {
 			member{"unreadable", inf.Unreadable}, member{"unsigned_human_proof", strings2any(inf.UnsignedHumanProof)},
 			member{"duplicate", dup}, member{"foreign", inf.Foreign})
 	}
+	// Keep the reason machine-readable. Work-next must not infer a choice
+	// from a substring of the task owner's prose.
+	if inf.decision != nil && inf.StoppedBy != nil {
+		o = append(o, member{"awaiting_decision", true})
+	}
 	if inf.hasBlockedBy {
 		o = append(o, member{"blocked_by", strings2any(inf.BlockedBy)})
 	}

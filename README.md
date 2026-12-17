@@ -38,6 +38,27 @@ With the full profile, try `/quality-harness:work` with a small change and the t
 If the repository already declares a trusted check in `.quality-harness.json`,
 run `qh-check` to record the result. A project can start here without writing an ADR.
 
+### Hand off a change
+
+Give the agent the outcome, one example that would prove it and anything
+that must stay unchanged. Name any choice that still needs a person.
+
+> Let a librarian export today's loans. A returned book stays out of the
+> file. Keep the existing preview unchanged. The librarian will choose
+> CSV or JSON. The loan filter can be tested independently.
+
+If you use ADR tasks, put the question in the header of just the task that must wait.
+
+```markdown
+**Awaiting-decision:** Should the export use CSV or JSON?
+```
+
+`qh adr-next docs/adr --brief` lists those task IDs in `awaiting_decision`
+when their prerequisites are met. They count as stopped. Use `--task ADR-001/T1`
+with the actual ID to read the question. Record the answer and remove the
+header to make the task eligible again. `qh work-next --json` identifies the
+files in `tasksAwaitingDecision` for active, accepted records.
+
 ### Turn features off
 
 - To pause the plugin, run `claude plugin disable quality-harness@quality-harness`

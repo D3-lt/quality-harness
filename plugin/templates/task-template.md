@@ -20,17 +20,13 @@ resolve.
 Use the qualified form when your task must not start until another RECORD's task lands. Without it
 the constraint lives only in prose, in whichever record noticed it — which is never the record that
 has to obey it.>
-**Awaiting-decision:** <OPTIONAL: the choice nobody has made yet, written so the person who can
-settle it does not have to reconstruct it — `keep the arm, or delete it`, or a question. The third
-kind of waiting, and it is a different KIND from the two above rather than a softer one:
+**Awaiting-decision:** <Optional. Omit this field unless a person must choose before this task
+can start. Write the question on one line, e.g. `Should the export use CSV or JSON?`
+Use `Depends-on` for other tasks and `Blocked-on` for outside events.
 
-    Depends-on         another task IN THIS CORPUS must land — someone here can go and do it
-    Blocked-on         something OUTSIDE it must happen — nobody here can make it sooner
-    Awaiting-decision  a human has to CHOOSE — every prerequisite exists and no work unblocks it
-
-Written as "waiting on a decision" with no decision in it, this is the prose state it replaces, and
-`adr-lint` says so. `adr-debt` counts these apart from deferred debt, because an unmade decision is
-not punted work and nobody is notified when a choice continues not to be made.>
+Once prerequisites are met, `adr-next` stops this task and leaves independent work available.
+When the person answers, record the choice in the task and its test. Remove this header.
+`adr-lint` flags vague choices. `adr-debt` counts these decisions separately.>
 **Covers:** <spec fact/scenario IDs this task implements (F-3, UC1-S2), or "none — no spec">
 **Estimated scope:** S (single file) | M (multi-file) | L (cross-boundary)
 **Owner:** <name | unassigned>

@@ -56,6 +56,7 @@ type workState struct {
 	Missing             int          `json:"tasksNotOnDisk"`
 	Unbacked            []string     `json:"unbackedDoneClaims"`
 	Ready               []string     `json:"tasksWithoutEvidence"`
+	Awaiting            []string     `json:"tasksAwaitingDecision,omitempty"`
 	NotYetDecided       []string     `json:"tasksUnderAnUndecidedRecord"`
 	Retirable           []string     `json:"retirableInActiveCorpus"`
 	ReadinessUnproven   []string     `json:"readinessUnproven"`

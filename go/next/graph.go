@@ -51,13 +51,13 @@ func (r *run) foreignState(pointer, corpusDir string) string {
 			if len(grammar.ConflictMarkers(grammar.ConflictMarkersIn{Text: text}).Lines) > 0 {
 				return "unknown"
 			}
-			if terminal, _ := statusStops(text); terminal != nil {
+			a := readEvidence(text)
+			if terminal, _ := statusStops(a.header); terminal != nil {
 				return "pending"
 			}
 			if _, foreign := foreignStop(text, number, true); foreign {
 				return "pending"
 			}
-			a := readEvidence(text)
 			root := r.gitRoot(tasks)
 			if _, stop := r.humanStop(a, root); !stop && r.isDone(declPath, text, a, root) {
 				return "done"
@@ -212,6 +212,10 @@ func (r *run) classify(set *taskSet, corpusDir string) buckets {
 		if len(open) > 0 {
 			inf.BlockedBy, inf.hasBlockedBy = open, true
 			b.blocked = append(b.blocked, inf)
+		} else if inf.decision != nil {
+			// Ask only after the work that could settle the question has landed.
+			inf.StoppedBy = inf.decision
+			b.stopped = append(b.stopped, inf)
 		} else {
 			b.ready = append(b.ready, inf)
 		}

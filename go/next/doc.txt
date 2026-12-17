@@ -14,7 +14,7 @@ A task is DONE when its Verification Log holds an exit-0 tool-written entry
 whose acceptance-sha256 matches its current Acceptance fence — the same
 evidence rule adr-lint enforces for a README `done` status, so a hand-typed
 "done" cannot make a task disappear from this list. A task is READY when every
-task it depends on is DONE.
+task it depends on is DONE and no stop applies.
 
   --all   list every task with its state (done / ready / blocked-by / stopped)
   --json  machine-readable, for a hook or a skill rather than a person
@@ -32,6 +32,8 @@ For a numbered corpus, ask for compact JSON with one of these options.
       inspect_evidence covers missing proof, missing commands and records
       without an Accepted status. needs_person requires human observation.
       review_command means read the Acceptance before deciding what to run.
+      When a human choice is the next blocker, awaiting_decision lists its
+      task IDs. They are included in stopped. Use --task to read stopped_by.
   adr-next docs/adr --task ADR-112/T1
       Read one record and its dependencies. Show the selected task's state,
       evidence and blockers. The command preview can be incomplete. Treat it
@@ -40,6 +42,10 @@ For a numbered corpus, ask for compact JSON with one of these options.
 Both options take a corpus root. Omit --all. Exit 0 means a ready task matched,
 3 means none matched. An incomplete read or ambiguous reference returns 1
 with no partial answer (4 under qh ci). Use the full report for other layouts.
+
+An unfinished task with an `**Awaiting-decision:**` header is STOPPED once
+its prerequisites clear. Put the question on that line. Record the answer
+and remove the header to resume. Completed evidence still stands.
 
 A task is STOPPED when its human sign-off states a stop, when its own `**Status:**`
 names a terminal state (`withdrawn`, `superseded`, `abandoned`, `cancelled`), or when

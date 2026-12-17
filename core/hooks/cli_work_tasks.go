@@ -169,6 +169,11 @@ func (s *workState) observeTasks(root string, c *dcCorpus, files workFiles, plan
 	}
 	// Two records may share a task directory. Check each answer's actual owner,
 	// even though the directory was reached from an Accepted record.
+	for _, file := range accepted.decisions {
+		if owner[file] == "governing" && !withheld[file] {
+			s.Awaiting = append(s.Awaiting, rel(file))
+		}
+	}
 	for _, file := range accepted.ready {
 		if owner[file] != "governing" || withheld[file] {
 			continue

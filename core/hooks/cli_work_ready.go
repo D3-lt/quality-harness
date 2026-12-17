@@ -103,6 +103,7 @@ type workAnswerTask struct {
 	Path       string   `json:"path"`
 	Duplicate  []string `json:"duplicate"`
 	Unreadable bool     `json:"unreadable"`
+	Decision   bool     `json:"awaiting_decision"`
 	Unproven   string   `json:"unproven"`
 }
 type workAnswer struct {
@@ -112,9 +113,9 @@ type workAnswer struct {
 	Stopped []workAnswerTask `json:"stopped"`
 }
 type workReadiness struct {
-	ready, unproven          []string
-	done, listed, unreadable map[string]bool
-	notes                    map[string]string
+	ready, unproven, decisions []string
+	done, listed, unreadable   map[string]bool
+	notes                      map[string]string
 }
 
 func workResolve(root, file string) string {
@@ -155,6 +156,10 @@ func workReadinessFrom(root string, files []string, allowed map[string]bool, run
 			}
 			if task.Unreadable || task.Duplicate != nil {
 				uncertain = true
+			} else if task.Decision {
+				if file := workResolve(root, task.Path); allowed[file] {
+					state.decisions = append(state.decisions, file)
+				}
 			}
 		}
 		if uncertain {

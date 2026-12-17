@@ -91,6 +91,7 @@ func (r *run) shaFits(row, root string) bool {
 // of a repeated heading wins, as in grammar.SectionsOf.
 type taskEvidence struct {
 	acceptanceOut
+	header      string
 	lines, vlog []string
 	present     bool
 	unreadable  *string
@@ -99,6 +100,15 @@ type taskEvidence struct {
 func readEvidence(text string) taskEvidence {
 	var e taskEvidence
 	scan := grammar.Scan(grammar.ScanIn{Text: text})
+	// Scan already found the first real heading. Only inspect the prefix for
+	// status and decision metadata, even on tasks with very long logs.
+	if strings.Contains(text, "Status") || strings.Contains(text, decisionMarker) {
+		head := text
+		if len(scan.Sections) > 0 {
+			head = textx.Slice(text, 0, scan.Sections[0].Start)
+		}
+		e.header = strings.Join(grammar.HeaderLines(grammar.HeaderLinesIn{Text: head}).Lines, "\n")
+	}
 	for _, section := range scan.Sections {
 		switch section.Heading {
 		case "Acceptance":
@@ -144,12 +154,35 @@ func in(list []string, s string) bool {
 	return false
 }
 
+const decisionMarker = "**Awaiting-decision:**"
+
+// A task can quote another task in a step or a code fence. Only the task's
+// own header can stop it. A blank choice must not consume the next header.
+func decisionStop(header string) *string {
+	if !strings.Contains(header, decisionMarker) {
+		return nil
+	}
+	comment := false
+	for line := range strings.SplitSeq(header, "\n") {
+		visible := grammar.WithoutMarkdownComments(grammar.HTMLCommentIn{Line: line, Active: comment})
+		comment = visible.Active
+		if choice, ok := strings.CutPrefix(visible.Visible, decisionMarker); ok {
+			value := pyStrip(choice)
+			if value == "" {
+				value = "missing choice"
+			}
+			return ptr("Awaiting-decision: " + value)
+		}
+	}
+	return nil
+}
+
 // taskStatus is task_status: the task's own Status word, lowercased, from its header block; false for None.
-func taskStatus(text string) (string, bool) {
-	if !strings.Contains(text, "Status") {
+func taskStatus(header string) (string, bool) {
+	if header == "" {
 		return "", false
 	}
-	m := statusLine.FindStringSubmatch(strings.Join(grammar.HeaderLines(grammar.HeaderLinesIn{Text: text}).Lines, "\n"))
+	m := statusLine.FindStringSubmatch(header)
 	if m == nil {
 		return "", false
 	}
@@ -157,8 +190,8 @@ func taskStatus(text string) (string, bool) {
 }
 
 // statusWords is the whole status and its first word, as terminal_stop and status_stop read them.
-func statusWords(text string) (status, first string, ok bool) {
-	status, ok = taskStatus(text)
+func statusWords(header string) (status, first string, ok bool) {
+	status, ok = taskStatus(header)
 	if !ok {
 		return "", "", false
 	}
@@ -188,8 +221,8 @@ func acceptanceStop(text string) (string, bool) {
 
 // A terminal status also overrides completion. An unknown status only stops
 // a task without proof, so preserve both decisions from the same header.
-func statusStops(text string) (terminal, stopped *string) {
-	status, first, ok := statusWords(text)
+func statusStops(header string) (terminal, stopped *string) {
+	status, first, ok := statusWords(header)
 	if ok && (in(terminalStatuses, status) || in(terminalStatuses, first)) {
 		why := ptr(fmt.Sprintf("its own **Status:** says `%s` — %s", first, status))
 		return why, why

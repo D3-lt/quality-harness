@@ -53,12 +53,22 @@ func readyAction(own owner, t Info) string {
 }
 
 type brief struct {
-	Done    int      `json:"done"`
-	Blocked int      `json:"blocked"`
-	Stopped int      `json:"stopped"`
-	Inspect []string `json:"inspect_evidence"`
-	Human   []string `json:"needs_person"`
-	Review  []string `json:"review_command"`
+	Done      int      `json:"done"`
+	Blocked   int      `json:"blocked"`
+	Stopped   int      `json:"stopped"`
+	Inspect   []string `json:"inspect_evidence"`
+	Human     []string `json:"needs_person"`
+	Review    []string `json:"review_command"`
+	Decisions []string `json:"awaiting_decision,omitempty"`
+}
+
+func (r *run) briefRef(n int, id string) string {
+	key := fmt.Sprintf("ADR-%03d/%s", n, id)
+	if !ValidTaskRef(key) {
+		r.eprint(fmt.Sprintf("adr-next: cannot address %q by short reference", key))
+		return ""
+	}
+	return key
 }
 
 // Build the projection directly from the same buckets as the full report. Never
@@ -107,10 +117,19 @@ func (r *run) compact(root, ref string) int {
 		summary.Done += len(b.done)
 		summary.Blocked += len(b.blocked)
 		summary.Stopped += len(b.stopped)
+		for _, t := range b.stopped {
+			if t.decision == nil {
+				continue
+			}
+			key := r.briefRef(n, t.ID)
+			if key == "" {
+				return 1
+			}
+			summary.Decisions = append(summary.Decisions, key)
+		}
 		for _, t := range b.ready {
-			key := fmt.Sprintf("ADR-%03d/%s", n, t.ID)
-			if !ValidTaskRef(key) {
-				r.eprint(fmt.Sprintf("adr-next: cannot address %q by short reference", key))
+			key := r.briefRef(n, t.ID)
+			if key == "" {
 				return 1
 			}
 			switch readyAction(own, t) {
@@ -126,6 +145,7 @@ func (r *run) compact(root, ref string) int {
 	slices.Sort(summary.Inspect)
 	slices.Sort(summary.Human)
 	slices.Sort(summary.Review)
+	slices.Sort(summary.Decisions)
 	data, _ := json.Marshal(summary)
 	r.print(string(data))
 	if len(summary.Inspect)+len(summary.Human)+len(summary.Review) == 0 {

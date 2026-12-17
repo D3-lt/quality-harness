@@ -40,6 +40,9 @@ export async function takeTurn({ lease, env, wait, command, root, stderr }) {
         stderr.write(`qh-check: could not wait for its turn (${failure.code ?? failure.message}), so it runs now.\n`)
         turn = { admitted: false, waitedMs: 0, stopped: null, failed: true }
       }
+      // Immediate admission or timeout may only yield to microtasks. Keep the listeners
+      // through a poll even when takeTurn itself started in an I/O callback.
+      if (!turn.stopped) await new Promise(resolve => setImmediate(() => setImmediate(resolve)))
     }
   } finally {
     if (waiting) {
@@ -63,10 +66,11 @@ export async function takeTurn({ lease, env, wait, command, root, stderr }) {
   let waitedMs = 0
   if (held && waiting) {
     waitedMs = turn.waitedMs
-    if (turn.stopped) {
+    const signal = turn.stopped ?? stopped
+    if (signal) {
       leaseStep('release', () => lease.release(held))
-      stderr.write(`qh-check: stopped by ${turn.stopped} while waiting its turn; the check did not run.\n`)
-      return { code: turn.stopped === 'SIGINT' ? 130 : 143 }
+      stderr.write(`qh-check: stopped by ${signal} while waiting its turn; the check did not run.\n`)
+      return { code: signal === 'SIGINT' ? 130 : 143 }
     }
     if (!turn.failed) {
       stderr.write(turn.admitted

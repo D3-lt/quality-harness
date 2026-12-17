@@ -365,6 +365,33 @@ test('a check accepts interruption as soon as its waiting lease is visible', asy
   }
 })
 
+test('a queued signal stops a waiter even when admission is immediate', posixOnly, () => {
+  const { dir, leases } = project("import { writeFileSync } from 'node:fs'; writeFileSync(process.env.FIXTURE_STARTED, 'x')")
+  const started = path.join(scratch, `immediate-${made}`)
+  // A real signal reaches Node through the event loop, even when sent by the waiter itself.
+  const script = `
+    import * as real from ${JSON.stringify(new URL('../plugin/scripts/lease.mjs', import.meta.url).href)}
+    import { runCheck } from ${JSON.stringify(new URL('../plugin/scripts/qh-check.mjs', import.meta.url).href)}
+    const lease = {
+      ...real,
+      take(...args) {
+        const held = real.take(...args)
+        process.kill(process.pid, process.argv[1])
+        return held
+      },
+    }
+    process.exitCode = await runCheck({ wait: true, lease })`
+  for (const [signal, expected] of [['SIGTERM', 143], ['SIGINT', 130]]) {
+    const child = spawnSync(process.execPath, ['--input-type=module', '-e', script, signal], {
+      cwd: dir, env: env(leases, { FIXTURE_STARTED: started }), encoding: 'utf8', timeout: 10_000, windowsHide: true,
+    })
+    assert.equal(child.status, expected, child.error?.message ?? child.stderr)
+    assert.match(child.stderr, /while waiting its turn/)
+    assert.equal(existsSync(started), false)
+    assert.deepEqual(leaseFiles(leases), [])
+  }
+})
+
 // Finding 4: a lease operation that fails is a diagnostic; the check's exit and record stand.
 test('a lease that cannot be released leaves the check\'s own exit and record', async () => {
   const real = await leaseModule()

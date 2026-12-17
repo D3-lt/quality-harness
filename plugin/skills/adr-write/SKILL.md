@@ -216,6 +216,11 @@ When two dependency-valid orders are otherwise comparable, put the first externa
 served-path slice earlier so a human can test the direction sooner — unless doing so creates a material
 detour or weakens the proof.
 
+**Optional STE-lite style for long steps.** Put the condition first. Give one action per
+sentence. Keep step IDs, exact commands, exceptions and stop conditions.
+
+> 2. [S2] If the tag push fails, report the tag and commit SHA. Do not publish. Exit 1.
+
 ## Task Layout by Size
 
 - **Small change (one task)**: one task file under `tasks/`, no index README, the same exit line. A task

@@ -13,8 +13,7 @@ type LockHistoryOut struct{ HasRed, HasLock bool }
 func (w World) LockHistory(in LockHistoryIn) LockHistoryOut {
 	var out LockHistoryOut
 	for _, row := range vlogMachineRows(in.VLog, w.objectFormat()) {
-		_, _, _, ok := rowLock(row.line)
-		out.HasLock = out.HasLock || ok
+		out.HasLock = out.HasLock || rowLock(row.line).digest != ""
 		out.HasRed = out.HasRed || row.exit != "0"
 	}
 	return out

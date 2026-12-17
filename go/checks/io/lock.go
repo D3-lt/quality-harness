@@ -73,16 +73,20 @@ func vlogMachineRows(vlog []string, format string) []machineRow {
 	return rows
 }
 
-// rowLock is _row_lock_sha(line): sha, kind, start of the trailing fields; ok=false when none.
-func rowLock(line string) (sha, kind string, start int, ok bool) {
+// Keep only the matched suffix. A command in the same row can quote lock
+// fields of its own. An empty digest means no trailing lock matched.
+type lockRow struct{ digest, kind, suffix string }
+
+func rowLock(line string) lockRow {
 	m := rowLockMatch(line)
 	if m == nil {
-		return "", "", 0, false
+		return lockRow{}
 	}
+	r := lockRow{digest: line[m[2]:m[3]], suffix: line[m[0]:]}
 	if m[4] >= 0 {
-		kind = line[m[4]:m[5]]
+		r.kind = line[m[4]:m[5]]
 	}
-	return line[m[2]:m[3]], kind, m[0], true
+	return r
 }
 
 type bodyEntry struct {
@@ -180,25 +184,24 @@ func isHex(c byte) bool {
 	return c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F'
 }
 
-// lockFromRow is _lock_from_row(line, digest, root): (map, problem, untracked).
-func (w World) lockFromRow(line, digest string) (*lockMap, string, bool) {
-	line = pyStrip(line)
-	if _, _, start, ok := rowLock(line); ok {
-		line = line[start:]
-	} else {
-		line = ""
-	}
-	if m := lockB64Re.FindStringSubmatch(line); m != nil {
+// Open only the selected payload. The digest covers the exact bytes that
+// the decoder sees, including the original line endings.
+func (w World) lockFromRow(row lockRow) (*lockMap, string, bool) {
+	if m := lockB64Re.FindStringSubmatch(row.suffix); m != nil {
 		raw, ok := decodeToken(m[1])
 		if !ok {
 			return nil, "its inline payload is not base64", false
 		}
-		if sha256Hex(string(raw)) != digest {
+		text := string(raw)
+		if sha256Hex(text) != row.digest {
 			return nil, "its inline payload does not hash to the row's test-lock-sha256", false
 		}
-		return decodeLockToken(m[1]), "", false
+		if !validUTF8(raw) {
+			return nil, "", false
+		}
+		return decodePayload(text), "", false
 	}
-	named := lockFileRe.FindStringSubmatch(line)
+	named := lockFileRe.FindStringSubmatch(row.suffix)
 	if named == nil {
 		return nil, "", false
 	}
@@ -260,14 +263,15 @@ func (w World) lockFromRow(line, digest string) (*lockMap, string, bool) {
 	if err != nil {
 		return nil, fmt.Sprintf("its lock file `%s` could not be read (%s)", rel, osReason(err)), false
 	}
-	if sha256Hex(string(data.Data)) != digest {
+	text := string(data.Data)
+	if sha256Hex(text) != row.digest {
 		return nil, fmt.Sprintf("its lock file `%s` does not hash to the row's test-lock-sha256 (rewritten, line endings included)", rel), false
 	}
 	if !validUTF8(data.Data) {
 		return nil, fmt.Sprintf("its lock file `%s` is not UTF-8", rel), false
 	}
 	cached, _ := listed("--cached")
-	return decodePayload(string(data.Data)), "", !cached
+	return decodePayload(text), "", !cached
 }
 
 func firstErr(a, b error) error {
@@ -275,14 +279,6 @@ func firstErr(a, b error) error {
 		return a
 	}
 	return b
-}
-
-func decodeLockToken(token string) *lockMap {
-	raw, ok := decodeToken(token)
-	if !ok || !validUTF8(raw) {
-		return nil
-	}
-	return decodePayload(string(raw))
 }
 
 var (
@@ -304,80 +300,57 @@ type recordedLock struct {
 
 // recordedLockOf is _recorded_lock: the lock parsed from the first red row, a recovery lock, or a later relock.
 func (w World) recordedLockOf(vlog []string, format string) (date string, rec *recordedLock) {
-	rows := vlogMachineRows(vlog, format)
-	var firstDate, firstRed string
-	haveDate, haveRed := false, false
+	// Match each suffix once, even when an inline lock spans many kilobytes.
+	// Keep the first ordinary command for comparison with an explicit relock.
+	var first, lastKind, chosen lockRow
 	var laterRed []string
-	type kindRow struct{ sha, line, kind string }
-	var kindRows []kindRow
-	for _, r := range rows {
-		if !haveDate {
-			firstDate, haveDate = r.date, true
+	var haveRed, recovered bool
+	for i, r := range vlogMachineRows(vlog, format) {
+		firstRed := !haveRed && r.exit != "0"
+		if i == 0 || firstRed {
+			date = r.date
 		}
-		sha, kind, _, ok := rowLock(r.line)
-		if ok && kind != "" {
-			kindRows = append(kindRows, kindRow{sha, r.line, kind})
+		if firstRed {
+			haveRed = true
 		}
-		if r.exit != "0" {
-			if !haveRed {
-				firstRed, haveRed = r.line, true
-				firstDate = r.date
-			} else if ok && kind == "" {
-				laterRed = append(laterRed, sha)
-			}
+		lock := rowLock(r.line)
+		if lock.digest == "" {
+			continue
 		}
-	}
-	if !haveRed {
-		return firstDate, nil
-	}
-	recovered := false
-	var sha, lockLine, kind string
-	have := false
-	if len(kindRows) > 0 {
-		k := kindRows[len(kindRows)-1]
-		sha, lockLine, kind, have = k.sha, k.line, k.kind, true
-	} else {
-		sha, _, _, have = rowLock(firstRed)
-		lockLine = firstRed
-		if !have {
-			past := false
-			for _, r := range rows {
-				if !past {
-					if r.line == firstRed {
-						past = true
-					}
-					continue
-				}
-				if other, _, _, ok := rowLock(r.line); ok {
-					sha, lockLine, recovered, have = other, r.line, true, true
-					break
-				}
-			}
-			if !have {
-				return firstDate, nil
-			}
+		if lock.kind != "" {
+			lastKind = lock
+			continue
+		}
+		if first.digest == "" {
+			first = lock
+		}
+		if haveRed && chosen.digest == "" {
+			chosen, recovered = lock, !firstRed
+		}
+		if r.exit != "0" && !firstRed {
+			laterRed = append(laterRed, lock.digest)
 		}
 	}
-	parsed, problem, untracked := w.lockFromRow(lockLine, sha)
-	rec = &recordedLock{Digest: sha, Map: parsed, Recovered: recovered, Kind: kind, Problem: problem, Untracked: untracked}
+	if lastKind.digest != "" {
+		chosen, recovered = lastKind, false
+	}
+	if !haveRed || chosen.digest == "" {
+		return date, nil
+	}
+	parsed, problem, untracked := w.lockFromRow(chosen)
+	rec = &recordedLock{Digest: chosen.digest, Map: parsed, Recovered: recovered, Kind: chosen.kind, Problem: problem, Untracked: untracked}
 	for _, other := range laterRed {
-		if other != sha {
+		if other != chosen.digest {
 			rec.Conflict = other
 			break
 		}
 	}
-	if kind != "" {
-		for _, r := range rows {
-			if first, k, _, ok := rowLock(r.line); ok && k == "" {
-				fm, _, _ := w.lockFromRow(r.line, first)
-				if fm != nil {
-					rec.FirstCheck, rec.HasFirst = fm.Check, true
-				}
-				break
-			}
+	if chosen.kind != "" && first.digest != "" {
+		if fm, _, _ := w.lockFromRow(first); fm != nil {
+			rec.FirstCheck, rec.HasFirst = fm.Check, true
 		}
 	}
-	return firstDate, rec
+	return date, rec
 }
 
 // LockAdvice is one advice line; Body is set (and Move true) for a relock that moved the check binding.

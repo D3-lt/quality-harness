@@ -5330,3 +5330,20 @@ reported `NOTEST` and exited 2 with `spec-verify --spec --collect`. No child was
 A failed build provides no list to search. Report `UNRUN` for that Go collection error and preserve the
 diagnostic. Cover a completed list that lacks the test as the control. Keep the verdict for a test that
 actually ran and failed (ADR-005).
+
+## 487. OPEN 2026-12-18 — An interrupted check can promise a launch it cancels
+
+The review of `11f8b76f6` flagged the fallback message in `plugin/scripts/check-lease.mjs`.
+Reproduced with `takeTurn` and a lease whose `admit` queues `SIGTERM` with `setImmediate` and
+throws. The catch reported “so it runs now” before the signal handler reported “the check did
+not run”. The waiter returned 143 and released its lease once. Defer the launch message until
+after the signal check. Preserve the admission error in both cases.
+
+## 488. OPEN 2026-12-18 — The Windows landing test can lose the reason for an unrun check
+
+At `f23b7ed80`, GitHub Actions run 50164681804, job 154696886463, failed in
+`TestLandingRequiresAStablePass/no_tests`. The test accepted an `UNRUN` report, then found no
+`checks.jsonl` at `core/hooks/cli_check_landing_test.go:85`. The same Windows job passed on
+attempt 2 at the same commit. The first report was never printed, so the cause remains unknown.
+Include the report when the expected row is missing and verify that the intended command ran.
+Keep the requirement for a recorded zero exit.

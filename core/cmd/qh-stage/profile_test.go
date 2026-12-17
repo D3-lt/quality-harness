@@ -12,12 +12,14 @@ import (
 
 func TestCoreProfile(t *testing.T) {
 	full := tree{"skills/test/SKILL.md": {}, "agents/test.md": {}, "workflows/test.js": {}}
-	for _, name := range []string{".claude-plugin/plugin.json", "hooks/hooks.json", "scripts/qh-hook.sh"} {
-		data, err := os.ReadFile(filepath.Join("..", "..", "..", "plugin", filepath.FromSlash(name)))
+	for _, name := range []string{"LICENSE", "NOTICE", "plugin/.claude-plugin/plugin.json", "plugin/hooks/hooks.json", "plugin/scripts/qh-hook.sh"} {
+		data, err := os.ReadFile(filepath.Join("..", "..", "..", filepath.FromSlash(name)))
 		if err != nil {
 			t.Fatal(err)
 		}
-		full[name] = entry{data, 0755}
+		if err := full.add(name, 0644, func() ([]byte, error) { return data, nil }); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err := full.launchers(); err != nil {
 		t.Fatal(err)
@@ -46,7 +48,7 @@ func TestCoreProfile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	keep := []string{"scripts/qh-hook.sh", "THIRD_PARTY_NOTICES.txt"}
+	keep := []string{"scripts/qh-hook.sh", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt"}
 	for _, gate := range []string{"qh", "qh-check", "adr-verify", "adr-lint", "adr-next"} {
 		keep = append(keep, "bin/"+gate, "bin/"+gate+".cmd")
 	}
@@ -60,7 +62,7 @@ func TestCoreProfile(t *testing.T) {
 	}
 	const manifest = ".claude-plugin/plugin.json"
 	var meta map[string]any
-	if err := json.Unmarshal(core[manifest].data, &meta); err != nil || meta["name"] != "quality-harness" || meta["version"] == nil || meta["experimental"] != nil {
+	if err := json.Unmarshal(core[manifest].data, &meta); err != nil || meta["name"] != "quality-harness" || meta["version"] == nil || meta["license"] != "Apache-2.0" || meta["experimental"] != nil {
 		t.Fatalf("core manifest %s: %v", core[manifest].data, err)
 	}
 	const registry = "hooks/hooks.json"
@@ -78,7 +80,7 @@ func TestCoreProfile(t *testing.T) {
 		t.Fatal("changed the full profile")
 	}
 
-	for _, name := range []string{manifest, registry, "scripts/qh-hook.sh", "bin/qh.cmd", "bin/adr-lint"} {
+	for _, name := range []string{manifest, registry, "LICENSE", "NOTICE", "scripts/qh-hook.sh", "bin/qh.cmd", "bin/adr-lint"} {
 		broken := maps.Clone(full)
 		delete(broken, name)
 		if _, _, err := broken.profile("--core"); err == nil {

@@ -24,7 +24,7 @@ def bundle(mode, source, assets, destination):
             name = member.name
             if (not member.isfile() or name.startswith(("/", "\\"))
                     or "\\" in name or ":" in name or ".." in name.split("/")
-                    or (name not in (".claude-plugin/plugin.json", "README.md", "THIRD_PARTY_NOTICES.txt")
+                    or (name not in (".claude-plugin/plugin.json", "README.md", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt")
                         and name.split("/")[0] not in SURFACES)):
                 raise ValueError("unsupported plugin source entry: " + name)
             expected[name] = (archive.extractfile(member).read(), member.mode & 0o777)

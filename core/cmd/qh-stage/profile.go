@@ -39,7 +39,7 @@ func (t tree) profile(flag string) (tree, string, error) {
 
 	// Require an explicit choice before any new plugin content joins core.
 	core := tree{}
-	keep := []string{"scripts/qh-hook.sh", "THIRD_PARTY_NOTICES.txt"}
+	keep := []string{"scripts/qh-hook.sh", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt"}
 	for _, gate := range []string{"qh", "qh-check", "adr-verify", "adr-lint", "adr-next"} {
 		keep = append(keep, "bin/"+gate, "bin/"+gate+".cmd")
 	}

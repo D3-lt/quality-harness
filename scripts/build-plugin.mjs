@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Package only the release commit's plugin tree plus its verified native artifact.
+// Package the release commit's plugin and license notices with its verified native artifact.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -17,12 +17,25 @@ const repository = fileURLToPath(new URL('..', import.meta.url))
 // The stager generates executable bytes that are not in the plugin subtree.
 // Compare the code we will run to the release revision. A different checkout
 // may verify an archive only if it would generate the same launchers.
-function stagePlugin(source, directory, at, options) {
+function stagePlugin(directory, at, options) {
   const packages = ['core/cmd/qh-stage', 'core/internal/plugin']
   const files = spawnSync('git', ['ls-tree', '-r', '-z', '--name-only', at, '--', ...packages], options)
   if (files.error || files.status !== 0) throw new Error('plugin packaging sources could not be read')
-  // Revisions before the Go migration shipped the complete committed tree.
-  if (!files.stdout) return source
+  const archive = (...paths) => {
+    const source = path.join(directory, 'plugin.tar')
+    const git = spawnSync('git', ['-c', 'core.autocrlf=false', '-c', 'tar.umask=0022', 'archive', '--format=tar', '--output', source, ...paths], options)
+    if (git.error || git.status !== 0) throw new Error('plugin source could not be archived: ' + (git.error?.message ?? git.stderr))
+    return source
+  }
+  // A damaged native revision must not silently ship the raw source tree.
+  if (!files.stdout) {
+    const manifest = spawnSync('git', ['show', at + ':plugin/.claude-plugin/plugin.json'], options)
+    if (manifest.error || manifest.status !== 0) throw new Error('plugin manifest could not be read')
+    const { version, license } = JSON.parse(manifest.stdout)
+    const legacy = typeof version === 'string' && /^[0-3]\.\d+\.\d+$/.test(version) && (license === undefined || license === 'MIT')
+    if (!legacy) throw new Error('missing native stager')
+    return archive(at + ':plugin')
+  }
   const production = file => !file.endsWith('_test.go')
   const expected = files.stdout.split('\0').filter(Boolean).filter(production).sort()
   const actual = packages.flatMap(pkg => readdirSync(path.join(repository, pkg)).map(file => pkg + '/' + file)).filter(production).sort()
@@ -33,6 +46,8 @@ function stagePlugin(source, directory, at, options) {
     const pinned = spawnSync('git', ['show', at + ':' + relative], { ...options, encoding: 'buffer' })
     if (!lstatSync(file).isFile() || pinned.error || pinned.status !== 0 || !readFileSync(file).equals(pinned.stdout)) throw mismatch()
   }
+  // A tree ID avoids a commit-level pax header that the native stager rejects.
+  const source = archive(at + '^{tree}', '--', 'LICENSE', 'NOTICE', 'plugin/')
   const runtime = path.join(directory, 'runtime.tar')
   const stage = spawnSync('go', ['run', '-C', path.join(repository, 'core'), '-mod=readonly', './cmd/qh-stage', 'archive', source, runtime],
     { ...options, timeout: 300_000, env: { ...process.env, GOWORK: 'off' } })
@@ -46,10 +61,7 @@ export function pluginBundle(assets, output, { root = repository, at, run, verif
   const directory = mkdtempSync(path.join(os.tmpdir(), 'qh-plugin-source-'))
   const options = { cwd: root, encoding: 'utf8', timeout: 60_000, maxBuffer: 1 << 20, windowsHide: true }
   try {
-    const source = path.join(directory, 'plugin.tar')
-    const git = spawnSync('git', ['-c', 'core.autocrlf=false', '-c', 'tar.umask=0022', 'archive', '--format=tar', '--output', source, at + ':plugin'], options)
-    if (git.error || git.status !== 0) throw new Error('plugin source could not be archived: ' + (git.error?.message ?? git.stderr))
-    const runtime = stagePlugin(source, directory, at, options)
+    const runtime = stagePlugin(directory, at, options)
     const [python, ...prefix] = pythonArgv()
     const packaged = spawnSync(python, [...prefix, fileURLToPath(new URL('plugin-bundle.py', import.meta.url)),
       verify ? 'verify' : 'build', runtime, path.resolve(assets), path.resolve(output)], options)

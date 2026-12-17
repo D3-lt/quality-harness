@@ -14,16 +14,30 @@ import (
 func localTree() (tree, error) {
 	// Read working bytes, using the index for membership and executable bits.
 	// A local install never picks up ignored results, bytecode or an extra file.
-	const source = "../plugin"
-	listing, err := exec.Command("git", "-C", source, "ls-files", "--stage", "-z").Output()
+	const source = ".."
+	listing, err := exec.Command("git", "-C", source, "ls-files", "--stage", "-z", "--", "LICENSE", "NOTICE", "plugin/").Output()
 	if err != nil {
 		return nil, fmt.Errorf("list plugin sources: %w", err)
 	}
-	root, err := os.OpenRoot(source)
+	repo, err := os.OpenRoot(source)
 	if err != nil {
 		return nil, err
 	}
-	defer root.Close()
+	defer repo.Close()
+	// Keep the plugin boundary even when an indexed directory is replaced
+	// with a symlink to another part of the checkout.
+	info, err := repo.Lstat("plugin")
+	if err != nil {
+		return nil, err
+	}
+	if !info.IsDir() {
+		return nil, fmt.Errorf("plugin source is not a directory")
+	}
+	plugin, err := repo.OpenRoot("plugin")
+	if err != nil {
+		return nil, err
+	}
+	defer plugin.Close()
 	files := tree{}
 	for line := range bytes.SplitSeq(listing, []byte{0}) {
 		if len(line) == 0 {
@@ -39,14 +53,18 @@ func localTree() (tree, error) {
 			mode = 0755
 		}
 		if err := files.add(name, mode, func() ([]byte, error) {
-			info, err := root.Lstat(name)
+			root, relative := repo, name
+			if path, ok := strings.CutPrefix(name, "plugin/"); ok {
+				root, relative = plugin, path
+			}
+			info, err := root.Lstat(relative)
 			if err != nil {
 				return nil, err
 			}
 			if !info.Mode().IsRegular() {
 				return nil, fmt.Errorf("not a regular plugin file: %s", name)
 			}
-			return root.ReadFile(name)
+			return root.ReadFile(relative)
 		}); err != nil {
 			return nil, err
 		}

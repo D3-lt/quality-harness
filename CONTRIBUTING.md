@@ -22,9 +22,12 @@ the checkout’s hook arguments. A parallel branch brief can also start before
 the first download finishes. The staged build includes the matching binary.
 
 `core/cmd/qh-stage` assembles the local plugin and the release payload from the
-same templates. The source tree under `plugin/` also holds historical Python
-and Node programs used by the maintainer tests. Those programs stay out of both
-installations. The workflow files run in Claude Code's workflow host.
+same templates. Both profiles include the root `LICENSE` and `NOTICE` files
+and the native dependencies’ `THIRD_PARTY_NOTICES.txt`.
+
+The source tree under `plugin/` also holds historical Python and Node programs
+used by the maintainer tests. Those programs stay out of both installations.
+The workflow files run in Claude Code's workflow host.
 
 Use `--plugin` to test the marketplace default for the manifest version.
 See [core and full profiles](docs/CORE-PROFILE.md) for the major-version change.

@@ -4,11 +4,15 @@ import (
 	"archive/tar"
 	"bytes"
 	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
 	"testing"
 )
 
 func TestStageRejectsIncompleteOrAmbiguousTrees(t *testing.T) {
-	required := []string{".claude-plugin/plugin.json", "scripts/qh-hook.sh", "hooks/hooks.json"}
+	required := []string{"LICENSE", "NOTICE", "plugin/.claude-plugin/plugin.json", "plugin/scripts/qh-hook.sh", "plugin/hooks/hooks.json"}
 	makeTar := func(names []string) *bytes.Buffer {
 		t.Helper()
 		var buf bytes.Buffer
@@ -36,9 +40,53 @@ func TestStageRejectsIncompleteOrAmbiguousTrees(t *testing.T) {
 			t.Errorf("accepted missing %s", required[i])
 		}
 	}
-	for _, name := range []string{"scripts/qh-hook.sh", "../README.md", "skills/../README.md", "skills/test/extra.py", "skills/test\\README.md", "hooks/test.js"} {
+	for _, name := range []string{"LICENSE", "NOTICE", "plugin/LICENSE", "plugin/NOTICE", "README.md", "plugin/scripts/qh-hook.sh", "plugin/../README.md", "plugin/skills/../README.md", "plugin/skills/test/extra.py", "plugin/skills/test\\README.md", "plugin/hooks/test.js"} {
 		if err := stageArchive(makeTar(append(required, name)), io.Discard); err == nil {
 			t.Errorf("accepted %q", name)
 		}
+	}
+}
+
+func TestLocalTreeKeepsPluginPathsInsidePlugin(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	t.Setenv("GIT_DIR", filepath.Join(dir, ".git"))
+	t.Setenv("GIT_WORK_TREE", dir)
+	t.Setenv("GIT_INDEX_FILE", filepath.Join(dir, ".git", "index"))
+	for _, name := range []string{"LICENSE", "NOTICE", "plugin/.claude-plugin/plugin.json", "plugin/scripts/qh-hook.sh", "plugin/hooks/hooks.json"} {
+		path := filepath.FromSlash(name)
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(name), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, args := range [][]string{{"init", "-q"}, {"add", "-f", "LICENSE", "NOTICE", "plugin"}} {
+		if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v: %s", args, err, out)
+		}
+	}
+	if err := os.Mkdir("core", 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir("core")
+	files, err := localTree()
+	if err != nil || string(files["NOTICE"].data) != "NOTICE" || string(files["hooks/hooks.json"].data) != "plugin/hooks/hooks.json" {
+		t.Fatalf("ordinary local install: %v", err)
+	}
+
+	hooks := filepath.Join(dir, "plugin", "hooks")
+	if err := os.Rename(hooks, filepath.Join(dir, "private")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join("..", "private"), hooks); err != nil {
+		if runtime.GOOS == "windows" {
+			t.Skipf("directory symlinks unavailable: %v", err)
+		}
+		t.Fatal(err)
+	}
+	if _, err := localTree(); err == nil {
+		t.Fatal("staged a tracked path redirected outside plugin/")
 	}
 }

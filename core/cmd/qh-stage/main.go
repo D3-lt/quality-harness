@@ -39,6 +39,15 @@ func (t tree) add(name string, mode fs.FileMode, read func() ([]byte, error)) er
 	if !mode.IsRegular() || !fs.ValidPath(name) || strings.ContainsAny(name, `\:`) {
 		return fmt.Errorf("unsupported plugin source entry: %s", name)
 	}
+	// Both Git inputs are repository-relative. Only these two documents
+	// may come from outside the plugin, and the plugin cannot replace them.
+	name, fromPlugin := strings.CutPrefix(name, "plugin/")
+	if !fromPlugin {
+		if name != "LICENSE" && name != "NOTICE" {
+			return fmt.Errorf("unsupported repository entry: %s", name)
+		}
+		mode = 0644
+	}
 	// The historical gates and modules remain runnable by the maintainer
 	// suites. No implementation or interpreter shim from those trees ships.
 	dir, _, _ := strings.Cut(name, "/")
@@ -66,7 +75,7 @@ func (t tree) add(name string, mode fs.FileMode, read func() ([]byte, error)) er
 			return fmt.Errorf("unsupported plugin source entry: %s", name)
 		}
 	default:
-		if name != ".claude-plugin/plugin.json" && name != "README.md" {
+		if fromPlugin && name != ".claude-plugin/plugin.json" && name != "README.md" {
 			return fmt.Errorf("unsupported plugin source entry: %s", name)
 		}
 	}
@@ -93,7 +102,7 @@ case "$script" in */*) directory=${script%/*} ;; *) directory=. ;; esac
 
 func (t tree) launchers() error {
 	// Never create a partially runnable plugin from a damaged source tree.
-	for _, required := range []string{".claude-plugin/plugin.json", "scripts/qh-hook.sh", "hooks/hooks.json"} {
+	for _, required := range []string{"LICENSE", "NOTICE", ".claude-plugin/plugin.json", "scripts/qh-hook.sh", "hooks/hooks.json"} {
 		if len(t[required].data) == 0 {
 			return fmt.Errorf("missing required plugin file: %s", required)
 		}

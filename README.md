@@ -263,4 +263,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to build the plugin, run the checks and t
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Quality Harness is licensed under the [Apache License, Version 2.0](LICENSE).
+[NOTICE](NOTICE) preserves the MIT notice for work released through v5.1.0.
+Bundled dependencies retain their [own licenses](core/cmd/qh-stage/THIRD_PARTY_NOTICES.txt).

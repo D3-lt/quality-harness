@@ -15,12 +15,12 @@ import { runPython } from '../scripts/python-interpreter.mjs'
 import { remove } from './helpers/remove.mjs'
 import { world } from './helpers/release-world.mjs'
 
-function fixture(t) {
+function fixture(t, manifest = { version: '1.2.3' }) {
   const top = mkdtempSync(path.join(os.tmpdir(), 'qh plugin bundle '))
   t.after(() => remove(top))
   const root = path.join(top, 'source'), assets = path.join(top, 'assets'), dist = path.join(top, 'dist')
   for (const dir of [path.join(root, 'plugin', '.claude-plugin'), assets, dist]) mkdirSync(dir, { recursive: true })
-  writeFileSync(path.join(root, 'plugin', '.claude-plugin', 'plugin.json'), '{"name":"quality-harness","version":"1.2.3"}\n')
+  writeFileSync(path.join(root, 'plugin', '.claude-plugin', 'plugin.json'), JSON.stringify({ name: 'quality-harness', ...manifest }) + '\n')
   writeFileSync(path.join(root, 'plugin', 'README.md'), 'Only the committed plugin ships.\n')
   mkdirSync(path.join(root, 'plugin', 'agents'))
   writeFileSync(path.join(root, 'plugin', 'agents', 'qh-fixture.md'), 'A shipped agent fixture.\n')
@@ -250,6 +250,14 @@ test('archive packages retain eval-ignore and LF checkout anchors', t => {
   assert.match(f.git('check-attr', 'eol', '--', 'LICENSE'), /eol: unspecified$/)
 })
 
+test('only legacy manifests can be packaged without a native stager', t => {
+  for (const manifest of [{ version: '4.0.0' }, { version: ['1.2.3'] }, { version: '3.0.0', license: 'Apache-2.0' }]) {
+    const f = fixture(t, manifest)
+    assert.throws(() => pluginBundle(f.assets, f.output, f), /missing native stager/)
+    assert.equal(existsSync(f.output), false)
+  }
+})
+
 test('a native release binds launcher generation to its revision and excludes maintainer implementations', t => {
   const f = fixture(t)
   const pin = () => {
@@ -259,7 +267,7 @@ test('a native release binds launcher generation to its revision and excludes ma
     writeFileSync(sums, readFileSync(sums, 'utf8').replace(f.at, next))
     f.at = next
   }
-  for (const relative of ['core/cmd/qh-stage/main.go', 'core/cmd/qh-stage/install.go',
+  for (const relative of ['LICENSE', 'NOTICE', 'core/cmd/qh-stage/main.go', 'core/cmd/qh-stage/install.go',
     'core/cmd/qh-stage/profile.go', 'core/cmd/qh-stage/THIRD_PARTY_NOTICES.txt',
     'core/internal/plugin/gates.go', 'core/go.mod', 'core/go.sum',
     'scripts/plugin-bundle.py', 'plugin/scripts/qh-hook.sh', 'plugin/hooks/hooks.json',
@@ -271,12 +279,17 @@ test('a native release binds launcher generation to its revision and excludes ma
     f.git('add', '--', relative)
   }
   pin()
+  writeFileSync(path.join(f.root, 'LICENSE'), 'uncommitted license')
+  writeFileSync(path.join(f.root, 'NOTICE'), 'uncommitted notice')
   writeFileSync(path.join(f.root, 'plugin/scripts/qh-hook.sh'), 'uncommitted edit')
   const built = pluginBundle(f.assets, f.output, f)
   assert.deepEqual(pluginBundle(f.assets, f.output, { ...f, verify: true }), built)
   const checked = runPython(['-c', [
     'import sys,zipfile',
+    'from pathlib import Path',
     'with zipfile.ZipFile(sys.argv[1]) as z:',
+    ' for name in ("LICENSE", "NOTICE"):',
+    '  assert z.read(name) == (Path(sys.argv[2]) / name).read_bytes()',
     ' assert "scripts/host-review.mjs" not in z.namelist()',
     ' assert z.read("bin/qh-mcp").startswith(b"#!/bin/sh")',
     ' assert b"Get-FileHash" in z.read("bin/qh-mcp.cmd")',
@@ -284,12 +297,12 @@ test('a native release binds launcher generation to its revision and excludes ma
     ' assert z.read("scripts/qh-hook.sh").startswith(b"#!/bin/sh")',
     ' assert b"host-review.mjs" not in z.read("workflows/quality-cycle.js")',
     ' assert b"host-review --host codex" in z.read("skills/codex-advise/SKILL.md")',
-  ].join('\n'), f.output], { encoding: 'utf8', timeout: 10_000, windowsHide: true })
+  ].join('\n'), f.output, fileURLToPath(new URL('..', import.meta.url))], { encoding: 'utf8', timeout: 10_000, windowsHide: true })
   assert.equal(checked.status, 0, checked.stderr)
   // The committed version alone selects marketplace defaults. A different
   // working copy cannot turn on skills or lifecycle hooks in the release.
   const manifest = 'plugin/.claude-plugin/plugin.json'
-  writeFileSync(path.join(f.root, manifest), '{"name":"quality-harness","version":"5.0.0"}\n')
+  writeFileSync(path.join(f.root, manifest), '{"name":"quality-harness","version":"5.0.0","license":"Apache-2.0"}\n')
   f.git('add', manifest)
   pin()
   writeFileSync(path.join(f.root, manifest), '{"name":"quality-harness","version":"4.0.0"}\n')
@@ -300,12 +313,19 @@ test('a native release binds launcher generation to its revision and excludes ma
   const minimal = runPython(['-c', [
     'import json,sys,zipfile',
     'with zipfile.ZipFile(sys.argv[1]) as z:',
+    ' assert json.loads(z.read(".claude-plugin/plugin.json"))["license"] == "Apache-2.0"',
+    ' with zipfile.ZipFile(sys.argv[2]) as full:',
+    '  for name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt"):',
+    '   assert z.read(name) == full.read(name) and z.read(name)',
     ' hooks = json.loads(z.read("hooks/hooks.json"))["hooks"]',
     ' assert list(hooks) == ["PreToolUse"] and hooks["PreToolUse"][0]["hooks"][0]["args"][-1] == "--guards"',
     ' assert not any(n.startswith(("skills/", "agents/", "workflows/", "templates/", "evals/")) for n in z.namelist())',
     ' assert {n for n in z.namelist() if n.startswith("bin/")} == {"bin/" + gate + ext for gate in ("qh", "adr-verify", "adr-lint", "adr-next", "qh-check") for ext in ("", ".cmd")}',
-  ].join('\n'), core], { encoding: 'utf8', timeout: 10_000, windowsHide: true })
+  ].join('\n'), core, f.output], { encoding: 'utf8', timeout: 10_000, windowsHide: true })
   assert.equal(minimal.status, 0, minimal.stderr)
+  f.git('rm', '-f', 'NOTICE')
+  pin()
+  assert.throws(() => pluginBundle(f.assets, core, { ...f, verify: true }), /source could not be archived/)
   const stager = 'core/cmd/qh-stage/main.go'
   writeFileSync(path.join(f.root, stager), 'unrelated code')
   f.git('add', stager)

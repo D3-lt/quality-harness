@@ -1,12 +1,11 @@
 // What the ledgers say was checked: the latest check event for a tree, whether it certifies, whether an order could be
 // established, which writes git could not see, and the records a session log imports from the check ledger. Moved out of
 // lifecycle.mjs unchanged (BACKLOG section 375, stage B3). A log read in part is never read as a log with nothing in it.
-import { closeSync, openSync, readFileSync, readSync, readdirSync, realpathSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { appendEvent, canonical, canonicalFile, nearestExistingDirectory, outsideRoot, readEvents, stateDir } from '../../../plugin/scripts/event-log.mjs'
 import { spawnSync } from 'node:child_process'
 import { gitRepositoryRoot, observe, observeBudgetMs, observedClean, sameObservation } from './tree-facts.mjs'
-import { fastCheckCommand } from './check-command.mjs'
 
 // ADR-111 T3: the baseline kept for a tree and a command, or null: the last bound row of baseline.jsonl, the ledger a
 // session-start check is written to (Decision 1's correction). Only the turn end reads it, so no reader of a pass can be
@@ -55,21 +54,6 @@ export function ledgerPass(stateRoot, { file, seen, match, vetoRoot = stateRoot 
   if (!latest || checkEventName(latest) !== 'check.passed') return null
   if (unseenWriteSince(vetoRoot, { seen, seq: latestSeq, started: Date.parse(latest.before?.at) })) return null
   return { latest, seq: latestSeq, count, byId }
-}
-
-/**
- * latestFastPass reads `fast-checks.jsonl`, which no reader of a full pass opens
- * (ADR-081): the LATEST fast record on this tree, for the fastCheck the project declares
- * now, must grade as a pass. A row for another command is no fast pass of this one
- * (ADR-113 T3). `count` is how many fast records there are, which the publish advisory's
- * key carries. A write git cannot see, logged after that pass, answers null: the full
- * skip's veto, read against the fast ledger's own count (BACKLOG §343).
- */
-export function latestFastPass(cwd, tree, root = cwd) {
-  const command = fastCheckCommand(root)
-  if (!command) return null
-  const pass = ledgerPass(cwd, { file: 'fast-checks.jsonl', seen: 'fastSeen', match: record => record?.after?.tree === tree && record.command === command, vetoRoot: root })
-  return pass ? { command: pass.latest.command, count: pass.count } : null
 }
 
 /**
@@ -180,49 +164,6 @@ export function checkEventName(record) {
   if (record.git === true && !sameObservation(treeOnly(record.before), treeOnly(record.after))) return 'check.unproven'
   if (record.verdict === 'no-work') return 'check.no-work'
   return 'check.passed'
-}
-
-/**
- * ADR-103 T2. The line a full run says when it took at least 1.5 times the median of this command's own last 20 full passes,
- * given at least five, or null. `records` are the ledger rows BEFORE this run's own. A pass is a row `checkEventName` grades
- * `check.passed` and no reuse (`reusedFrom`, ADR-094): a reused row carries another run's times, so counting it would count
- * one measurement twice. A run's time is its window, `after.at` less `before.at`; the median of an even count is the lower
- * middle. The load and the checks beside the run are said on lines qh-check already prints (ADR-075, ADR-077), so not here.
- */
-export function slowRunLine(records, command, ms) {
-  const times = records
-    .filter(record => record?.command === command && record.reusedFrom === undefined && checkEventName(record) === 'check.passed')
-    .slice(-20)
-    .map(record => Date.parse(record.after?.at) - Date.parse(record.before?.at))
-    .filter(Number.isFinite)
-  if (times.length < 5 || !Number.isFinite(ms)) return null
-  const median = [...times].sort((a, b) => a - b)[Math.floor((times.length - 1) / 2)]
-  if (!(median > 0) || ms < 1.5 * median) return null
-  const seconds = value => `${(value / 1000).toFixed(1)} s`
-  return `this run took ${seconds(ms)}, ${(ms / median).toFixed(1)}x the median ${seconds(median)} of its last ${times.length} passes`
-}
-
-/** `slowRunLine` for the full run `record` qh-check just wrote: the rows of `checks.jsonl` other than its own. */
-// ADR-103 T3: the history is the rows BEFORE this run's own, never one written after it (a concurrent writer's, the Codex review of
-// T2), read from the ledger's last MiB, so a ledger that grows for years costs no more per run; a partial first line is not a
-// row. A run the tail does not hold has no place to end its history, and says nothing.
-const SLOW_RUN_TAIL_BYTES = 1024 * 1024
-export function slowRunLineAfter(root, record) {
-  let text
-  try {
-    const file = path.join(stateDir(root), 'checks.jsonl')
-    const size = statSync(file).size
-    const from = Math.max(0, size - SLOW_RUN_TAIL_BYTES)
-    const bytes = Buffer.alloc(size - from)
-    const fd = openSync(file, 'r')
-    try { readSync(fd, bytes, 0, bytes.length, from) } finally { closeSync(fd) }
-    text = bytes.toString('utf8')
-    if (from > 0) text = text.slice(text.indexOf('\n') + 1)
-  } catch { return null }
-  const rows = text.split('\n').flatMap(line => { try { return [JSON.parse(line)] } catch { return [] } })
-  const at = rows.findIndex(row => row?.id === record.id)
-  if (at < 0) return null
-  return slowRunLine(rows.slice(0, at), record.command, Date.parse(record.after?.at) - Date.parse(record.before?.at))
 }
 
 /**

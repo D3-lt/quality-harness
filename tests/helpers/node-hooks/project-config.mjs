@@ -77,7 +77,7 @@ export function proseSpecProblem(spec) {
 }
 
 // A declared list of pathspecs under `key`, read by the grammar `prose` is read by: one to PROSE_MOST plain pathspecs, or the
-// whole declaration is refused and said. `ignore` (ADR-120 T15) is the second reader, so the two cannot drift apart.
+// whole declaration is refused and said.
 function declaredPathspecs(root, key) {
   let config
   try { config = JSON.parse(readFileSync(path.join(root, '.quality-harness.json'), 'utf8')) } catch { return { specs: [], problem: null } }
@@ -94,11 +94,6 @@ function declaredPathspecs(root, key) {
 }
 
 const refused = (key, reason) => ({ specs: [], problem: `the \`${key}\` declaration in .quality-harness.json was ignored: ${reason}` })
-
-/** The paths the spec gate skips, as `"ignore"` declares them (ADR-120 T15), or why the declaration was refused. */
-export function ignoreSpecs(root) {
-  return declaredPathspecs(root, 'ignore')
-}
 
 export function proseSpecs(root) {
   const declared = declaredPathspecs(root, 'prose')

@@ -3,7 +3,7 @@
 // of lifecycle.mjs (BACKLOG section 375, stage B4).
 import { decisionContext, listedPath, trackedPaths, unmarkedArchives } from '../../../plugin/scripts/decision-corpus.mjs'
 import path from 'node:path'
-import { lstatSync, statSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { canonical, nearestExistingDirectory } from '../../../plugin/scripts/event-log.mjs'
 import { gitRepositoryLookup } from './tree-facts.mjs'
@@ -47,21 +47,6 @@ export function hasDecisionCorpus(root, listing = trackedPaths(root), platform =
     }
   }
   return false
-}
-
-// A corpus directory that is a link whose target is gone — a dangling symlink, or a junction left
-// behind on Windows. The corpus behind it could not be read, and work-next said "No QH corpus is in
-// use" over it (BACKLOG §350 C10, a Windows chaos run of 3.8.3). The paths found, absolute.
-export function danglingCorpusLinks(root) {
-  const found = []
-  for (const dir of CORPUS_DIR_NAMES) {
-    const at = path.join(root, ...dir.split('/'))
-    let link
-    try { link = lstatSync(at).isSymbolicLink() } catch { continue }
-    if (!link) continue
-    try { statSync(at) } catch { found.push(at) }
-  }
-  return found
 }
 
 // `say(text, root)`, when given, decides each standing paragraph (ADR-122 Decision 8: once per context, judged by the hook that

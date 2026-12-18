@@ -27,7 +27,7 @@ test('the dead-code scan presents staged additions and deletions to its scanners
   const tool = (name, text) => { const file = path.join(bin, name); writeFileSync(file, '#!/bin/sh\n' + text); chmodSync(file, 0o755) }
   tool('node', 'exit 0\n')
   tool('uvx', 'echo "vulture 2.16"\n')
-  tool('npx', 'case "$*" in *--version*) echo 6.43.0 ;; *) test -f scripts/staged-only.mjs && test ! -e scripts/deleted.mjs ;; esac\n')
+  tool('npx', 'case "$*" in *--version*) echo 6.43.0 ;; *) cp knip.json "$0.config" && test -f scripts/staged-only.mjs && test ! -e scripts/deleted.mjs ;; esac\n')
   writeFileSync(path.join(top, 'scripts', 'dead-code-scan.sh'), readFileSync(path.join(root, 'scripts', 'dead-code-scan.sh')))
   writeFileSync(path.join(top, 'scripts', 'unused-names.sh'), '#!/bin/sh\nexit 0\n')
   writeFileSync(path.join(top, 'scripts', 'fixture.py'), '# vulture input\n')
@@ -40,4 +40,10 @@ test('the dead-code scan presents staged additions and deletions to its scanners
   git('add', '-A')
   const ran = spawnSync(testBash(), ['scripts/dead-code-scan.sh'], { cwd: top, env, encoding: 'utf8', timeout: 30_000, windowsHide: true })
   assert.equal(ran.status, 0, ran.stdout + ran.stderr)
+  const { entry, project } = JSON.parse(readFileSync(path.join(bin, 'npx.config'), 'utf8'))
+  for (const helper of ['tests/helpers/unused.mjs', 'tests/helpers/node-hooks/unused.mjs']) {
+    assert.ok(project.some(pattern => path.posix.matchesGlob(helper, pattern)), `missing from scan: ${helper}`)
+    assert.ok(!entry.some(pattern => path.posix.matchesGlob(helper, pattern)), `treated as entry: ${helper}`)
+  }
+  assert.ok(entry.some(pattern => path.posix.matchesGlob('tests/helpers/count-spawns.mjs', pattern)))
 })

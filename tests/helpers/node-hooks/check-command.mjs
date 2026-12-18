@@ -375,18 +375,6 @@ export function projectCheckCommand(cwd = process.cwd()) {
  * spellings that drift — which cost this project a defect the same day
  * (docs/BACKLOG.md §66).
  */
-/**
- * fastCheckCommand reads the `fastCheck` a project declares beside `check`
- * (ADR-081): the same rules, a non-empty string that is not a constant success.
- * Anything else is no fast check, and `qh-check --fast` says so.
- */
-export function fastCheckCommand(root) {
-  let config
-  try { config = JSON.parse(readFileSync(path.join(root, '.quality-harness.json'), 'utf8')) } catch { return null }
-  const fast = typeof config?.fastCheck === 'string' ? config.fastCheck.trim() : ''
-  return fast && !constantSuccessCheck(fast) ? fast : null
-}
-
 export function checkCommandOrigin(cwd = process.cwd(), discovery = null) {
   const directory = nearestExistingDirectory(path.resolve(cwd))
   if (!directory) return { command: null, origin: 'none' }

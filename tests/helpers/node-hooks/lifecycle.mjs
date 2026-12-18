@@ -13,7 +13,6 @@ import { channelOf, deliveredTo } from './check-ledger.mjs'
 import { turnEndSetting } from './project-config.mjs'
 import { importPassVerdicts, runArtifactPass } from './artifact-pass.mjs'
 import { readOnlyRole, reviewChangedState } from './publish-verdict.mjs'
-import { advisoryHeadline } from './ready-lines.mjs'
 import { firstMentionThisSession, sessionGeneration } from './session-notes.mjs'
 import { recordHookEvent } from './hook-record.mjs'
 import { recordSaid, saidInContext } from './said-per-context.mjs'
@@ -75,10 +74,6 @@ export function flushOutput(startedAt, input, env = process.env, now = Date.now(
   if (out) write(`${JSON.stringify(out)}\n`, error => { if (!error && onWritten) onWritten() })
 }
 
-// The fixture exclusion lives in its own module since 2026-09-23, so the per-edit
-// gate (run-shell-hook.mjs, which this file imports) can share it without a cycle.
-export { listedUnderUninterestingDirectory } from '../../../plugin/scripts/uninteresting.mjs'
-
 // ADR-122: an item said into the agent's context carries its marker, and is not said again while the context's last request
 // holds it, or since that request. A refusal is never asked about, and nor is a finding only the user is shown: a
 // systemMessage never reaches the model (0 of 395, measured 2026-10-22 on Claude Code 2.1.307), so no request can hold it.
@@ -103,6 +98,14 @@ export function recordDelivered(delivered, input) {
 }
 // The marker follows the text after a space: a newline in a turn-end message is what a spliced command once put there.
 const marked = action => action.marker ? `${action.text} ${action.marker}` : action.text
+
+// Keep the full finding in the transcript and show one sentence to the user.
+function advisoryHeadline(reason) {
+  const first = String(reason).split('\n').find(line => line.trim()) ?? String(reason)
+  // Strip the common prefix before taking the first sentence. A colon can occur inside it.
+  const sentence = first.trim().replace(/^quality-harness:\s*/i, '').split(/(?<=\.)\s/)[0]
+  return sentence.length > 140 ? `${sentence.slice(0, 137)}…` : sentence
+}
 
 // ONE output per hook. A denial is the permission decision. Other findings from
 // the same hook stay in the reason, so a refusal does not hide them. A legacy

@@ -4,7 +4,7 @@ import { decodedPowerShell, publishCommandIn, withoutSinkBodies } from './publis
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { appendEvent, nearestExistingDirectory, readEvents } from '../../../plugin/scripts/event-log.mjs'
-import { appendFileSync, readFileSync, realpathSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { gitLines, gitRepositoryLookup, sameObservation } from './tree-facts.mjs'
 import { queueAction } from './hook-queue.mjs'
@@ -12,10 +12,6 @@ import { queueAction } from './hook-queue.mjs'
 // The roles that say "never edits". Read from the agent type the hook payload
 // carries inside a subagent, with or without the plugin namespace. A test holds
 // this list to the agents' own frontmatter.
-// The read-only verdict itself (BACKLOG §135). It lives HERE, not in
-// reviewer-guard.mjs, because that file imports this one: a dynamic import of it
-// from inside handleHook deadlocked on the ESM cycle while this module was the
-// entry with a top-level await pending (Node: "unsettled top-level await").
 // ADR-113 T2: mrw's MCP write is an edit like any other; without it here a read-only role wrote through it unchallenged.
 const READ_ONLY_EDITING_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'mcp__mrw__mrw_write'])
 
@@ -160,18 +156,6 @@ export function offerPublishHook({ cwd, session, env = process.env, run = spawnS
     return record({ event: 'publish.unarmed', reason: `the env file could not be written (${error?.code ?? error})` })
   }
   return record({ event: 'publish.offered' })
-}
-
-
-// ADR-104 Decision 2: the git directory a path's repository keeps, as git resolves it, after
-// realpath, or null when git could not say: a probe that fails, times out or prints nothing
-// proves nothing about repository ownership.
-export function commonDirectory(dir, cwd, run = spawnSync) {
-  const probe = run('git', ['-C', dir, 'rev-parse', '--path-format=absolute', '--git-common-dir'],
-    { cwd, encoding: 'utf8', timeout: 10_000, windowsHide: true, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' } })
-  const printed = probe?.status === 0 && !probe.error ? String(probe.stdout ?? '').trim() : ''
-  if (!printed) return null
-  try { return realpathSync.native(printed) } catch { return null }
 }
 
 export function reviewChangedState(input, ended) {

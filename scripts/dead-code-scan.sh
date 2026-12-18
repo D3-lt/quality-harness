@@ -77,9 +77,11 @@ if command -v npx >/dev/null 2>&1; then
   # them in.
   # Frozen, retired Node-hook callbacks still spell these removed imports. Active cases run in selftest;
   # only their unresolved-import diagnostics are exempt, never production imports or other findings.
+  # Include nested helpers in the scan. Only count-spawns loads via node --import
+  # (work-next-batch.test.mjs), so knip cannot follow a static import to it.
   printf '%s\n' '{
-  "entry": ["scripts/*.mjs!", "plugin/scripts/*.mjs!", "plugin/workflows/*.js!", "tests/*.test.mjs", "tests/*.mjs"],
-  "project": ["scripts/**/*.mjs!", "plugin/**/*.mjs!", "plugin/workflows/*.js!", "tests/*.mjs"],
+  "entry": ["scripts/*.mjs!", "plugin/scripts/*.mjs!", "plugin/workflows/*.js!", "tests/*.test.mjs", "tests/*.mjs", "tests/helpers/count-spawns.mjs"],
+  "project": ["scripts/**/*.mjs!", "plugin/**/*.mjs!", "plugin/workflows/*.js!", "tests/*.mjs", "tests/helpers/**/*.mjs"],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": ["mkfifo", "perl", "go", "gofmt", "jq"],
   "ignoreDependencies": ["internal"],

@@ -21,6 +21,7 @@
       "core/hooks/cli_facts_test.go": "temporary task log and gate pass fixture (ADR-113)",
       "core/hooks/cli_work_test.go": "temporary task log for work-next readiness (ADR-113)",
       "core/hooks/ledger_scale_test.go": "synthetic check records and session events under temporary test and benchmark directories (ADR-081)",
+      "core/internal/step/resume_test.go": "creates an empty Verification Log in a temporary task and checks that only adr-verify writes the evidence (CLAUDE.md §4)",
       "core/internal/verify/background.go": "owns the detached runner's lease and output log, leaving evidence to adr-verify (CLAUDE.md §4)",
       "core/internal/verify/evidence.go": "adr-verify appends tool-written evidence and its matching receipt (ADR-117 T2)",
       "core/internal/verify/lock.go": "adr-verify writes the lock snapshot alongside its verification evidence (CLAUDE.md §4)",

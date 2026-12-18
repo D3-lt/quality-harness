@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"adrlint/corpus"
-	"adrlint/grammar"
 	"adrlint/report"
 	"syscall"
 )
@@ -27,11 +26,12 @@ type machineRow struct{ line, date, exit string }
 
 // shaFits is sha_fits(row_sha(line), format).
 func shaFits(line, format string) bool {
-	fields := strings.Split(pyStrip(line), " · ")
-	if len(fields) <= 2 || format != "sha1" || fields[1] == "no-git" {
+	if format != "sha1" {
 		return true
 	}
-	return len(strings.TrimRight(fields[1], "*")) <= 40
+	_, rest, _ := strings.Cut(pyStrip(line), " · ")
+	sha, _, ok := strings.Cut(rest, " · ")
+	return !ok || len(strings.TrimRight(sha, "*")) <= 40
 }
 
 // objectFormat is object_format(root): sha1, sha256 or "" for could-not-look.
@@ -50,21 +50,7 @@ func (w World) objectFormat() string {
 // vlogMachineRows is _vlog_machine_rows: each machine row outside a fenced excerpt whose sha fits.
 func vlogMachineRows(vlog []string, format string) []machineRow {
 	var rows []machineRow
-	inFence := false
-	var marker byte
-	length := 0
-	for _, raw := range vlog {
-		if !inFence {
-			if o := grammar.FenceOpened(grammar.FenceOpenedIn{Line: raw}); o.Opened {
-				inFence, marker, length = true, o.Marker, o.Length
-				continue
-			}
-		} else {
-			if grammar.FenceCloses(grammar.FenceClosesIn{Line: raw, Marker: marker, Length: length}).Closes {
-				inFence = false
-			}
-			continue
-		}
+	for raw := range VerificationRows(vlog) {
 		line := pyStrip(raw)
 		if m := machineRe.FindStringSubmatch(line); m != nil && shaFits(line, format) {
 			rows = append(rows, machineRow{line, m[machineRe.SubexpIndex("date")], m[machineRe.SubexpIndex("exit")]})

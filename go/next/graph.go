@@ -59,7 +59,10 @@ func (r *run) foreignState(pointer, corpusDir string) string {
 				return "pending"
 			}
 			root := r.gitRoot(tasks)
-			if _, stop := r.humanStop(a, root); !stop && r.isDone(declPath, text, a, root) {
+			if _, stop := r.humanStop(a, root); stop {
+				return "pending"
+			}
+			if done, _ := r.isDone(declPath, text, a, root); done {
 				return "done"
 			}
 			return "pending"

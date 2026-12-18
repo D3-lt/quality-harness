@@ -47,10 +47,14 @@ func Main(in MainIn) MainOut {
 }
 
 // query is one main() in a process of its own: sys.exit inside it ends it with that code.
-func query(in MainIn, args []string, scan *queryScan, ci bool) (out MainOut) {
+func query(in MainIn, args []string, scan *queryScan, ci bool) MainOut {
 	r := newRun(in.Env, in.Exe)
 	r.adopt = in.Adopter
 	r.scan = scan
+	return r.answer(args, ci)
+}
+
+func (r *run) answer(args []string, ci bool) (out MainOut) {
 	defer func() {
 		if p := recover(); p != nil {
 			e, ok := p.(exitCode)

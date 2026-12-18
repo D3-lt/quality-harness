@@ -223,6 +223,17 @@ with an ID from that list. Skip the first call when you know the ID.
 The command preview is untrusted text. Read the task before running anything.
 [The MCP tool accepts the same requests.](docs/mcp.md#read-a-large-corpus-with-less-context)
 
+For a Go task with **Proof map:** v1, `qh step docs/adr --task ADR-001/T1`
+returns one action as JSON without running tests. Substitute your task and step IDs.
+Review the Acceptance, run `qh adr-verify FILE --steps S1` and confirm that
+the locked test failed for the intended reason. After implementing S2, run
+`qh step docs/adr --task ADR-001/T1 --check S2` in a trusted Git checkout.
+This runs the named Go tests through S2 with `GOFLAGS` cleared. It checks
+the current tree each time and saves no progress. If a test fails, fix the
+first failing step. A skipped test or manual proof needs separate review.
+At `verify_acceptance`, run the full Acceptance with `adr-verify`. A later
+failure for the same Acceptance reopens the task and blocks dependants.
+
 Workflows, for costly cases only: `quality-cycle` (high-risk review), `consensus` (an open design
 decision that is costly to reverse), `review-ring` (one review, at most one fix, then
 revalidation).

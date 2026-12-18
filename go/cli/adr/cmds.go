@@ -255,36 +255,36 @@ func (a *app) taskStatus(st *store, n node, to string) (string, error) {
 	return a.commit(st, ws, fmt.Sprintf("%s: %s -> %s\n", n.name(), from, to))
 }
 
-// doneEvidence is "" when the task file holds what the lint asks of a done task: an exit-0 Verification Log entry
-// bound to the current Acceptance fence and, unless every affected file is a test, a killed mutant bound to it; for
-// a human-observed Acceptance, a human-observed entry.
+// A new completion claim needs digest-bound evidence and any required
+// mutation. CompletionProblem also checks the latest result, lock and stops.
 func (a *app) doneEvidence(n node, text string, d adrdoc.Doc) string {
-	if why := requiredEvidence(text, d); why != "" {
+	if why := a.requiredEvidence(text, d); why != "" {
 		return why
 	}
 	return next.CompletionProblem(next.CompletionIn{Env: a.env, Root: a.top, Path: n.task.path, ID: n.task.id, Owner: n.rec.n, Text: text})
 }
 
-func requiredEvidence(text string, d adrdoc.Doc) string {
+func (a *app) requiredEvidence(text string, d adrdoc.Doc) string {
 	acc := adrdoc.Find(adrdoc.SectionIn{Doc: d, Heading: "Acceptance"}).Index
 	if acc < 0 {
 		return "it has no ## Acceptance section"
 	}
-	vl := sectionText(d, "Verification Log")
 	f := grammar.AcceptanceFence(grammar.AcceptanceFenceIn{Lines: d.Sections[acc].Body})
 	if !f.Found {
-		if strings.Contains(strings.ToLower(strings.Join(d.Sections[acc].Body, "\n")), "human-observed") && strings.Contains(vl, " · human-observed · ") {
+		if strings.Contains(strings.ToLower(strings.Join(d.Sections[acc].Body, "\n")), "human-observed") && strings.Contains(sectionText(d, "Verification Log"), " · human-observed · ") {
 			return ""
 		}
 		return "its Acceptance has no bash fence and its Verification Log no human-observed sign-off"
 	}
 	digest := grammar.AcceptanceDigest(grammar.AcceptanceDigestIn{Command: grammar.NormalizeAcceptance(grammar.NormalizeAcceptanceIn{Raw: f.Body}).Text}).Hex
-	bound := "acceptance-sha256:" + digest
-	ok := false
-	for _, l := range strings.Split(vl, "\n") {
-		ok = ok || strings.Contains(l, " · exit 0 · ") && strings.Contains(l, bound)
+	var log []string
+	if at := adrdoc.Find(adrdoc.SectionIn{Doc: d, Heading: "Verification Log"}).Index; at >= 0 {
+		log = d.Sections[at].Body
 	}
-	if !ok {
+	world := tio.World{Env: a.env, Root: a.top}
+	latest := tio.LatestAcceptance(tio.LatestAcceptanceIn{Log: log, Digest: digest, Env: a.env, ObjectFormat: world.ObjectFormat})
+	if !latest.HadDigestPass {
+		bound := "acceptance-sha256:" + digest
 		return "its Verification Log has no exit-0 entry of the current Acceptance fence (" + bound[:30] + "…); run adr-verify"
 	}
 	if tio.TaskNeedsMutant(tio.TaskNeedsMutantIn{Text: text}).Needs {

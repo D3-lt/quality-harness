@@ -30,6 +30,7 @@ type run struct {
 	locks    lockIndex // the lock reader's answers kept in adr.index (lockindex.go)
 	adopt    Adopter   // takes a kept lock answer's inputs (MainIn.Adopter); nil for none
 	scan     *queryScan
+	inspect  *inspection
 }
 
 // exitCode is sys.exit(code) inside a query: recovered where the query ends.
@@ -114,7 +115,12 @@ func readEvidence(text string) taskEvidence {
 		case "Acceptance":
 			e.lines, e.present = section.Lines, true
 		case "Verification Log":
-			e.vlog = section.Lines
+			// All readers, including human STOP and unproven diagnostics, must
+			// agree on which lines are evidence. Reuse this scan's own buffer.
+			e.vlog = section.Lines[:0]
+			for line := range checksio.VerificationRows(section.Lines) {
+				e.vlog = append(e.vlog, line)
+			}
 		}
 	}
 	e.acceptanceOut = acceptance(e.lines)
@@ -240,7 +246,7 @@ type acceptanceOut struct {
 	hasFence, hasFirst   bool
 }
 
-func (a acceptanceOut) human() bool { return a.hasFirst && a.first == "human-observed" }
+func (a acceptanceOut) human() bool { return !a.hasFence && a.hasFirst && a.first == "human-observed" }
 
 func acceptance(lines []string) acceptanceOut {
 	body := strings.Join(lines, "\n")
@@ -283,63 +289,52 @@ func digestRow(line string) rows.MatchOut {
 	return rows.MatchRow(rows.MatchIn{Kind: rows.VlogDigest, Line: line})
 }
 
-// isDone is is_done: tool-written evidence only.
-func (r *run) isDone(path, text string, a taskEvidence, root string) bool {
-	wantLegacy, haveLegacy := "", false
-	if a.hasFence && a.hasFirst && !strings.Contains(a.fence, "\n") {
-		wantLegacy, haveLegacy = strings.ReplaceAll(a.first, "`", "'"), true
-	}
-	human := a.human()
-	var current checksio.SignoffDigestOut
-	if human {
-		current = checksio.SignoffDigest(checksio.SignoffDigestIn{Lines: a.lines, Present: a.present})
-	}
-	for _, line := range logRows(a.vlog) {
-		line = pyStrip(line)
-		if rows.RowDateProblem(rows.DateProblemIn{Line: line, Env: r.env}).Problem != "" {
-			continue
-		}
-		if human {
-			if note, ok := humanSignoff(line); ok {
-				if checksio.SignoffBinding(checksio.SignoffBindingIn{Note: note, Current: current.Digest, HaveCurrent: current.OK}).Binding != "stale" {
-					return true
-				}
+// Share the matching run with diagnostics and the optional step reader.
+func (r *run) isDone(path, text string, a taskEvidence, root string) (bool, checksio.LatestAcceptanceOut) {
+	if a.human() {
+		current := checksio.SignoffDigest(checksio.SignoffDigestIn{Lines: a.lines, Present: a.present})
+		for _, raw := range a.vlog {
+			line := pyStrip(raw)
+			if rows.RowDateProblem(rows.DateProblemIn{Line: line, Env: r.env}).Problem != "" {
 				continue
 			}
-		}
-		if m := digestRow(line); m.Matched && m.Groups["exit"] == "0" && a.hasFence && a.digest != "" && m.Groups["digest"] == a.digest && r.shaFits(line, root) {
-			if checksio.RowIsLockSnapshot(line) {
-				continue
-			}
-			blocked := r.lockAnswer(lockBlocksDone, root, path, text, func(w checksio.World) []string {
-				if checksio.LockBlocksDone(checksio.LockBlocksDoneIn{World: w, Lookup: checksio.GoTestLookup{World: w}, Text: text}).Blocks {
-					return []string{"blocks"}
-				}
-				return []string{}
-			})
-			if len(blocked) > 0 {
-				return false
-			}
-			return true
-		}
-		if haveLegacy {
-			m := rows.MatchRow(rows.MatchIn{Kind: rows.VlogLegacy, Line: line})
-			if m.Matched && m.Groups["exit"] == "0" && r.shaFits(line, root) &&
-				!strings.HasSuffix(textx.Strip(textx.StripIn{Text: m.Groups["command"], Side: textx.Right}).Text, " …") && pyStrip(m.Groups["command"]) == wantLegacy {
-				return true
+			note, ok := humanSignoff(line)
+			if ok && checksio.SignoffBinding(checksio.SignoffBindingIn{Note: note, Current: current.Digest, HaveCurrent: current.OK}).Binding != "stale" {
+				return true, checksio.LatestAcceptanceOut{}
 			}
 		}
 	}
-	return false
+	if !a.hasFence || len(a.vlog) == 0 {
+		return false, checksio.LatestAcceptanceOut{}
+	}
+	latest := checksio.LatestAcceptance(checksio.LatestAcceptanceIn{
+		Log: a.vlog, Digest: a.digest, Command: a.fence, Env: r.env,
+		ObjectFormat: func() string { return r.objectFormat(root) },
+	})
+	if latest.Exit != "0" {
+		return false, latest
+	}
+	// The lock reader already recognizes historical logs. A legacy pass
+	// appended after a modern red must not waive its lock.
+	blocked := r.lockAnswer(lockBlocksDone, root, path, text, func(w checksio.World) []string {
+		if checksio.LockBlocksDone(checksio.LockBlocksDoneIn{World: w, Lookup: checksio.GoTestLookup{World: w}, Text: text}).Blocks {
+			return []string{"blocks"}
+		}
+		return []string{}
+	})
+	return len(blocked) == 0, latest
 }
 
 // unprovableEvidence is unprovable_evidence: why a NOT-done task nonetheless carries an exit-0 entry.
-func (r *run) unprovableEvidence(path, text string, a taskEvidence, root string) (string, bool) {
+func (r *run) unprovableEvidence(path, text string, a taskEvidence, root string, latest checksio.LatestAcceptanceOut) (string, bool) {
+	if latest.HadPass && latest.Exit != "0" {
+		return fmt.Sprintf("passed earlier, but the latest run of this Acceptance returned exit %s. Inspect the failure and re-run `adr-verify`", latest.Exit), true
+	}
 	vlog := a.vlog
 	if !a.hasFence && !a.human() && strings.Contains(strings.Join(vlog, "\n"), "· exit 0 ·") {
 		return "this task carries exit-0 evidence but no runnable Acceptance fence was read — a `## Acceptance` heading needs a plain space after `##`, and the section a ```bash fence — so adr-verify has nothing to run until the task file says what to run", true
 	}
-	current, other, legacy := false, false, false
+	current, other, legacy := latest.Exit == "0", false, false
 	for _, line := range logRows(vlog) {
 		line = pyStrip(line)
 		if !r.shaFits(line, root) {
@@ -396,7 +391,8 @@ func (r *run) humanStop(a taskEvidence, root string) (string, bool) {
 			row := pyStrip(raw)
 			d := digestRow(row)
 			if d.Matched && d.Groups["exit"] == "0" && d.Groups["digest"] == a.digest &&
-				!strings.HasPrefix(d.Groups["command"], "adr-verify --relock") && r.shaFits(row, root) && textx.Slice(row, 2, 12) >= day {
+				!checksio.RowIsLockSnapshot(row) && !strings.HasPrefix(d.Groups["command"], "adr-verify --relock") &&
+				r.shaFits(row, root) && textx.Slice(row, 2, 12) >= day && !rows.RowDateProblem(rows.DateProblemIn{Line: row, Env: r.env}).Found {
 				return "", false
 			}
 		}

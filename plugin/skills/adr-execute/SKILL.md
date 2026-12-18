@@ -166,6 +166,11 @@ you then read the result. Both spellings have put a red tree on `main`.
    step 1). No production code before a red test (a bug: `quality-harness:debug`; budget: `quality-policy`).
    Record the red run with `adr-verify <task.md>` — the expected non-zero entry is
    the TDD-red evidence and stays in the log.
+   For optional guidance on a Go task with a v1 proof map, preview `qh step docs/adr --task ADR-001/T1`.
+   Use your task and step IDs. Add `--steps S1` to the red run above and confirm why it failed.
+   After implementing S2 in a trusted checkout, append `--check S2` to the preview command.
+   It retests all implementation steps through S2. Fix the earliest failing step first.
+   At `verify_acceptance`, run the full Acceptance and mutation checks below.
 3. **Implement**: Make the necessary code edits directly, read and edited in batches (the `execution` skill's
    "Read and edit in batches"). Commit after every small step on the task branch (work in progress is fine); push and merge stay gated.
 

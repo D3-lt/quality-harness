@@ -20,6 +20,7 @@ import (
 	"github.com/D3-lt/quality-harness/core/internal/plugin"
 	"github.com/D3-lt/quality-harness/core/internal/propose"
 	"github.com/D3-lt/quality-harness/core/internal/standalone"
+	"github.com/D3-lt/quality-harness/core/internal/step"
 	"github.com/D3-lt/quality-harness/core/internal/syntax"
 	"github.com/D3-lt/quality-harness/core/internal/verify"
 )
@@ -28,7 +29,7 @@ const usage = `usage: qh <command> [arguments]
   ci <gate> [arguments]     use common exit codes (qh ci --help)
   adr | adr-context | adr-debt | adr-judge | adr-lint | adr-next | adr-retire-check | adr-state | adr-verify
   arch-lint | postmortem-verify | spec-verify | qh-check | qh-impact | qh-drift | pre-merge-gate
-  work-next | worktree | mutate-propose | orientation | host-review | statusline
+  step | work-next | worktree | mutate-propose | orientation | host-review | statusline
   qh-doctor | qh-root | sync-standalone | standalone-resolve | install-notices
   corpus-probe | corpus-report | ledger-report | claims-rate | trajectory-metrics
   qh-mcp (tools) | mcp (resources) | --version
@@ -178,6 +179,8 @@ func command(name string, args []string) int {
 		return hooks.RunFactsCLI(args, gates.Check)
 	case "corpus-probe":
 		return hooks.RunCorpusProbeCLI(args)
+	case "step":
+		return step.Main(args)
 	case "work-next":
 		return hooks.RunWorkNextCLI(args)
 	case "worktree":

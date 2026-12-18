@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"adrlint/checks/io"
+	"adrlint/grammar"
 	"adrlint/grammar/rows"
 	"adrlint/report"
 	"adrlint/textx"
@@ -33,8 +34,45 @@ func digitsInt(s string) int {
 	return int(v.Int64())
 }
 
+// ProofStep preserves the document's order. IDs are identities, not ordinals.
+// A non-test proof always needs separate review, even alongside named tests.
+type ProofStep struct {
+	ID     string             `json:"id"`
+	Text   string             `json:"text"`
+	Tests  []checksio.TestRef `json:"tests,omitempty"`
+	Manual bool               `json:"manual,omitempty"`
+}
+
+type ProofMapIn struct{ Name, Text string }
+type ProofMapOut struct {
+	Goal, Invariants, Stop string
+	Steps                  []ProofStep
+	Problem                string
+}
+
+// ReadProofMap projects the same v1 links as the linter. A malformed or
+// incomplete plan must never supply a runnable prefix.
+func ReadProofMap(in ProofMapIn) ProofMapOut {
+	if repeated := grammar.RepeatedHeadings(grammar.RepeatedHeadingsIn{Text: in.Text}).Headings; len(repeated) > 0 {
+		return ProofMapOut{Problem: "duplicate section: " + repeated[0]}
+	}
+	if grammar.UnterminatedFence(grammar.UnterminatedFenceIn{Text: in.Text}).Open {
+		return ProofMapOut{Problem: "unterminated fence"}
+	}
+	var plan ProofMapOut
+	var errs report.Findings
+	checkStepProofMap(in.Name, in.Text, &plan, &errs)
+	if len(errs.Blocking) > 0 {
+		return ProofMapOut{Problem: errs.Blocking[0]}
+	}
+	if len(plan.Steps) == 0 {
+		return ProofMapOut{Problem: "step control requires **Proof map:** v1"}
+	}
+	return plan
+}
+
 // checkStepProofMap is check_step_proof_map (adr-lint 1435): identities and links only, never prose.
-func checkStepProofMap(name, text string, secs map[string][]string, errs *report.Findings) {
+func checkStepProofMap(name, text string, plan *ProofMapOut, errs *report.Findings) {
 	var metadata []string
 	var fenced fenceState
 	comment := false
@@ -81,6 +119,13 @@ func checkStepProofMap(name, text string, secs map[string][]string, errs *report
 	}
 
 	proofSecs := proofMapSections(text)
+	var position map[string]int
+	if plan != nil {
+		position = make(map[string]int)
+		plan.Goal = pyStrip(strings.Join(proofSecs["Goal"], "\n"))
+		plan.Invariants = pyStrip(strings.Join(proofSecs["Invariants"], "\n"))
+		plan.Stop = pyStrip(strings.Join(proofSecs["Stop Condition"], "\n"))
+	}
 	ordered := proofSecs["Ordered Steps"]
 	nestingAt := 0
 	for _, line := range ordered {
@@ -139,6 +184,14 @@ func checkStepProofMap(name, text string, secs map[string][]string, errs *report
 			}
 		}
 		stepRows = append(stepRows, stepRow{id, inline})
+		if plan != nil {
+			body := pyStrip(b.proof[len(m[0]):])
+			if body == "" {
+				errs.Append(name + ": no instruction for " + id)
+			}
+			position[id] = len(plan.Steps)
+			plan.Steps = append(plan.Steps, ProofStep{ID: id, Text: body, Manual: inline})
+		}
 	}
 	if len(stepRows) == 0 {
 		errs.Append(name + ": Proof map: v1 has no valid top-level Ordered Steps")
@@ -217,8 +270,13 @@ func checkStepProofMap(name, text string, secs map[string][]string, errs *report
 				errs.Append(fmt.Sprintf("%s: invalid Steps cell %s; repeated tokens do not name additional proof", name, checksio.PyRepr(cell)))
 				continue
 			}
-			if firstBacktick.FindStringSubmatch(cells[0]) == nil || firstBacktick.FindStringSubmatch(cells[1]) == nil {
+			nm, file := firstBacktick.FindStringSubmatch(cells[0]), firstBacktick.FindStringSubmatch(cells[1])
+			if nm == nil || file == nil {
 				errs.Append(fmt.Sprintf("%s: Tests row %d cannot carry Steps references because its test name and file are not both backticked, so the task's Tests reader does not retain it", name, rowNumber))
+				continue
+			}
+			if plan != nil && (pyStrip(nm[1]) == "" || pyStrip(file[1]) == "" || strings.HasPrefix(pyLower(cells[0]), "test name")) {
+				errs.Append(fmt.Sprintf("%s: Tests row %d needs a test name and file retained by the lock reader", name, rowNumber))
 				continue
 			}
 			for _, id := range refs {
@@ -226,6 +284,10 @@ func checkStepProofMap(name, text string, secs map[string][]string, errs *report
 					errs.Append(fmt.Sprintf("%s: Tests Steps reference %s names no Ordered Step with a unique identity", name, id))
 				} else {
 					covered[id] = true
+					if plan != nil {
+						step := &plan.Steps[position[id]]
+						step.Tests = append(step.Tests, checksio.TestRef{Name: pyStrip(nm[1]), Rel: strings.ReplaceAll(pyStrip(file[1]), "\\", "/")})
+					}
 				}
 			}
 		}
@@ -235,10 +297,13 @@ func checkStepProofMap(name, text string, secs map[string][]string, errs *report
 			errs.Append(fmt.Sprintf("%s: Ordered Step %s is not referenced by any Tests row and has no valid proof marker", name, s.id))
 		}
 	}
+	if plan != nil {
+		return
+	}
 
 	named := map[string]bool{}
 	sawField := false
-	for _, line := range sectionMap(text)["Verification Log"] {
+	for line := range checksio.VerificationRows(sectionMap(text)["Verification Log"]) {
 		m := rows.MatchRow(rows.MatchIn{Kind: rows.VlogDigest, Line: pyStrip(line)})
 		if !m.Matched || m.Groups["steps"] == "" {
 			continue

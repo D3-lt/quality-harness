@@ -6,6 +6,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	checksio "adrlint/checks/io"
+	"adrlint/corpus"
 )
 
 // References identify a task in the corpus. Never turn a caller's ID into a path.
@@ -13,6 +16,43 @@ var taskRef = regexp.MustCompile(`^ADR-([0-9]{3}|[1-9][0-9]{3})/(T[0-9]+)$`)
 
 // ValidTaskRef reports whether s is a reference in the form emitted by --brief.
 func ValidTaskRef(s string) bool { return taskRef.MatchString(s) }
+
+type InspectIn struct {
+	Env      corpus.Env
+	Dir, Ref string
+}
+
+type InspectOut struct {
+	State, Action, Reason string
+	Path, Root, Text      string
+	RedStep               string
+	Problem               string
+}
+
+type inspection struct {
+	id string
+	InspectOut
+}
+
+// InspectTask selects the same record as --task. Only expose the source
+// that produced a reviewable answer, without reopening it after the check.
+func InspectTask(in InspectIn) InspectOut {
+	if !ValidTaskRef(in.Ref) || in.Dir == "" || strings.HasPrefix(in.Dir, "-") {
+		return InspectOut{Problem: "expected a corpus and a reference such as ADR-001/T1"}
+	}
+	_, id, _ := strings.Cut(in.Ref, "/")
+	r := newRun(in.Env, "")
+	r.inspect = &inspection{id: id}
+	result := r.answer([]string{in.Dir, "--task", in.Ref}, false)
+	if result.Code == 1 {
+		return InspectOut{Problem: strings.TrimSpace(result.Stderr)}
+	}
+	out := r.inspect.InspectOut
+	if out.Action != "review_command" {
+		out.Text = ""
+	}
+	return out
+}
 
 func compactRequest(args []string) bool {
 	return contains(args, "--brief") || contains(args, "--task")
@@ -167,13 +207,48 @@ func (r *run) detail(ref, id string, own owner, b buckets) int {
 				r.eprint("adr-next: ambiguous task " + ref)
 				return 1
 			}
+			ownerProblem := ""
+			if !own.hasStatus {
+				ownerProblem = own.why
+				if !own.found {
+					ownerProblem = "no owning record found"
+				}
+			}
+			if dst := r.inspect; dst != nil {
+				dst.State = group.state
+				dst.Reason = deref(t.StoppedBy)
+				if len(t.BlockedBy) > 0 {
+					dst.Reason = "Waiting for " + strings.Join(t.BlockedBy, ", ")
+				}
+				if group.state != "ready" {
+					return 3
+				}
+				dst.Action, dst.Reason = readyAction(own, t), deref(t.Unproven)
+				if dst.Action == "inspect_evidence" && dst.Reason == "" {
+					switch {
+					case !own.hasStatus:
+						dst.Reason = ownerProblem
+					case own.status != "Accepted":
+						dst.Reason = "Owner status is " + own.status
+					case t.Foreign:
+						dst.Reason = "Check the task owner"
+					default:
+						dst.Reason = "Missing runnable Acceptance"
+					}
+				}
+				if dst.Action == "review_command" && t.redStep != "" {
+					w := r.world(dst.Root)
+					if checksio.LockBlocksDone(checksio.LockBlocksDoneIn{World: w, Lookup: checksio.GoTestLookup{World: w}, Text: dst.Text}).Blocks {
+						dst.Action, dst.Reason = "inspect_evidence", "The test lock no longer verifies. Check adr-lint before continuing."
+					} else {
+						dst.RedStep = t.redStep
+					}
+				}
+				return 0
+			}
 			out := object{{"ref", ref}, {"state", group.state}, {"status", statusValue(own)}, {"task", t.value()}}
 			if !own.hasStatus {
-				reason := own.why
-				if !own.found {
-					reason = "no owning record found"
-				}
-				out = append(out, member{"owner_problem", reason})
+				out = append(out, member{"owner_problem", ownerProblem})
 			}
 			code := 3
 			if group.state == "ready" {

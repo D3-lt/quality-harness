@@ -95,10 +95,8 @@ type CheckOut struct {
 
 // lockInputs is task_lock_inputs: the Verification Log entries, the Tests table pairs, the human flag.
 func lockInputs(secs map[string][]string) (vlog []string, tests []checksio.TestRef, human bool) {
-	for _, ln := range grammar.UnfencedLines(grammar.UnfencedIn{Lines: secs["Verification Log"]}).Lines {
-		if s := pyStrip(ln); strings.HasPrefix(s, "- ") {
-			vlog = append(vlog, s)
-		}
+	for line := range checksio.VerificationRows(secs["Verification Log"]) {
+		vlog = append(vlog, pyStrip(line))
 	}
 	for _, r := range testsRows(secs["Tests"], false) {
 		cells := r.cells
@@ -256,7 +254,7 @@ func CheckTask(in CheckIn) CheckOut {
 	secs := sectionMap(text)
 	vlog, tests, human := lockInputs(secs)
 	if checksio.TaskLane(checksio.TaskLaneIn{Text: text}).Lane == "" {
-		checkStepProofMap(name, text, secs, errs)
+		checkStepProofMap(name, text, nil, errs)
 	}
 	checkPathLength(name, in.Rel, in.World.Root != "", errs)
 	compact := compactTask(name, text, errs)
@@ -309,7 +307,8 @@ func CheckTask(in CheckIn) CheckOut {
 	}
 	acc := strings.Join(secs["Acceptance"], "\n")
 	fence := grammar.AcceptanceFence(grammar.AcceptanceFenceIn{Text: acc})
-	if !fence.Found && !strings.Contains(acc, "Acceptance is human-observed:") {
+	human = !fence.Found && human
+	if !fence.Found && !human {
 		found := ""
 		if o := grammar.FirstFenceLine(grammar.FirstFenceLineIn{Text: acc}); o.Found && o.Line != "" {
 			found = fmt.Sprintf("its fence opens with %s, which is not a runnable Acceptance fence — ", o.Line)
@@ -329,7 +328,7 @@ func CheckTask(in CheckIn) CheckOut {
 		errs.Advise(name + ": Affected Files table has no data rows (a row with a backticked path)")
 	}
 	passing := false
-	for _, ln := range secs["Verification Log"] {
+	for _, ln := range vlog {
 		s := pyStrip(ln)
 		if strings.HasPrefix(s, "- ") && ((containsExit0(ln) && rowOK(rows.Vlog, s) && !checksio.RowIsLockSnapshot(ln)) || strings.Contains(ln, "· human-observed ·")) {
 			passing = true

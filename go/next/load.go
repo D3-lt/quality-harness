@@ -42,7 +42,8 @@ type Info struct {
 	Duplicate                     []string // nil is None
 	BlockedBy                     []string // set by classify for a blocked task (appended last)
 	hasBlockedBy                  bool
-	pending                       bool // a placeholder load left for settle: ID and Path only
+	redStep                       string // for opt-in inspection only
+	pending                       bool   // a placeholder load left for settle: ID and Path only
 }
 
 // bom is U+FEFF, which text.lstrip(chr(0xFEFF)) removes.
@@ -274,6 +275,9 @@ func (r *run) settle(sets []*taskSet, keep bool) {
 		for _, p := range s.pending {
 			if cur, ok := s.m[p.tid]; ok && cur.pending && cur.Path == p.path {
 				jobs = append(jobs, job{s, p})
+				if dst := r.inspect; dst != nil && dst.id == p.tid {
+					dst.Path, dst.Root, dst.Text = p.path, p.root, p.text
+				}
 			}
 		}
 		s.pending = nil
@@ -332,8 +336,13 @@ func (r *run) task(tid, path, text, root string, owner int, hasOwner bool) Info 
 	if stop == nil {
 		stop = opt(r.humanStop(a, root))
 	}
-	done := stop == nil && r.isDone(path, text, a, root)
+	var done bool
+	var latest checksio.LatestAcceptanceOut
+	if stop == nil {
+		done, latest = r.isDone(path, text, a, root)
+	}
 	inf := Info{shape: shapeLoad, ID: tid, Path: path, HumanObserved: a.human(), Done: done, Foreign: foreign, StoppedBy: stop}
+	inf.redStep = latest.RedStep
 	first, _, _ := strings.Cut(strings.TrimLeft(text, bom), "\n")
 	inf.Goal = pyStrip(goalHash.ReplaceAllString(first, ""))
 	inf.DependsOn, inf.Consumes, inf.Produces = headerVal(text, "Depends-on"), headerVal(text, "Consumes"), headerVal(text, "Produces")
@@ -343,7 +352,7 @@ func (r *run) task(tid, path, text, root string, owner int, hasOwner bool) Info 
 	if !done {
 		inf.Unproven = a.unreadable
 		if inf.Unproven == nil {
-			inf.Unproven = opt(r.unprovableEvidence(path, text, a, root))
+			inf.Unproven = opt(r.unprovableEvidence(path, text, a, root, latest))
 		}
 		inf.UnsignedHumanProof = []string{}
 	} else {

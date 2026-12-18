@@ -31,9 +31,7 @@ var (
 	humanArm = "human-observed · mutant killed · test exit [1-9]\\p{Nd}* · `[^`]+` · line [1-9]\\p{Nd}* · from " + codeSpan("+") + " · to " + codeSpan("*") + " · test `[^`]+` · .+?"
 
 	vlogRe       = reMust(`^- `, dateRe, ` · (?:`, shaField, ` · exit \p{Nd}+ · `+"`[^`]+`"+`|human-observed · .+)`, digestOpt, msField, stepsAnon, lockAnon, `$`)
-	vlogDigestRe = reMust(`^- `, dateRe, ` · `, shaField, ` · exit (?P<exit>\p{Nd}+) · `+"`(?P<command>[^`]+)`"+` · acceptance-sha256:(?P<digest>[0-9a-f]{64})`, msField, stepsAnon, lockAnon, `$`)
 	vlogTimedRe  = reMust(`^- `, dateRe, ` · `, shaField, ` · exit (?P<exit>\p{Nd}+) · `+"`(?P<command>[^`]+)`"+`(?: · acceptance-sha256:(?P<digest>[0-9a-f]{64}))?`, msField, stepsAnon, lockAnon, `$`)
-	vlogLegacyRe = reMust(`^- `, dateRe, ` · `, shaField, ` · exit (?P<exit>\p{Nd}+) · `+"`(?P<command>[^`]+)`"+`$`)
 	mlogRe       = reMust(`^- `, dateRe, ` · (?:`, toolArm, `|`, humanArm, `)`, digestOpt, coversAnon, `$`)
 	mlogDigestRe = reMust(`^- (?P<date>`, dateRe, `) · `, shaField, ` · mutant (?P<verdict>killed|survived|inconclusive) · exit (?P<exit>\p{Nd}+) · `+"`[^`]+`"+` · .+? · acceptance-sha256:(?P<digest>[0-9a-f]{64})(?: · covers:(?P<covers>[^·\n]+))?$`)
 	machineRe    = reMust(`^- (?P<date>`, dateRe, `) · `, shaField, ` · exit (?P<exit>\p{Nd}+) · `+"`")

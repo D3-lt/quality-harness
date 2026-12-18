@@ -279,7 +279,7 @@ func UnsignedHumanProofSteps(in UnsignedStepsIn) UnsignedStepsOut {
 	}
 	text := in.Text
 	signed := map[string]bool{}
-	for _, line := range section(text, "Verification Log") {
+	for line := range VerificationRows(section(text, "Verification Log")) {
 		if strings.Contains(line, "· human-observed ·") {
 			named := signedStepWord(line)
 			if len(named) == 0 {
@@ -428,7 +428,7 @@ func CheckVerification(in VerificationIn) VerificationOut {
 		}
 		if inf.Human {
 			var signs []string
-			for _, b := range inf.VLog {
+			for b := range VerificationRows(inf.VLog) {
 				if strings.Contains(b, "· human-observed ·") && !strings.Contains(b, "· human-observed · mutant ") {
 					signs = append(signs, pyStrip(b))
 				}
@@ -466,12 +466,6 @@ func CheckVerification(in VerificationIn) VerificationOut {
 			}
 			continue
 		}
-		var entries []string
-		for _, b := range inf.VLog {
-			if vlogRe.MatchString(b) {
-				entries = append(entries, b)
-			}
-		}
 		if haveKnown {
 			here := map[string]bool{}
 			for _, l := range strings.Split(inf.Text, "\n") {
@@ -492,75 +486,77 @@ func CheckVerification(in VerificationIn) VerificationOut {
 				errs.Advise(fmt.Sprintf("%s: %s had an acceptance entry that the committed file still holds and this file no longer has — `%s` is no longer in this file. A row is evidence of a run that happened; removing one changes what the log claims about the work. If the fence changed, re-run `adr-verify <task.md>` on a clean tree rather than editing the log", name, tid, pyStrip(g)))
 			}
 		}
-		for _, row := range entries {
+		want := ""
+		if inf.AccAll != "" {
+			want = acceptanceDigest(inf.AccAll)
+		}
+		var passing, failed, anyDigest, namedCurrent bool
+		var first string
+		for raw := range VerificationRows(inf.VLog) {
+			row := strings.TrimRight(raw, " \t")
+			if first == "" && vlogRe.MatchString(row) {
+				first = row
+			}
 			timed := vlogTimedRe.FindStringSubmatch(row)
 			if timed != nil {
 				ms := timed[vlogTimedRe.SubexpIndex("ms")]
 				exit := timed[vlogTimedRe.SubexpIndex("exit")]
 				digest := timed[vlogTimedRe.SubexpIndex("digest")]
-				if ms != "" && exit == "0" && !vlogRowIsLockSnapshot(row) && implausiblyFast(ms, inf.AccAll) {
-					errs.Advise(fmt.Sprintf("%s: %s records exit %s in %sms, which is too short to have run this task's Acceptance fence at all. A duration is the one field in an entry the task file cannot produce; this one could not have been produced by the command it sits beside. Re-run `adr-verify <task.md>`", name, tid, exit, ms))
+				pass := exit == "0" && !vlogRowIsLockSnapshot(row)
+				failed = failed || exit != "0"
+				passing = passing || pass
+				if pass && digest != "" {
+					anyDigest = true
+					namedCurrent = namedCurrent || digest == want
+				}
+				if ms != "" && pass && implausiblyFast(ms, inf.AccAll) {
+					errs.Advise(fmt.Sprintf("%s: %s records exit %s in %sms, below the usual time for this command. A focused or cached run can be this fast. Check which tests ran before relying on this result", name, tid, exit, ms))
 				}
 				if ms == "" && textx.Slice(row, 2, 12) >= durationRequiredFrom {
 					errs.Advise(fmt.Sprintf("%s: %s has an acceptance entry dated %s, on or after %s, that carries no `ms:` duration. adr-verify records one in every entry it writes, so this one was not written by it. Re-run `adr-verify <task.md>`", name, tid, textx.Slice(row, 2, 12), durationRequiredFrom))
 				}
-				if digest == "" && haveKnown && !known[row] {
+				if digest == "" && haveKnown && !known[raw] {
 					errs.Append(fmt.Sprintf("%s: %s has an acceptance entry carrying no acceptance-sha256 that is not in the committed file — a row with no digest is legacy evidence, and legacy means already recorded. Re-run `adr-verify <task.md>`, which writes the entry and its digest itself", name, tid))
 				}
 			}
 		}
-		var passing []string
-		for _, b := range entries {
-			if strings.Contains(b, "· exit 0 ·") && !vlogRowIsLockSnapshot(b) {
-				passing = append(passing, b)
+		if !passing {
+			errs.Append(fmt.Sprintf("%s: %s marked done but its Verification Log has no exit-0 entry — run adr-verify, don't hand-declare", where, tid))
+			continue
+		}
+		var latest LatestAcceptanceOut
+		if inf.AccAll != "" {
+			latest = LatestAcceptance(LatestAcceptanceIn{
+				Log: inf.VLog, Digest: want, Command: inf.AccAll,
+				Env: in.World.Env, ObjectFormat: in.World.ObjectFormat,
+			})
+			if namedCurrent && !latest.HadPass {
+				errs.Append(fmt.Sprintf("%s: %s marked done but no valid exit-0 entry proves its current Acceptance. Check the row date and commit hash, then re-run `adr-verify <task.md>`", where, tid))
+				continue
+			}
+			if latest.HadPass && latest.Exit != "0" {
+				errs.Append(fmt.Sprintf("%s: %s marked done but its latest run of the current Acceptance recorded exit %s. Fix the failure and re-run `adr-verify <task.md>` before claiming done", where, tid, latest.Exit))
+				continue
 			}
 		}
 		killed := false
 		for _, b := range inf.MLog {
 			killed = killed || strings.Contains(b, "mutant killed")
 		}
-		if len(passing) > 0 && len(entries) > 0 && strings.Contains(entries[0], "· exit 0 ·") && !inf.Human && !killed {
+		if !failed && strings.Contains(first, "· exit 0 ·") && !killed {
 			errs.Advise(fmt.Sprintf("%s: every Verification Log entry passed, so nothing here shows the fence could fail — the first entry should be the TDD red run. If the work predated the record, say so in the task rather than leaving the log to imply a red-green cycle that did not happen", tid))
 		}
-		if len(passing) == 0 {
-			errs.Append(fmt.Sprintf("%s: %s marked done but its Verification Log has no exit-0 entry — run adr-verify, don't hand-declare", where, tid))
-			continue
-		}
-		if inf.AccAll != "" {
-			want := acceptanceDigest(inf.AccAll)
-			digestMatches, legacyMatches, anyDigest := 0, 0, false
-			for _, b := range passing {
-				if m := vlogDigestRe.FindStringSubmatch(b); m != nil {
-					anyDigest = true
-					if m[vlogDigestRe.SubexpIndex("digest")] == want {
-						digestMatches++
-					}
-				}
+		if inf.AccAll != "" && !latest.HadPass {
+			legacyNote := ""
+			if strings.Contains(inf.AccAll, "\n") {
+				legacyNote = " Legacy no-digest evidence cannot prove a multi-line fence."
 			}
-			multi := strings.Contains(inf.AccAll, "\n")
-			if !multi {
-				wantCmd := strings.ReplaceAll(inf.AccFirst, "`", "'")
-				for _, b := range passing {
-					if m := vlogLegacyRe.FindStringSubmatch(b); m != nil {
-						cmd := m[vlogLegacyRe.SubexpIndex("command")]
-						if !strings.HasSuffix(strings.TrimRightFunc(cmd, textx.IsSpace), " …") && pyStrip(cmd) == wantCmd {
-							legacyMatches++
-						}
-					}
-				}
+			changed := " No exit-0 entry names this fence's digest;"
+			if anyDigest {
+				changed = " Acceptance changed after verification;"
 			}
-			if digestMatches == 0 && legacyMatches == 0 {
-				legacyNote := ""
-				if multi {
-					legacyNote = " Legacy no-digest evidence cannot prove a multi-line fence."
-				}
-				changed := " No exit-0 entry names this fence's digest;"
-				if anyDigest {
-					changed = " Acceptance changed after verification;"
-				}
-				errs.Append(fmt.Sprintf("%s: %s marked done but no exit-0 entry carries the current Acceptance digest.%s%s re-run `adr-verify <task.md>` to record an entry against the fence as it now stands. ⚠ That run is appended whatever it exits: if the fence no longer passes here — usually an environment it does not set up for itself — fix the fence FIRST, or the log gains a failed run on a task that was done",
-					where, tid, legacyNote, changed))
-			}
+			errs.Append(fmt.Sprintf("%s: %s marked done but no exit-0 entry carries the current Acceptance digest.%s%s re-run `adr-verify <task.md>` to record an entry against the fence as it now stands. ⚠ That run is appended whatever it exits: if the fence no longer passes here — usually an environment it does not set up for itself — fix the fence FIRST, or the log gains a failed run on a task that was done",
+				where, tid, legacyNote, changed))
 		}
 	}
 	return VerificationOut{Findings: errs}

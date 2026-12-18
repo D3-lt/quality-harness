@@ -43,12 +43,23 @@ test('the standard suite runs native CLI, gate, MCP and verification tests', { s
     'TestReproduceRefusesUncommittedOrStaleInput', 'TestReproduceRequiresCompleteRun', 'TestReproduceRequiresAnActualRun',
     'TestReproduceRefusesInvalidClaims', 'TestReproduceSeparatesOutputStreams', 'TestNodeEmptyScore',
     'TestGateCI', 'TestCheckCI', 'TestCheckCIUsage', 'TestCIRecordGates', 'TestCISpecEvidence', 'TestNextCompactTools',
+    'TestStepDispatch', 'TestPreviewUsesReadinessAndShowsOnlyOneStep', 'TestPreviewNamesMissingOwner',
+    'TestGoResultsRequireCompletedNamedTests', 'TestGoCheckGroupsAndContains', 'TestGoCheckUsesActiveGoPackageFiles',
+    'TestGoCheckInterleavedPackages', 'TestGoCheckStopsAtNestedCheckout',
+    'TestCheckVerificationLatestAcceptance', 'TestLatestAcceptanceEligibility', 'TestLatestAcceptanceLazyFormat',
+    'TestVerificationRows', 'TestFastPassingRunIsNotProofOfFabrication', 'TestLockInputsKeepLogContext',
+    'TestRunnableAcceptanceCannotBecomeHuman', 'TestOrderedChecks', 'TestOrderedChecksStopAtFirstOutstandingStep',
+    'TestReadProofMap', 'TestReadProofMapRefusesPartialPlans', 'TestLatestAcceptanceRequiredForHandoff',
+    'TestInspectTaskKeepsOnlySelectedReadySource', 'TestLatestAcceptanceReadiness', 'TestLatestAcceptanceEvidence',
+    'TestExamplesCannotChangeTaskEvidence',
   ]
   // The benchmark reads Unix rusage fields and builds only on these hosts.
   if (process.platform === 'linux' || process.platform === 'darwin') names.push('TestCorpusBenchmarkKeepsVerdicts', 'TestCorpusBenchmarkChecksNextModes')
   // POSIX toolchain stub and SIGTERM to one process.
   if (process.platform !== 'win32') names.push('TestSpecCollectorAndRunner', 'TestEditHooksInterrupted')
-  goTests(names, ['./cmd/...', './hooks/', './internal/...'])
+  // Creating symlinks can require extra privileges on Windows, where C: cannot be a literal directory either.
+  if (process.platform !== 'win32') names.push('TestTaskAndCorpusMustShareCheckout', 'TestForeignDrivePrefixIsNotARepositoryPath')
+  goTests(names, ['./cmd/...', './hooks/', './internal/...', 'adrlint/checks/io', 'adrlint/checks/task', 'adrlint/cli/adr', 'adrlint/next'])
 })
 
 test('every gate is built into qh and identifies the local plugin with an empty PATH', t => {

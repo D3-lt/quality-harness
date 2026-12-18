@@ -17,16 +17,18 @@ import (
 	"github.com/D3-lt/quality-harness/core/hooks"
 )
 
-const usage = `usage: qh step CORPUS --task ADR-001/T1 [--check S2]
+const usage = `usage: qh step CORPUS --task ADR-001/T1 [--check S2 | --resume]
 
 Show one action from a Proof map v1 task. Preview runs no tests. Review
 the Acceptance and record the failing test with qh adr-verify FILE --steps S1
 using the actual first ID. Confirm why it failed before implementing.
 
-Only in a trusted checkout, --check runs named Go tests through the
-requested implementation step. Earlier tests must still pass. It never
-runs the Acceptance from Markdown or writes task evidence. Use adr-verify
-for the full task. Use adr-next --task for the existing completion state.
+In a trusted checkout, --check S2 runs named Go tests through S2.
+If you lost your place, --resume runs named Go tests and reads their
+results in plan order. A manual proof or a step with only repeated tests
+needs review. Both options can execute project code.
+Neither runs the Acceptance from Markdown or writes task evidence.
+Use adr-verify for full acceptance and adr-next --task for completion.
 
   0 next action   1 failed test   2 invalid request
   3 blocked, separate review or no work   4 could not check`
@@ -48,7 +50,10 @@ func run(args []string, out, errOut io.Writer, execute runner) int {
 		return 0
 	}
 	var through string
-	if len(args) == 5 && args[3] == "--check" && args[4] != "" {
+	resume := len(args) == 4 && args[3] == "--resume"
+	if resume {
+		args = args[:3]
+	} else if len(args) == 5 && args[3] == "--check" && args[4] != "" && args[4] != "--resume" {
 		through = args[4]
 		args = args[:3]
 	}
@@ -69,7 +74,7 @@ func run(args []string, out, errOut io.Writer, execute runner) int {
 	default:
 		plan := task.ReadProofMap(task.ProofMapIn{Name: ref, Text: selected.Text})
 		h.Goal, h.Invariants, h.Stop = plan.Goal, plan.Invariants, plan.Stop
-		h.StepOut = task.NextStep(task.StepIn{Plan: plan, RedStep: selected.RedStep, Through: through, Check: func(refs []checksio.TestRef) task.StepResults {
+		h.StepOut = task.NextStep(task.StepIn{Plan: plan, RedStep: selected.RedStep, Through: through, Resume: resume, Check: func(refs []checksio.TestRef) task.StepResults {
 			if !sameCheckout(args[0], selected) {
 				return task.StepResults{Problem: "Check the corpus and task paths. Both must belong to a single Git checkout without linked task files or folders."}
 			}
@@ -84,7 +89,7 @@ func run(args []string, out, errOut io.Writer, execute runner) int {
 	case "implement", "verify_acceptance":
 		return 0
 	case "record_red":
-		if through == "" {
+		if !resume && through == "" {
 			return 0
 		}
 	case "repair":

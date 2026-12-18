@@ -1,6 +1,6 @@
 {
   "name": "quality-harness",
-  "version": "5.2.0",
+  "version": "5.3.0",
   "description": "Project-neutral development, ADR, verification, retirement, and risk-routed review workflows for Claude Code.",
   "author": {
     "name": "zy"

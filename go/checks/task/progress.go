@@ -17,6 +17,7 @@ type StepResults struct {
 type StepIn struct {
 	Plan             ProofMapOut
 	RedStep, Through string
+	Resume           bool // Recheck the plan without assuming a saved position.
 	Check            func([]checksio.TestRef) StepResults
 }
 
@@ -34,7 +35,12 @@ func NextStep(in StepIn) StepOut {
 		return StepOut{Action: "inspect_evidence", Reason: in.Plan.Problem}
 	}
 	through := 0
-	if in.Through != "" {
+	if in.Resume && in.Through != "" {
+		return StepOut{Action: "invalid", Reason: "Choose either --resume or --check."}
+	}
+	if in.Resume {
+		through = len(steps) - 1
+	} else if in.Through != "" {
 		through = slices.IndexFunc(steps, func(s ProofStep) bool { return s.ID == in.Through })
 		if through <= 0 {
 			return StepOut{Action: "invalid", Reason: "--check requires an implementation step ID after the initial red test"}
@@ -46,10 +52,14 @@ func NextStep(in StepIn) StepOut {
 	if in.RedStep != steps[0].ID {
 		return StepOut{Action: "record_red", Step: &steps[0], Reason: "Run the reviewed Acceptance with --steps " + steps[0].ID + " and confirm the intended failure before implementing."}
 	}
+	if in.Resume && through == 0 {
+		return StepOut{Action: "review_proof", Reason: "The plan has no implementation step to recheck."}
+	}
 	if through > 0 {
 		// A test shared by several steps has one result for the whole prefix.
-		var refs []checksio.TestRef
-		seen := make(map[checksio.TestRef]bool)
+		var shared *ProofStep
+		refs := make([]checksio.TestRef, 0, through)
+		seen := make(map[checksio.TestRef]bool, through)
 		for i := 1; i <= through; i++ {
 			step := &steps[i]
 			if step.Manual || len(step.Tests) == 0 {
@@ -61,11 +71,19 @@ func NextStep(in StepIn) StepOut {
 				through = i - 1
 				break
 			}
+			before := len(refs)
 			for _, ref := range step.Tests {
 				if !seen[ref] {
 					refs = append(refs, ref)
 					seen[ref] = true
 				}
+			}
+			// With no cursor a repeated test alone cannot distinguish
+			// this step from earlier work. Check the prefix first.
+			if in.Resume && len(refs) == before {
+				shared = step
+				through = i - 1
+				break
 			}
 		}
 		run := in.Check(refs)
@@ -82,6 +100,9 @@ func NextStep(in StepIn) StepOut {
 					return StepOut{Action: "repair", Step: &steps[i], Reason: fmt.Sprintf("%s failed in %s", ref.Name, ref.Rel)}
 				}
 			}
+		}
+		if shared != nil {
+			return StepOut{Action: "review_proof", Step: shared, Reason: "All tests for this step also cover earlier steps. Review what remains before continuing."}
 		}
 	}
 	if through+1 == len(steps) {

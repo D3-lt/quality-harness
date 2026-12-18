@@ -234,6 +234,15 @@ first failing step. A skipped test or manual proof needs separate review.
 At `verify_acceptance`, run the full Acceptance with `adr-verify`. A later
 failure for the same Acceptance reopens the task and blocks dependants.
 
+If you lose your place after confirming the initial failure, run
+`qh step docs/adr --task ADR-001/T1 --resume` in a trusted checkout.
+It reruns the named Go tests and reports the first failing step in plan order.
+If the steps being checked mix Go with another test runner, use the normal
+task workflow. The command asks for review at a manual proof or a step
+with only previously checked tests. A missing or skipped result cannot
+advance the plan.
+If all named tests pass, `verify_acceptance` still requires the full Acceptance.
+
 Workflows, for costly cases only: `quality-cycle` (high-risk review), `consensus` (an open design
 decision that is costly to reverse), `review-ring` (one review, at most one fix, then
 revalidation).

@@ -170,6 +170,8 @@ you then read the result. Both spellings have put a red tree on `main`.
    Use your task and step IDs. Add `--steps S1` to the red run above and confirm why it failed.
    After implementing S2 in a trusted checkout, append `--check S2` to the preview command.
    It retests all implementation steps through S2. Fix the earliest failing step first.
+   If you lose your place after confirming red, append `--resume` to the preview command in a trusted
+   checkout. It runs named Go tests. Inspect the shared or manual proof at `review_proof`.
    At `verify_acceptance`, run the full Acceptance and mutation checks below.
 3. **Implement**: Make the necessary code edits directly, read and edited in batches (the `execution` skill's
    "Read and edit in batches"). Commit after every small step on the task branch (work in progress is fine); push and merge stay gated.

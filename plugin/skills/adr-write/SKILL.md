@@ -181,6 +181,10 @@ most one task file.
   `[proof: human: <reason>]`. Do not invent a test for procedural or human proof. The linter checks
   identities and references, not whether a mapped test or reason is semantically adequate; mutation
   and review still own that judgement.
+- For a decision rule, test each alternative on its own. Pair cases where changing one input
+  changes the expected result. Include a case that must keep its current behavior.
+- If you plan to use `qh step --resume` for Go, link each independently testable step to a
+  distinct named Go test. Keep shared or manual proof explicit.
 - Ordered Steps start with the failing test (TDD red) for the task's `Covers:` IDs. The red run counts once in the test budget.
 - When a spec exists: `Spec:` header set, inherited sections by reference, and the union of task
   `Covers:` must include every @spec fact/scenario — `adr-lint` blocks Accepted on uncovered IDs.

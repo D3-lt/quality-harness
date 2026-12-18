@@ -44,6 +44,7 @@ test('the standard suite runs native CLI, gate, MCP and verification tests', { s
     'TestReproduceRefusesInvalidClaims', 'TestReproduceSeparatesOutputStreams', 'TestNodeEmptyScore',
     'TestGateCI', 'TestCheckCI', 'TestCheckCIUsage', 'TestCIRecordGates', 'TestCISpecEvidence', 'TestNextCompactTools',
     'TestStepDispatch', 'TestPreviewUsesReadinessAndShowsOnlyOneStep', 'TestPreviewNamesMissingOwner',
+    'TestResumeAfterInterruption', 'TestResumeIsExplicit', 'TestResumePrefix', 'TestResumeRequiresProof',
     'TestGoResultsRequireCompletedNamedTests', 'TestGoCheckGroupsAndContains', 'TestGoCheckUsesActiveGoPackageFiles',
     'TestGoCheckInterleavedPackages', 'TestGoCheckStopsAtNestedCheckout',
     'TestCheckVerificationLatestAcceptance', 'TestLatestAcceptanceEligibility', 'TestLatestAcceptanceLazyFormat',

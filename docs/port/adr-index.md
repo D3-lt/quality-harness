@@ -47,7 +47,20 @@ the binary and the pysha beside it, every env knob the lint reads). Windows writ
   lock. The writer takes `adr.index.lock` with a non-blocking flock (a busy lock drops this run's entries), re-reads
   the file, merges its entries over theirs, drops unreferenced groups, writes a temp file, fsyncs, renames. A missing,
   cut, other-format or checksum-failing file is no index and is rebuilt.
-- Knobs: `QH_ADR_LINT_INDEX=off` disables it; `QH_ADR_LINT_INDEX_FILE` moves the file (measurement only);
+- Bounded (2026-12-23): a reader keeps every entry but only the input sets of the keys it asks (`inputs.LoadFor`),
+  and checks the file's bytes in place rather than copying them; every line is still parsed and checked, so a file
+  that is no index stays no index, and `Validate` takes no entry whose set the index did not read. The writer drops
+  the entries of directories that no longer exist (`inputs.KeyDir` reads the directory from either writer's key;
+  links are resolved, so a worktree named two ways is one) and keeps adr-lint's and adr-next's lines under
+  `QH_ADR_LINT_INDEX_MAX_MB` (default 32): over it, entries go until those lines are under three quarters of it,
+  the other directories first (a whole directory at a time, the heaviest first), then this directory's older
+  entries (the heaviest first); an entry's weight is the bytes it holds in the file, its verdict included. The
+  save's own entries stay while they fit the budget, and go only when they alone overflow it. adr's structure
+  lines are carried through and not counted.
+  Before this the file only grew: a run of single-record lints stores one input set per record, nothing dropped a
+  removed worktree's entries, and every reader decoded every set. One adopter's clone reached 364 MB, and each
+  `adr-lint` call there peaked at 2.56 GB before it read a record.
+- Knobs: `QH_ADR_LINT_INDEX=off` disables it; `QH_ADR_LINT_INDEX_MAX_MB` bounds it; `QH_ADR_LINT_INDEX_FILE` moves the file (measurement only);
   `QH_ADR_LINT_INDEX_DEBUG=<file>` appends timings there (never to the run's streams). `ADR_LINT_STATS`,
   `ADR_LINT_CPUPROFILE` and `ADR_LINT_TRACE` disable the index, since they report what the run did.
 

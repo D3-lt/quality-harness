@@ -97,20 +97,21 @@ func openIndexed(env corpus.Env, argLists [][]string) *indexed {
 	if o := env.Getenv(corpus.GetenvIn{Name: "QH_ADR_LINT_INDEX_FILE"}); o.Set && o.Value != "" {
 		w.Path = o.Value
 	}
+	keys := make([]string, len(argLists))
+	for i, a := range argLists {
+		keys[i] = runKey(cwd, a)
+	}
 	t0 := time.Now()
 	var run []inputs.Recorded
 	var ix *inputs.Index
 	var wg sync.WaitGroup
 	wg.Add(2)
 	go func() { defer wg.Done(); run = inputs.RunInputs(w) }() // hashing the binaries and reading the file overlap
-	go func() { defer wg.Done(); ix = inputs.Load(w.Path) }()
+	// Only these keys' input sets: the file holds every worktree's, and this run validates its own (LoadFor).
+	go func() { defer wg.Done(); ix = inputs.LoadFor(w.Path, keys) }()
 	wg.Wait()
 	if os.Getenv("QH_ADR_LINT_INDEX_DEBUG") != "" {
 		debugf("[adr-index] run inputs and load (%d entries) in %dms\n", len(ix.Entries), time.Since(t0).Milliseconds())
-	}
-	keys := make([]string, len(argLists))
-	for i, a := range argLists {
-		keys[i] = runKey(cwd, a)
 	}
 	v := ix.Validate(keys, run)
 	if os.Getenv("QH_ADR_LINT_INDEX_DEBUG") != "" {

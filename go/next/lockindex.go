@@ -102,7 +102,7 @@ func (r *run) openLocks(jobs []pendingTask) {
 			w.Path = o.Value
 		}
 		run := inputs.RunInputs(w)
-		ix := inputs.Load(w.Path)
+		ix := inputs.LoadFor(w.Path, ks) // these tasks' input sets only; lr.groups reads no other
 		v := ix.Validate(ks, run)
 		lr := &lockRoot{at: w, run: run, valid: v.Valid, groups: map[string][]inputs.Recorded{}, newSet: map[string][]inputs.Recorded{}}
 		// Record each logical ls-files query even when several share a Git

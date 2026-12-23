@@ -8,6 +8,7 @@
 package ixfile
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -40,17 +41,29 @@ func Seal(body string) []byte {
 
 // Open checks the checksum line and the format line and answers the body, checksum line removed.
 func Open(data []byte) (string, error) {
+	body, err := OpenBytes(data)
+	if err != nil {
+		return "", err
+	}
+	return string(body), nil
+}
+
+// OpenBytes is Open over the bytes as they are: the body it answers is a slice of data, so a reader of a mapped
+// file pays for no copy of it. Open copied the whole file into a string up to three times (the last newline, the
+// checksum, the body), which for a large index was most of a run's memory before a line was read.
+func OpenBytes(data []byte) ([]byte, error) {
 	if len(data) == 0 || data[len(data)-1] != '\n' {
-		return "", ErrCorrupt
+		return nil, ErrCorrupt
 	}
-	cut := strings.LastIndexByte(string(data[:len(data)-1]), '\n') + 1
-	if _, p, o, _, err := ParseQuad(string(data[cut : len(data)-1])); err != nil || p != "<qh:sha256>" || o != Sum256(string(data[:cut])) {
-		return "", ErrCorrupt
+	cut := bytes.LastIndexByte(data[:len(data)-1], '\n') + 1
+	sum := sha256.Sum256(data[:cut])
+	if _, p, o, _, err := ParseQuad(string(data[cut : len(data)-1])); err != nil || p != "<qh:sha256>" || o != hex.EncodeToString(sum[:]) {
+		return nil, ErrCorrupt
 	}
-	body := string(data[:cut])
-	first, _, _ := strings.Cut(body, "\n")
-	if s, p, o, _, err := ParseQuad(first); err != nil || s != "<qh:index>" || p != "<qh:format>" || o != Format {
-		return "", fmt.Errorf("adr index: format %q, want %q", o, Format)
+	body := data[:cut]
+	first, _, _ := bytes.Cut(body, []byte("\n"))
+	if s, p, o, _, err := ParseQuad(string(first)); err != nil || s != "<qh:index>" || p != "<qh:format>" || o != Format {
+		return nil, fmt.Errorf("adr index: format %q, want %q", o, Format)
 	}
 	return body, nil
 }
